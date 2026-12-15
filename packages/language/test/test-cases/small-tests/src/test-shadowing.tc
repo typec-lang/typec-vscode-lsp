@@ -1,0 +1,50 @@
+// Test cases for variable usage before declaration validation
+
+fn testUsedBeforeDeclared() {
+    // Error: x is used before it's declared
+    let y: uint = x + 1
+    let x: uint = 10
+}
+
+fn testCorrectOrder() {
+    // OK: x is declared before use
+    let x: uint = 10
+    let y: uint = x + 1
+}
+
+fn testSelfReference() {
+    // Error: x is used in its own initializer
+    let x: uint = x + 1
+}
+
+fn testDestructuring() {
+    // Error: arr is used before declaration
+    let [a, b] = arr
+    let arr: uint[] = [1, 2] 
+
+    // ok
+    let a = let b = 1 in b + 1
+}
+
+fn testLetIn() {
+    // Error: x used before declaration in let-in expression
+    let result = let y = x + 1, x = 10 in y
+}
+
+fn testNestedBlocks() {
+    let x: uint = 10
+    {
+        // OK: x from outer scope is accessible
+        let y: uint = x + 1
+    }
+}
+
+fn testSeparateScopes() {
+    {
+        let x: uint = 10
+    }
+    {
+        // Error: x from previous block is not accessible
+        let y: uint = x + 1
+    }
+}

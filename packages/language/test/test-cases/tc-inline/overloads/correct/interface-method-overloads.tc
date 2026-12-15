@@ -1,0 +1,44 @@
+// Test cases for valid interface method overloads
+
+// Case 1: Different parameter types
+type Drawable = interface {
+    fn draw(x: uint, y: uint) -> void
+    fn draw(x: f64, y: f64) -> void
+    fn draw(point: struct { x: f64, y: f64 }) -> void
+}
+
+// Case 2: Different parameter counts
+type Logger = interface {
+    fn log(msg: string) -> void
+    fn log(level: uint, msg: string) -> void
+    fn log(level: uint, category: string, msg: string) -> void
+}
+
+// Case 3: Multiple method signatures
+type Processor = interface {
+    fn proc(data: uint[]) -> uint
+    fn proc(data: string[]) -> string
+    fn proc(data: struct { value: uint }) -> uint
+}
+
+// Case 4: Operator overloading in interfaces
+type Addable = interface {
+    fn +|add(other: Addable) -> Addable
+    fn -(other: Addable) -> Addable
+}
+
+// Case 5: Multiple interfaces with same method names (different scopes)
+type Reader = interface {
+    fn read(path: string) -> string
+}
+
+type Writer = interface {
+    fn read(bytes: uint) -> uint[]  // Different scope, OK
+}
+
+// Case 6: Interface with various data types
+type Converter = interface {
+    fn convert(value: uint) -> string
+    fn convert(value: string) -> uint
+    fn convert(value: bool) -> string
+}

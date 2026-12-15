@@ -1,0 +1,23 @@
+// An alias names the type it stands for: a case or a constructor may be qualified by it.
+type E = enum { A, Ok }
+type E2 = E
+type E3 = E2
+type V = variant { One(x: int), Two }
+type V2 = V
+fn ofEnum(e: E) -> int {
+    match e {
+        E2.Ok { return 2 }
+        E3.A { return 5 }
+    }
+}
+fn ofVariant(v: V) -> int {
+    match v {
+        V2.One(q) { return q }
+        V2.Two { return 4 }
+    }
+}
+fn values() -> int {
+    let x: E = E2.A
+    let y: V = V2.One(1)
+    return ofEnum(x) + ofVariant(y)
+}

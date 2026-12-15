@@ -1,0 +1,6 @@
+// Test: Return type mismatch when parameter type is inferred from default
+
+fn bad(x = "hello") -> uint {
+    /// @Error(TCE031): Return type mismatch
+    return x
+}

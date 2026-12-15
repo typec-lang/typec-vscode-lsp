@@ -1,0 +1,51 @@
+/**
+ * Const group 2, legal counterparts: references read out of read-only data are bound
+ * `let const`; basic fields and elements are copies and carry no restriction; reads
+ * through a `mut` parameter or a fresh object are mutable at any depth.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+type Tree = class {
+    let left: Leaf
+    let kids: Leaf[]
+    let counts: int[]
+    mut fn init() { this.left = new Leaf(1)  this.kids = []  this.counts = [] }
+}
+type Wrap = variant { One(leaf: Leaf), None }
+type Box = struct { tree: Tree, grid: Leaf[][] }
+
+fn constReads(t: Tree, b: Box) -> int {
+    let const l = t.left
+    let const k = b.tree.kids[0]
+    let const row = b.grid[0]
+    return l.v + k.v + row.length as int
+}
+
+fn basicCopies(t: Tree, b: Box) -> int {
+    let v = t.left.v
+    let n = t.counts[0]
+    let _len = b.grid.length
+    let sum = v + n
+    sum = sum + 1
+    return sum
+}
+
+fn mutableReads(mut t: Tree) -> void {
+    let l = t.left
+    l.v = 3
+    t.kids[0].v = 4
+    let fresh = new Tree()
+    let ks = fresh.kids
+    ks.push(new Leaf(5))
+}
+
+fn payload(w: Wrap) -> int {
+    match w {
+        Wrap.One(leaf) {
+            let const l = leaf
+            return l.v
+        }
+        _ { return 0 }
+    }
+}
+
+fn main() -> int { return 0 }

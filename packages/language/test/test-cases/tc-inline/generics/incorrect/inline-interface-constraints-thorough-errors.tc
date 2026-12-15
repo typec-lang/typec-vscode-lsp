@@ -1,0 +1,248 @@
+// Thorough negative tests for inline interface constraints.
+// Every line with @Error must produce the expected diagnostic.
+
+// ========================================================================
+// Helper types
+// ========================================================================
+
+type Addable = class {
+    let value: uint
+    mut fn init(value: uint = 0) {
+        this.value = value
+    }
+    fn +(x: Addable) -> Addable = new Addable(this.value + x.value)
+}
+
+type NoOperators = class {
+    let value: uint
+    mut fn init(value: uint = 0) {
+        this.value = value
+    }
+}
+
+type WrongReturnAdd = class {
+    let value: uint
+    mut fn init(value: uint = 0) {
+        this.value = value
+    }
+    // Returns uint instead of WrongReturnAdd — doesn't satisfy fn +(T) -> T
+    fn +(x: WrongReturnAdd) -> uint = this.value + x.value
+}
+
+type OnlyAdd = class {
+    let value: uint
+    mut fn init(value: uint = 0) {
+        this.value = value
+    }
+    fn +(x: OnlyAdd) -> OnlyAdd = new OnlyAdd(this.value + x.value)
+}
+
+type HasDescribe = class {
+    mut fn init() {}
+    fn describe() -> string {
+        return "hello"
+    }
+}
+
+type WrongDescribeReturn = class {
+    mut fn init() {}
+    fn describe() -> uint {
+        return 42
+    }
+}
+
+type NoMethods = class {
+    mut fn init() {}
+}
+
+type OnlyMul = class {
+    let value: uint
+    mut fn init(value: uint = 0) {
+        this.value = value
+    }
+    fn *(x: OnlyMul) -> OnlyMul = new OnlyMul(this.value * x.value)
+}
+
+type WrongReturnMul = class {
+    let value: uint
+    mut fn init(value: uint = 0) {
+        this.value = value
+    }
+    // Returns uint instead of WrongReturnMul
+    fn *(x: WrongReturnMul) -> uint = this.value * x.value
+}
+
+// ========================================================================
+// Generic functions with inline interface constraints
+// ========================================================================
+
+fn addTwo<T: interface { fn +(T) -> T }>(a: T, b: T) -> T {
+    return a + b
+}
+
+fn addSub<T: interface { fn +(T) -> T fn -(T) -> T }>(a: T, b: T, c: T) -> T {
+    return a + b - c
+}
+
+fn getDesc<T: interface { fn describe() -> string }>(obj: T) -> string {
+    return obj.describe()
+}
+
+fn addAndDesc<T: interface { fn +(T) -> T fn describe() -> string }>(a: T, b: T) -> string {
+    let sum = a + b
+    return sum.describe()
+}
+
+fn addTwoNamed<T: interface { fn +(x: T) -> T }>(a: T, b: T) -> T {
+    return a + b
+}
+
+fn mulTwo<T: interface { fn *(T) -> T }>(a: T, b: T) -> T {
+    return a * b
+}
+
+fn addThenDescribe<T: interface { fn +(T) -> T }, U: interface { fn describe() -> string }>(a: T, b: T, d: U) -> string {
+    let sum = a + b
+    return d.describe()
+}
+
+fn main() {
+    // ====================================================================
+    // 1. Class with no operators at all → TCE120
+    // ====================================================================
+    let no = new NoOperators(1)
+    /// @Error(TCE143): does not satisfy constraint
+    addTwo(no, no)
+
+    // ====================================================================
+    // 2. Class with wrong return type on operator → TCE120
+    //    WrongReturnAdd has fn +(WrongReturnAdd) -> uint, but constraint
+    //    requires fn +(T) -> T (i.e., fn +(WrongReturnAdd) -> WrongReturnAdd)
+    // ====================================================================
+    let wr = new WrongReturnAdd(1)
+    /// @Error(TCE143): does not satisfy constraint
+    addTwo(wr, wr)
+
+    // ====================================================================
+    // 3. Class has + but not - → TCE120 for addSub
+    //    OnlyAdd satisfies fn +(T) -> T but not fn -(T) -> T
+    // ====================================================================
+    let oa = new OnlyAdd(1)
+    /// @Error(TCE143): does not satisfy constraint
+    addSub(oa, oa, oa)
+
+    // ====================================================================
+    // 4. Class has describe() but wrong return type → TCE120
+    //    WrongDescribeReturn has fn describe() -> uint, constraint wants -> string
+    // ====================================================================
+    let wdr = new WrongDescribeReturn()
+    /// @Error(TCE143): does not satisfy constraint
+    getDesc(wdr)
+
+    // ====================================================================
+    // 5. Class has no methods at all → TCE120
+    // ====================================================================
+    let nm = new NoMethods()
+    /// @Error(TCE143): does not satisfy constraint
+    getDesc(nm)
+    /// @Error(TCE143): does not satisfy constraint
+    addTwo(nm, nm)
+
+    // ====================================================================
+    // 6. Mixed constraint: needs both + operator AND describe() method
+    //    Addable has + but no describe() → TCE120
+    // ====================================================================
+    let a = new Addable(1)
+    /// @Error(TCE143): does not satisfy constraint
+    addAndDesc(a, a)
+
+    // ====================================================================
+    // 7. HasDescribe has describe() but no + operator → TCE120
+    // ====================================================================
+    let hd = new HasDescribe()
+    /// @Error(TCE143): does not satisfy constraint
+    addAndDesc(hd, hd)
+
+    // ====================================================================
+    // 8. OnlyAdd satisfies addTwo but not addSub
+    //    Verify addTwo works (positive within negative file)
+    // ====================================================================
+    /// @NoError
+    addTwo(oa, oa)
+
+    // ====================================================================
+    // 9. HasDescribe satisfies getDesc (positive within negative file)
+    // ====================================================================
+    /// @NoError
+    getDesc(hd)
+
+    // ====================================================================
+    // 10. Addable satisfies addTwo (positive within negative file)
+    // ====================================================================
+    /// @NoError
+    addTwo(a, a)
+
+    // ====================================================================
+    // 11. Named param constraint — NoOperators still fails
+    // ====================================================================
+    /// @Error(TCE143): does not satisfy constraint
+    addTwoNamed(no, no)
+
+    // ====================================================================
+    // 12. Named param constraint — WrongReturnAdd still fails
+    // ====================================================================
+    /// @Error(TCE143): does not satisfy constraint
+    addTwoNamed(wr, wr)
+
+    // ====================================================================
+    // 13. Named param constraint works for Addable (positive)
+    // ====================================================================
+    /// @NoError
+    addTwoNamed(a, a)
+
+    // ====================================================================
+    // 14. Multiply constraint — OnlyAdd has + but not * → TCE120
+    // ====================================================================
+    /// @Error(TCE143): does not satisfy constraint
+    mulTwo(oa, oa)
+
+    // ====================================================================
+    // 15. Multiply constraint — NoOperators → TCE120
+    // ====================================================================
+    /// @Error(TCE143): does not satisfy constraint
+    mulTwo(no, no)
+
+    // ====================================================================
+    // 16. Multiply constraint — WrongReturnMul has fn *(T) -> uint → TCE120
+    // ====================================================================
+    let wrm = new WrongReturnMul(1)
+    /// @Error(TCE143): does not satisfy constraint
+    mulTwo(wrm, wrm)
+
+    // ====================================================================
+    // 17. Multiply constraint — OnlyMul satisfies (positive)
+    // ====================================================================
+    let om = new OnlyMul(3)
+    /// @NoError
+    mulTwo(om, om)
+
+    // ====================================================================
+    // 18. Multi-generic — first param OK, second param wrong
+    //     T=Addable satisfies fn +(T)->T, U=NoMethods fails fn describe()->string
+    // ====================================================================
+    /// @Error(TCE143): does not satisfy constraint
+    addThenDescribe(a, a, nm)
+
+    // ====================================================================
+    // 19. Multi-generic — first param wrong, second param OK
+    //     T=NoOperators fails fn +(T)->T, U=HasDescribe satisfies fn describe()->string
+    // ====================================================================
+    /// @Error(TCE143): does not satisfy constraint
+    addThenDescribe(no, no, hd)
+
+    // ====================================================================
+    // 20. Multi-generic — both params satisfy (positive)
+    // ====================================================================
+    /// @NoError
+    addThenDescribe(a, a, hd)
+}

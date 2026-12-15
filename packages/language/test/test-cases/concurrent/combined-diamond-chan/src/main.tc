@@ -1,0 +1,66 @@
+from std.io import printlnNum
+
+// Diamond pattern with channels.
+// Main sends to ch_a (even indices) and ch_b (odd indices) round-robin.
+// Worker A reads 50 from ch_a, doubles each, sends to ch_out.
+// Worker B reads 50 from ch_b, triples each, sends to ch_out.
+// Collector reads all 100 from ch_out and sums.
+//
+// Even indices: 0,2,4,...,98 -> doubled -> 0,4,8,...,196
+//   Sum_a = 2 * (0+2+4+...+98) = 2 * 2450 = 4900
+// Odd indices: 1,3,5,...,99 -> tripled -> 3,9,15,...,297
+//   Sum_b = 3 * (1+3+5+...+99) = 3 * 2500 = 7500
+// Total = 12400
+
+fn distributor(ch_a: channel<uint>, ch_b: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        if i % 2 == 0 {
+            ch_a.send(i)
+        } else {
+            ch_b.send(i)
+        }
+    }
+}
+
+fn worker_double(input: channel<uint>, output: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let (val, status) = input.recv()
+        output.send(val * 2)
+    }
+}
+
+fn worker_triple(input: channel<uint>, output: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let (val, status) = input.recv()
+        output.send(val * 3)
+    }
+}
+
+fn collector(input: channel<uint>, total: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        let (val, status) = input.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch_a = channel<uint>(64)
+    let ch_b = channel<uint>(64)
+    let ch_out = channel<uint>(64)
+    let count: uint = 100
+    let half: uint = 50
+
+    spawn distributor(ch_a, ch_b, count)
+    spawn worker_double(ch_a, ch_out, half)
+    spawn worker_triple(ch_b, ch_out, half)
+
+    let p = spawn collector(ch_out, count)
+    let (result, status) = p.await()
+
+    // Expected: 12400
+    printlnNum(result)
+
+    return 0
+}

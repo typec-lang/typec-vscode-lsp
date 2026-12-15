@@ -1,0 +1,24 @@
+/**
+ * TCE334: a void expression used as a value — bound, stored in a field, compared, cast,
+ * concatenated, used in arithmetic or as a condition (2.9.8).
+ */
+fn log(x: int) -> void { }
+fn get() -> int = 7
+
+fn main() -> int {
+    /// @Error(TCE334)
+    let a = "trail: " + log(1)
+    /// @Error(TCE334)
+    let b = log(1)
+    /// @Error(TCE334)
+    let c = log(1) == log(2)
+    /// @Error(TCE334)
+    let d = {v: log(1)}
+    /// @Error(TCE334)
+    let e = log(1) as int
+    /// @Error(TCE334)
+    let f = get() + log(1)
+    /// @Error(TCE334)
+    if log(1) { return 1 }
+    return 0
+}

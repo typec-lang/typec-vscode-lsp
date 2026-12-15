@@ -1,0 +1,24 @@
+/**
+ * Nearest legal uses: a namespace or extern declaration standing before a `.`
+ * (2.2.4, 2.7).
+ */
+namespace math {
+    fn abs(x: int) -> int = x
+    namespace trig {
+        fn deg(r: int) -> int = r
+    }
+}
+extern io from "stdio" = {
+    fn puts(s: string) -> int
+}
+
+fn take(x: int) -> int = x
+
+fn main() -> int {
+    let a = math.abs(-3)
+    let d = math.trig.deg(1)
+    let r = io.puts("x")
+    let f = math.abs
+    let b = take(math.abs(1))
+    return a + d + r + f(1) + b
+}

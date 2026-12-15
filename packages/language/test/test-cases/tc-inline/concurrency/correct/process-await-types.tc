@@ -1,0 +1,57 @@
+/// Process await type inference with various T types:
+/// - await on process<uint> produces (uint, ProcessStatus)
+/// - await on process<string> produces (string, ProcessStatus)
+/// - await on process<struct> produces (struct, ProcessStatus)
+/// - await on process<void> produces (void, ProcessStatus)
+/// - tryAwait returns same tuple type
+from std.concurrent.primitives import ProcessStatus
+
+type Result = struct {
+    code: uint,
+    message: string
+}
+
+fn computeInt() -> uint { return 42 }
+fn computeStr() -> string { return "result" }
+fn computeResult() -> Result { return {code: 200, message: "ok"} }
+fn doWork() -> void {}
+
+fn main() {
+    // process<uint>.await() -> (uint, ProcessStatus)
+    let p1 = spawn computeInt()
+    let (intVal, intSt) = p1.await()
+    if intSt != ProcessStatus.Ok { return }
+    /// @Type(intVal): uint
+    let _iv = intVal
+    /// @Type(intSt): ProcessStatus
+    let _is = intSt
+
+    // process<string>.await() -> (string, ProcessStatus)
+    let p2 = spawn computeStr()
+    let (strVal, strSt) = p2.await()
+    if strSt != ProcessStatus.Ok { return }
+    /// @Type(strVal): string
+    let _sv = strVal
+
+    // process<Result>.await() -> (Result, ProcessStatus)
+    let p3 = spawn computeResult()
+    let (resVal, resSt) = p3.await()
+    if resSt != ProcessStatus.Ok { return }
+    /// @Type(resVal): Result
+    let _rv = resVal
+
+    // process<void>.await() -> (void, ProcessStatus)
+    let p4 = spawn doWork()
+    let (voidVal, voidSt) = p4.await()
+    /// @Type(voidSt): ProcessStatus
+    let _vs = voidSt
+
+    // tryAwait on process<uint>
+    let p5 = spawn computeInt()
+    let (tryVal, trySt) = p5.tryAwait()
+    if trySt != ProcessStatus.Ok { return }
+    /// @Type(tryVal): uint
+    let _tv = tryVal
+    /// @Type(trySt): ProcessStatus
+    let _ts = trySt
+}

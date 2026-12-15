@@ -1,0 +1,102 @@
+/**
+ * Extern (FFI) calls are opaque calls (verified const core sections 2, 4 and 7): an extern
+ * has only a signature. Spec 3.7.1: "The result of an extern call has the permission its
+ * declaration states: a result type that is not const may be written, a const result type
+ * may not. The declaration does not make the result fresh. It may be any reference argument
+ * of the call, and a write through it is a write to that argument." A `mut` parameter of an
+ * extern takes a value the caller may mutate (MutArg against the extern's own signature).
+ */
+type St = struct { n: int }
+type Bag = struct { s: St }
+
+extern bytesLib from "bytes" = {
+    fn random_bytes(n: uint) -> byte[]
+    fn digest(data: byte[]) -> byte[]
+    fn same(buf: byte[]) -> byte[]
+    fn fill(mut buffer: byte[], n: uint) -> int
+    fn make() -> St
+    fn view() -> const St
+    fn pick(b: Bag) -> St
+}
+
+// A result type that is not const may be written, bound to a plain type and passed to `mut`.
+fn writeExternResult() -> void {
+    let b = bytesLib.random_bytes(16u)
+    b[0u] = 1
+    b.push(2)
+    let r: St = bytesLib.make()
+    r.n = 1
+    let _n = bytesLib.fill(bytesLib.random_bytes(4u), 4u)
+}
+
+fn returnExternResult() -> St = bytesLib.make()
+
+fn writeThroughExternValue() -> void {
+    let make = bytesLib.make
+    let r = make()
+    r.n = 1
+}
+
+// The result may be the argument: writable when the argument is.
+fn writeResultOfMut(mut b: Bag) -> void {
+    let r = bytesLib.pick(b)
+    r.n = 1
+}
+
+fn writeResultOfLocal() -> void {
+    let b: Bag = { s: { n: 0 } }
+    let r = bytesLib.pick(b)
+    r.n = 1
+}
+
+fn readResultOfUnmarked(b: Bag) -> int {
+    let r = bytesLib.pick(b)
+    return r.n
+}
+
+// A const result type is read and kept as const.
+fn readConstTypedResult() -> int {
+    let r: const St = bytesLib.view()
+    return r.n
+}
+
+// A copy of a byte array has its own storage, whatever the original's permission.
+fn copyBytes(input: byte[]) -> byte[] {
+    let const key: byte[] = [1, 2, 3]
+    let a = input.copy()
+    a[0u] = 1
+    let out: byte[] = key.copy()
+    out.push(4)
+    return out
+}
+
+fn readExternResult(input: byte[]) -> byte {
+    let const b = bytesLib.random_bytes(16u)
+    let const h = bytesLib.digest(input)
+    return b[0u] + h[0u]
+}
+
+// The copy is fresh: it binds a plain `let` and takes writes.
+fn copyThenWrite() -> byte[] {
+    let const b = bytesLib.random_bytes(16u)
+    let out: byte[] = []
+    foreach x in b { out.push(x) }
+    out[0u] = 1
+    return out
+}
+
+// A read-only argument passed to a non-`mut` extern parameter is fine; the result is
+// held read-only.
+fn identityShapedRead() -> byte {
+    let const key: byte[] = [1, 2, 3]
+    let const r = bytesLib.same(key)
+    return r[0u]
+}
+
+// A `mut` extern parameter takes a fresh array.
+fn fillFresh() -> int {
+    let buf: byte[] = [0, 0, 0, 0]
+    return bytesLib.fill(buf, 4u)
+}
+
+fn main() -> int { return 0 }

@@ -1,0 +1,57 @@
+/**
+ * member.instance-through-type and member.static-through-value (2.9.13): an instance
+ * member through a type's name, a static member through a value; member.unknown for a
+ * coroutine instance member other than `alive`, `process.self()`, a destructured or
+ * matched field the struct does not have, and an impl binding to a missing field.
+ */
+type Item = class {
+    let value: int = 7
+    let static const count: int = 3
+    static fn make() -> Item = new Item()
+    fn get() -> int = this.value
+}
+type Record = struct { value: int }
+prototype Record { fn get() -> int = this.value }
+type Vec = int[]
+type View = impl (const n: int) { fn r() -> int = this.n }
+type Host = class {
+    let n: int = 1
+    /// @Error(TCE016)
+    impl View(m)
+    mut fn init() {}
+}
+cfn gen(a: int) -> int { yield a  return a }
+
+fn sides(item: Item, rec: Record) -> int {
+    /// @Error(TCE467)
+    let a = Item.value
+    /// @Error(TCE467)
+    let b = Item.get()
+    /// @Error(TCE467)
+    let c = Record.value
+    /// @Error(TCE467)
+    let d = Record.get()
+    /// @Error(TCE467)
+    let e = Vec.length
+    /// @Error(TCE466)
+    let f = item.count
+    /// @Error(TCE466)
+    let g = item.make()
+    return 0
+}
+
+fn unknown(p: Record) -> int {
+    let h = coro gen
+    /// @Error(TCE016)
+    h.reset()
+    /// @Error(TCE016)
+    let me = process.self()
+    /// @Error(TCE016)
+    let { z } = p
+    let m = match p {
+        /// @Error(TCE016)
+        { w: _ } => 1,
+        _ => 0
+    }
+    return m
+}

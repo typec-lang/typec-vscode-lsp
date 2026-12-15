@@ -1,0 +1,27 @@
+/**
+ * Names that resolve (T-486): `is` keeps a type that already fits the target (3.5.1), a
+ * guard in a function type or an interface method names its own parameter (2.5.6), `let … in`
+ * binds destructured names (2.9.23), and a generic variant named with its arguments
+ * qualifies a constructor.
+ */
+type Named = interface { fn name() -> string }
+type Box = class Named {
+    mut fn init() {}
+    fn name() -> string = "box"
+    fn size() -> int = 3
+}
+type Point = struct { x: int }
+type Guard = interface { fn check(p: Point?) -> p is Point }
+type GuardFn = fn(p: Point?) -> p is Point
+type Opt<T> = variant { Some(value: T), None }
+fn divmod(a: int, b: int) -> (int, int) { return (a / b, a % b) }
+fn keeps(b: Box) -> int {
+    if b is Named { return b.size() }
+    return 0
+}
+fn run(p: Point) -> int {
+    let a = let (q, r) = divmod(7, 2) in q + r
+    let c = let [h, g] = [1, 2] in h + g
+    let o: Opt<string> = Opt<string>.Some("a")
+    return a + c
+}

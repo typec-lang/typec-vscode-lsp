@@ -1,0 +1,13 @@
+type Array<T> = class {
+    let data: T[] = []
+    
+    fn zip<U>(other: Array<U>) -> Array<Array<T> > {
+        return new Array<Array<T> >()
+    }
+}
+
+let const arr1: Array<uint> = new Array<uint>()
+let const arr2: Array<string> = new Array<string>()
+
+/// @Type(zipped): const (Array<Array<uint>>)
+let const zipped = arr1.zip<string>(arr2)

@@ -1,0 +1,66 @@
+/**
+ * Const group 1, legal counterparts: an explicit `let const` accepts a read-only reference
+ * of every kind; a `mut` parameter may be aliased and written through; fresh objects are
+ * mutable; basic values (numbers, booleans, enums, strings, function values) copied out of
+ * read-only data carry no restriction; `let _` binds nothing.
+ */
+type Named = interface { fn name() -> string }
+type Node = class Named {
+    let v: int
+    let next: Node?
+    mut fn init(v: int) { this.v = v  this.next = null }
+    fn name() -> string = "node"
+}
+type Shape = variant { Circle(r: int), Square(s: int) }
+type Pt = struct { x: int, y: int }
+type Color = enum { Red, Green }
+
+fn constAliases(p: Node, xs: int[], s: Shape, n: Named, pt: Pt) -> int {
+    let const q = p
+    let const ys = xs
+    let const _t = s
+    let const _m = n
+    let const r = pt
+    let const _c = p as Named
+    return q.v + ys.length as int + r.x
+}
+
+fn mutableAliases(mut p: Node, mut xs: int[]) -> void {
+    let q = p
+    q.v = 1
+    p.v = 2
+    let ys = xs
+    ys[0] = 3
+    ys.push(4)
+}
+
+fn freshObjects() -> void {
+    let n = new Node(1)
+    n.v = 2
+    let xs: int[] = [1, 2]
+    xs.push(3)
+    let _s = Shape.Circle(1)
+    let pt: Pt = {x: 1, y: 2}
+    pt.x = 3
+}
+
+fn basicValues(p: Node, name: string, c: Color, f: fn() -> int) -> int {
+    let v = p.v
+    let _label = name
+    let _color = c
+    let _g = f
+    let _text = p.name()
+    return v
+}
+
+fn discarded(p: Node) -> void {
+    let _ = p
+}
+
+fn reassignConstType(p: Node) -> int {
+    let x: const Node = new Node(0)
+    x = p
+    return x.v
+}
+
+fn main() -> int { return 0 }

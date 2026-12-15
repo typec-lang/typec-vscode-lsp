@@ -1,0 +1,5 @@
+// A folder's `index` module is resolved implicitly by importing the folder
+// itself (`from moon.semver import ...`). Naming `index` explicitly is redundant
+// and reintroduces the stutter the convention removes — TCE331.
+/// @Error(TCE331): Redundant 'index' import
+from moon.semver.index import satisfies

@@ -1,0 +1,71 @@
+// Type guards (spec 2.5.6, 3.1.28): a guard names one of its parameters and a type that
+// parameter can hold; a guard is read as a bool function after its proposition is forgotten.
+
+// ============================================================
+// BASIC TYPE GUARD DECLARATIONS
+// ============================================================
+
+/// @Type(isString): fn(x: string?) -> x is string
+fn isString(x: string?) -> x is string {
+    return x != null
+}
+
+/// @Type(isNumber): fn(x: uint?) -> x is uint
+fn isNumber(x: uint?) -> x is uint {
+    return x != null
+}
+
+// ============================================================
+// TYPE GUARD TO BOOLEAN COMPATIBILITY
+// ============================================================
+
+/// @NoError
+let const f1: fn(x: string?) -> bool = isString
+
+/// @NoError
+let const f2: fn(x: uint?) -> bool = isNumber
+
+// ============================================================
+// TYPE GUARD VALUES
+// ============================================================
+
+type StringGuard = fn(v: string?) -> v is string
+
+/// @NoError
+let const isStr: StringGuard = fn(v: string?) -> v is string {
+    return v != null
+}
+
+/// @NoError
+let const isFoo: fn(v: string) -> v is "foo" = fn(v: string) -> v is "foo" {
+    return v == "foo"
+}
+
+fn testArrayPush() {
+    /// @NoError
+    let _validators: (fn(v: string?) -> bool)[] = []
+
+    /// @NoError
+    _validators = [isStr, isString]
+}
+
+// ============================================================
+// MULTIPLE PARAMETERS
+// ============================================================
+
+/// @Type(firstParamGuard): fn(a: string?, b: string) -> a is string
+fn firstParamGuard(a: string?, b: string) -> a is string {
+    return a != null
+}
+
+/// @Type(secondParamGuard): fn(a: string, b: string?) -> b is string
+fn secondParamGuard(a: string, b: string?) -> b is string {
+    return b != null
+}
+
+// These should be compatible with boolean return
+/// @NoError
+let const g1: fn(a: string?, b: string) -> bool = firstParamGuard
+
+/// @NoError
+let const g2: fn(a: string, b: string?) -> bool = secondParamGuard

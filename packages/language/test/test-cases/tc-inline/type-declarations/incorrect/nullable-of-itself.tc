@@ -1,0 +1,13 @@
+// A nullable alias of itself is already nullable through its own definition (3.1.8): the
+// written `?` is redundant, as it is through any other alias chain.
+type Id<T> = T
+/// @Error(TCE170)
+type N = N?
+/// @Error(TCE170)
+type Loop<T> = Loop<T>?
+/// @Error(TCE170)
+type NullableAlias = Id<NullableAlias?>
+type MaybeInt = int?
+/// @Error(TCE170)
+type Bad = MaybeInt?
+fn main() -> int = 0

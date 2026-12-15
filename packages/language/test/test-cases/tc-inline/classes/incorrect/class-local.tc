@@ -1,0 +1,74 @@
+// Test file for local member access validation
+
+type Incrementable = interface {
+    fn increment() 
+}
+/// @Error(TCE007): Class must implement interface
+type Counter = class Incrementable {
+    let local count: uint = 0
+    let local secret: string = "hidden"
+    let public: uint = 42
+    
+    local fn increment() {
+        this.count = this.count + 1
+    }
+    
+    local fn getSecret() -> string {
+        return this.secret
+    }
+    
+    fn tick() {
+        // ✅ OK - accessing local members within the same class
+        this.increment()
+        let s = this.getSecret()
+    }
+    
+    fn getCount() -> uint {
+        // ✅ OK - accessing local attribute within class
+        return this.count
+    }
+    
+    fn getPublic() -> uint {
+        // ✅ OK - accessing public attribute
+        return this.public
+    }
+}
+
+fn main() {
+    let c = new Counter()
+    
+    // ✅ OK - accessing public attribute
+    let p = c.public
+    
+    // ✅ OK - calling public method
+    let count = c.getCount()
+    
+    // ❌ Error - accessing local attribute outside class
+    /// @Error(TCE200): Cannot access local attribute
+    let secret = c.count
+    
+    // ❌ Error - accessing local attribute outside class
+    /// @Error(TCE200): Cannot access local attribute
+    let s = c.secret
+    
+    // ❌ Error - calling local method outside class
+    /// @Error(TCE201): Cannot access local method 
+    c.increment()
+    
+    // ❌ Error - calling local method outside class
+    /// @Error(TCE201): Cannot access local method 
+    let gs = c.getSecret()
+}
+
+type SubCounter = class {
+    /// @Error(TCE006): type mismatch
+    let counter: Incrementable = new Counter()
+    let counter2: Counter = new Counter()
+    
+    fn useCounter() {
+        // ❌ Error - cannot access local members even through composition
+        /// @Error(TCE200): Cannot access local attribute
+        let x = this.counter2.count
+        this.counter.increment()
+    }
+}

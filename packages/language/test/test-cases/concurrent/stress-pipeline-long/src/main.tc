@@ -1,0 +1,50 @@
+from std.io import printlnNum
+
+// Stress test: 5-stage pipeline, 1000 values flow through.
+// Each stage reads from input, adds 1, writes to output.
+// Generator sends 0..999.
+// After 5 stages each value v becomes v+5.
+// Expected: sum(0+5, 1+5, ..., 999+5) = sum(0..999) + 5*1000
+//         = 499500 + 5000 = 504500
+
+fn generator(out: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        out.send(i)
+    }
+}
+
+fn stage(input: channel<uint>, output: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let (val, status) = input.recv()
+        output.send(val + 1)
+    }
+}
+
+fn main() -> uint {
+    let count: uint = 1000
+
+    let ch0 = channel<uint>(64)
+    let ch1 = channel<uint>(64)
+    let ch2 = channel<uint>(64)
+    let ch3 = channel<uint>(64)
+    let ch4 = channel<uint>(64)
+    let ch5 = channel<uint>(64)
+
+    spawn generator(ch0, count)
+    spawn stage(ch0, ch1, count)
+    spawn stage(ch1, ch2, count)
+    spawn stage(ch2, ch3, count)
+    spawn stage(ch3, ch4, count)
+    spawn stage(ch4, ch5, count)
+
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch5.recv()
+        sum = sum + val
+    }
+
+    // Expected: 504500
+    printlnNum(sum)
+
+    return 0
+}

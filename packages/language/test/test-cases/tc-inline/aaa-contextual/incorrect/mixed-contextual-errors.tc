@@ -1,0 +1,214 @@
+// Mixed contextual typing error test cases
+// Complex scenarios combining multiple type system features
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+type Result2 = variant {
+    Oks(value: uint),
+    Errs(error: string)
+}
+
+type Option<T> = variant {
+    Some(value: T),
+    None
+}
+
+type Point = struct {
+    x: f32,
+    y: f32
+}
+
+type Point3D = struct {
+    x: f32,
+    y: f32,
+    z: f32
+}
+
+// ERROR: Array of variants with wrong lambda return type
+fn test1() {
+    /// @Error(TCE472): Cannot infer common type
+    let arr: Result<int, string>[] = [
+        Result.Ok(1),
+        fn() -> Result<int, string> = Result2.Oks(42)
+    ]
+}
+
+// ERROR: Lambda returning struct with wrong fields in variant
+fn test2() {
+    /// @Error(TCE153)[79:80]: Unknown field 'z'
+    let f: fn() -> Result<Point, string> = fn() = Result.Ok({x: 1.0f, y: 2.0f, z: 3.0f})
+}
+
+// ERROR: Higher-order function with incompatible types
+fn mapResult<T, U, E>(r: Result<T, E>, f: fn(a: T) -> U) -> Result<U, E> {
+    return match r {
+        Result.Ok(v) => Result.Ok(f(v)),
+        Result.Err(e) => Result.Err(e)
+    }
+}
+
+fn test3() {
+    let r: Result<Point, string> = Result.Ok({x: 1.0f, y: 2.0f})
+    // ERROR: Lambda changes Point to string but Result expects Point
+    let scaled = mapResult(r, fn(p: Point) = "invalid")
+}
+
+// ERROR: Array of lambdas with mismatched return variants
+fn test4() {
+    /// @Error(TCE472): Cannot infer common type
+    let operations: fn() -> Result<int, string>[] = [
+        fn() = Result.Ok(1),
+        fn() = Result2.Oks(2)
+    ]
+}
+
+// ERROR: Nested structures with type mismatch
+type Entity = struct {
+    position: Point,
+    health: int
+}
+
+fn test5() {
+    // ERROR: Position has wrong type (int instead of f32)
+    let entities: Result<Entity[], string> = Result.Ok([
+        {
+            position: {x: 1, y: 2},
+            health: 100
+        }
+    ])
+}
+
+// ERROR: Lambda chain with incompatible variant types
+fn test6() {
+    /// @Error
+    let processData: fn(a: Point) -> Result<Point, string> = fn(p) = Result2.Oks(42)
+}
+
+// ERROR: Array of tuples with wrong variant types
+fn test7() {
+    let pairs: {x: Result<int, string>, y: Option<uint>}[] = [
+        /// @Error(TCE534)
+        {Result2.Oks(1), Option.Some(2)},
+        {Result.Err("error"), Option.None}
+    ]
+}
+
+// ERROR: Generic function with type parameter mismatch
+fn flatMap<T, U, E>(r: Result<T, E>, f: fn(a: T) -> Result<U, E>) -> Result<U, E> {
+    return match r {
+        Result.Ok(v) => f(v),
+        Result.Err(e) => Result.Err(e)
+    }
+}
+
+fn test8() {
+    let r: Result<int, string> = Result.Ok(42)
+    // ERROR: Lambda returns Result<string, bool> but expected Result<U, string>
+    /// @Error(TCE021): Function call argument 2 type mismatch
+    let result = flatMap(r, fn(x: int) -> Result<string, bool> = Result.Err(true))
+}
+
+// ERROR: Complex match with incompatible return types
+fn test9() {
+    let value: Result<Point[], string> = Result.Ok([{x: 1.0f, y: 2.0f}])
+    /// @Error(TCE471): Cannot infer common type
+    let processed = match value {
+        Result.Ok(points) => Result.Ok(points),
+        Result.Err(e) => Result2.Errs(e)
+    }
+}
+
+// ERROR: Lambda returning array with wrong variant type in struct
+type Container = struct {
+    items: Result<int, string>[]
+}
+
+fn test10() {
+    // ERROR: Array contains Result2 instead of Result
+    let make: fn() -> Container = fn() = {
+        /// @Error(TCE472): Cannot infer common type
+        items: [Result.Ok(1), Result2.Oks(2)]
+    }
+}
+
+// ERROR: Captured variant with wrong type
+fn test11() {
+    let default: Result<int, string> = Result.Ok(0)
+    /// @Error(TCE471): Cannot infer common type
+    let getOrDefault = fn(opt: Option<int>) = match opt {
+        Option.Some(v) => Result.Ok(v),
+        Option.None => Result2.Oks(0)
+    }
+}
+
+// ERROR: Nested lambdas with struct field type mismatch
+fn test12() {
+    // ERROR: Inner lambda returns Point3D but declared as Point
+    /// @Error(TCE153)[101:102]: Unknown field 'z'
+    let f: fn(a: Point) -> fn() -> Result<Point, string> = fn(p) = fn() = Result.Ok({x: p.x, y: p.y, z: 1.0f})
+}
+
+// ERROR: Array with mixed correct and incorrect variants
+fn test13() {
+    /// @Error(TCE472): Cannot infer common type
+    let wrapped: Result<Point, string>[] = [
+        Result.Ok({x: 1.0f, y: 2.0f}),
+        Result2.Oks(42)
+    ]
+}
+
+// ERROR: Complex tuple with wrong types
+fn test14() {
+    // ERROR: First element uses Result2, second lambda has wrong return type
+    let complex: {
+        x: Result<Point[], string>,
+        y: fn(a: int) -> Option<int>
+    } = 
+    {
+        /// @Error(TCE534)
+        Result2.Oks(42),
+        fn(x) = Option.Some("hello")
+    }
+}
+
+// ERROR: Lambda with explicit wrong return annotation matching wrong variant
+fn test15() {
+    /// @Error(TCE041): Lambda return type mismatch
+    let f = fn() -> Result<uint, never> = Result2.Oks(42)
+}
+
+// ERROR: Struct field expects Result but gets Result2
+type Wrapper = struct {
+    result: Result<int, string>
+}
+
+fn test16() {
+    /// @Error(TCE006): Variable 'w' type mismatch
+    let w: Wrapper = {
+        result: Result2.Oks(42)
+    }
+}
+
+// ERROR: Higher-order function composing incompatible types
+fn compose<A, B, C>(f: fn(a: B) -> C, g: fn(a: A) -> B) -> fn(a: A) -> C {
+    return fn(x) = f(g(x))
+}
+
+fn test17() {
+    // ERROR: g returns Result2 but f expects Result
+    let combined = compose(
+        fn(r: Result<int, string>) = r,
+        fn(x: int) -> Result2 = Result2.Oks(x as uint)
+    )
+}
+
+// ERROR: Multiple nested errors with variants and structs
+fn test18() {
+    /// @Error(TCE006): Variable 'complex' type mismatch
+    let complex: Result<Point[], string> = Result2.Oks([
+        {x: 1.0f, y: 2.0f, z: 3.0f}
+    ])
+}

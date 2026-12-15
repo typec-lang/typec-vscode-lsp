@@ -1,0 +1,56 @@
+/**
+ * Const group 6, legal counterparts (spec 3.7.1): a fresh, unshared result is mutable,
+ * directly or through a local function value whose every target creates it; a mutable
+ * argument returned through a parameter without `mut` stays mutable in the caller (the
+ * callee's read-only access is for the call only); a possibly const result is bound
+ * `let const`; `slice` of an array of basic values is a fresh array.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+type Picker = class {
+    let n: int
+    mut fn init() { this.n = 0 }
+    fn ()(*l: Leaf) -> Leaf = l
+}
+
+fn identity(*xs: int[]) -> int[] = xs
+fn fresh() -> Leaf = new Leaf(1)
+fn freshArray(n: int) -> int[] {
+    let xs: int[] = [n]
+    return xs
+}
+
+fn freshResults() -> void {
+    let l = fresh()
+    l.v = 2
+    let xs = freshArray(1)
+    xs.push(2)
+}
+
+// Spec 3.7.1: "Every conforming compiler accepts a local function value whose sole target
+// creates and returns an unshared array of numbers, followed by mutation".
+fn example() -> void {
+    let make = fn() -> int[] = [1, 2]
+    let xs = make()
+    xs.push(3)
+}
+
+fn callScoped(mut xs: int[], mut p: Leaf) -> void {
+    let back = identity(xs)
+    back.push(1)
+    let pick = new Picker()
+    let l = pick(p)
+    l.v = 3
+}
+
+fn readOnlyResults(xs: int[], make: fn() -> Leaf) -> int {
+    let const result = identity(xs)
+    let const l = make()
+    return result.length as int + l.v
+}
+
+fn freshSlice(xs: int[]) -> void {
+    let part = xs.slice(0, 1)
+    part.push(1)
+}
+
+fn main() -> int { return 0 }

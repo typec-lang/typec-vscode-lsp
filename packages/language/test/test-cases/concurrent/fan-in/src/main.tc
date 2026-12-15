@@ -1,0 +1,35 @@
+from std.io import printlnNum
+
+// Test 2: Fan-in pattern — multiple producers, single consumer channel.
+// 10 producers each send 1000 values (0..999) to a shared channel.
+// Consumer sums all values.
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i)
+    }
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(256)
+    let num_producers: uint = 10
+    let count: uint = 1000
+
+    // Spawn producers
+    foreach i in 0, num_producers, 1 {
+        spawn producer(ch, count)
+    }
+
+    // Consume all values
+    let sum: uint = 0
+    let total: uint = num_producers * count
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+
+    // Each producer sends 0+1+...+999 = 499500, 10 producers = 4995000
+    printlnNum(sum)
+
+    return 0
+}

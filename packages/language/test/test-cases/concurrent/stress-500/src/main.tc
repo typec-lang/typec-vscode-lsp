@@ -1,0 +1,29 @@
+from std.io import printlnNum
+
+// Stress test: 500 processes, each sends 1 to a shared channel.
+// Main reads 500 values and sums them.
+// Expected: 500
+
+fn worker(ch: channel<uint>) -> void {
+    ch.send(1)
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(256)
+    let count: uint = 500
+
+    foreach i in 0, count, 1 {
+        spawn worker(ch)
+    }
+
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+
+    // Expected: 500
+    printlnNum(sum)
+
+    return 0
+}

@@ -1,0 +1,30 @@
+from std.io import printlnNum
+
+// Spawn processes that return void. They communicate results via a channel.
+// 10 workers each send their id to a results channel.
+// Main sums from channel.
+// Expected: 0+1+2+...+9 = 45
+
+fn worker(id: uint, ch: channel<uint>) -> void {
+    ch.send(id)
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(10)
+    let count: uint = 10
+
+    foreach i in 0, count, 1 {
+        spawn worker(i, ch)
+    }
+
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+
+    // Expected: 45
+    printlnNum(sum)
+
+    return 0
+}

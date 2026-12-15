@@ -1,0 +1,44 @@
+/**
+ * Const group 5, legal counterparts: writes through `mut` parameters and fresh objects;
+ * read-only references passed to parameters without `mut` (the callee gets read-only
+ * access for the call only); mutable references passed to `mut` parameters. A call through
+ * a local whose every target takes the parameter without `mut` accepts a read-only
+ * argument even when the local's declared type says `mut` (spec 3.3.4: a function whose
+ * parameter is not `mut` fits that type; MutArg is checked against every possible target).
+ */
+type Leaf = class {
+    let v: int
+    mut fn init(v: int) { this.v = v }
+    fn read(other: Leaf) -> int = other.v
+}
+fn change(mut xs: int[]) -> void { xs.push(1) }
+fn total(xs: int[]) -> int = xs.length as int
+
+fn writes(mut p: Leaf, mut xs: int[]) -> void {
+    p.v = 1
+    xs[0] = 1
+    xs.push(2)
+    xs.insert(0, 3)
+    let _last = xs.pop()
+    let fresh: int[] = [1]
+    fresh.resize(3)
+    fresh.copyFrom(0, xs)
+}
+
+fn readOnlyArguments(xs: int[], p: Leaf, q: Leaf) -> int {
+    let const ys = xs
+    return total(xs) + total(ys) + q.read(p)
+}
+
+fn mutableArguments(mut xs: int[]) -> void {
+    change(xs)
+    let fresh: int[] = []
+    change(fresh)
+}
+
+fn everyTarget(p: Leaf) -> void {
+    let k: fn(mut m: Leaf) -> int = fn(m: Leaf) -> int = m.v
+    let _n = k(p)
+}
+
+fn main() -> int { return 0 }

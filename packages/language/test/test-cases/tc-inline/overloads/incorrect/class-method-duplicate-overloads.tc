@@ -1,0 +1,70 @@
+// Test cases for duplicate class method overloads (should fail validation)
+
+// Case 1: Exact duplicate with different return types
+type Calculator = class {
+    fn add(a: uint, b: uint) -> uint {
+        return a + b
+    }
+    
+    /// @Error(TCE061): Duplicate class method
+    fn add(a: uint, b: uint) -> int {
+        return 0
+    }
+}
+
+// Case 2: Generic methods - treated as regular methods
+type Container<T> = class {
+    /// @Error(TCE064): Generic methods use type inference and cannot have multiple signatures
+    fn proc<U>(item: U) -> U {
+        return item
+    }
+    
+    /// @Error(TCE064): Generic methods use type inference and cannot have multiple signatures
+    fn proc<U>(item: U, index: uint) -> U {
+        return item
+    }
+}
+
+// Case 3: Duplicate with void return type
+type Logger = class {
+    fn log(msg: string) {
+        // log
+    }
+    
+    /// @Error(TCE061): Duplicate class method 
+    fn log(msg: string) -> void {
+        // log
+    }
+}
+
+// Case 4: Duplicate static methods
+type Factory = class {
+    static fn create(id: uint) -> Factory {
+        return new Factory()
+    }
+    
+    /// @Error(TCE061): Duplicate class method
+    static fn create(id: uint) -> string {
+        return "factory"
+    }
+}
+
+// Case 5: Operator overloading duplicates
+type Vec2 = class {
+    let x: f64
+    let y: f64
+
+    mut fn init(x: f64, y: f64){
+        this.x = x
+        this.y = y
+    }
+    
+    fn +(other: Vec2) -> Vec2 {
+        return new Vec2(this.x + other.x, this.y + other.y)
+    }
+    
+    /// @Error(TCE061): Duplicate class method
+    fn +(other: Vec2) -> string {
+        return "vec"
+    }
+}

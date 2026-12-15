@@ -1,0 +1,39 @@
+/**
+ * index.not-uint (2.9.14.1): an array or string index is a `uint`. A signed or
+ * floating-point index is an error at the index; an unsuffixed literal takes
+ * `uint` from the index position and is accepted, and so is an explicit
+ * conversion.
+ */
+fn arrays(k: int, f: f64) {
+    let arr = [10, 20, 30]
+    /// @Error(TCE154)[16:17]: Index must be 'uint', but got 'int'
+    let a = arr[k]
+    /// @Error(TCE154)[16:19]: Index must be 'uint', but got 'f64'
+    let b = arr[1.5]
+    /// @Error(TCE154)[16:18]: Index must be 'uint', but got 'int'
+    let c = arr[1i]
+    /// @Error(TCE154)[17:18]: Index must be 'uint', but got 'int'
+    let d = arr[-k]
+    /// @Error(TCE154)[16:17]: Index must be 'uint', but got 'f64'
+    let e = arr[f]
+    /// @Error(TCE154)[8:9]: Index must be 'uint', but got 'int'
+    arr[k] = 1
+    /// @Error(TCE154)[9:10]: Index must be 'uint', but got 'int'
+    arr[-k] = 1
+    let ok1 = arr[0]
+    let ok2 = arr[-1]
+    let ok3 = arr[k as uint]
+    arr[0] = 1
+}
+
+fn strings(k: int) {
+    let s = "hello"
+    /// @Error(TCE154)[14:15]: Index must be 'uint', but got 'int'
+    let a = s[k]
+    /// @Error(TCE154)[15:16]: Index must be 'uint', but got 'int'
+    let b = s[-k]
+    /// @Error(TCE154)[18:19]: Index must be 'uint', but got 'int'
+    let c = s[0u, k]
+    let ok1 = s[0]
+    let ok2 = s[k as uint, 3]
+}

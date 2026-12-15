@@ -1,0 +1,44 @@
+/**
+ * Generic contracts the inference rules rely on, in their legal forms: bounds satisfied
+ * at every place a generic type is written (2.3.4, 2.6.2), every type parameter used in
+ * a parameter type, the result type or the type's definition (2.6.1), type arguments
+ * written after `is`, `as` and `as?` (2.3.4), `as?` on a type parameter answered per
+ * instance (2.9.18.2), and nested nullables normalized by substitution (3.1.8).
+ */
+type Keyed = interface { fn key() -> string }
+type Key = class { fn key() -> string = "k" }
+type KBox<K: Keyed> = struct { k: K }
+type Box<T> = class {
+    let v: T
+    mut fn init(mut v: T) { this.v = v }
+    fn get() -> T = this.v
+}
+type Getter<T> = interface { fn get() -> T }
+type Weird<T> = struct { v: int, next: Weird<T>? }
+type Holder<T> = class {
+    fn count() -> int { let _xs: T[] = [] return 0 }
+}
+type MaybeInt = int?
+type W<T> = struct { v: T? }
+
+fn keyed<U: Keyed>(b: KBox<U>) -> string = b.k.key()
+fn chain<T: U, U: Keyed>(x: T, y: U) -> string = y.key()
+fn inferredResult<T, U>(*x: T) = x as? U
+fn asCount<K>(key: K) -> uint? = key as? uint
+fn sameCast<T>(*x: Getter<T>) = x as? Box<T>
+
+fn main() -> int {
+    let kb: KBox<Key> = { k: new Key() }
+    let _s = keyed(kb)
+    let g: Getter<int> = new Box<int>(1)
+    let _isBox = g is Box<int>
+    let _back = g as? Box<int>
+    let _up = new Box<int>(2) as Getter<int>
+    let _c1 = asCount(5u)
+    let _c2 = asCount("five")
+    let _c3 = inferredResult<Key, Keyed>(new Key())
+    let _c4 = sameCast(g)
+    let _w: W<MaybeInt> = { v: null }
+    let _weird: Weird<int>? = null
+    return 0
+}

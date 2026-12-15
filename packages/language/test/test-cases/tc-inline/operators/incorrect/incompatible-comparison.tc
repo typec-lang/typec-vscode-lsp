@@ -1,0 +1,21 @@
+/**
+ * 2.9.3/2.9.4: values of two different enums are not ordered, and `==`/`!=` compare only
+ * related types [expr.incompatible-comparison, TCE014]: both are errors. Nearest legal
+ * forms: operators/correct/operand-typing.tc.
+ */
+type P = struct { x: int }
+type Q = struct { y: string }
+type Color = enum { Red, Green }
+type Size = enum { Small, Large }
+
+fn check(p: P, q: Q, c: Color, s: Size) -> int {
+    /// @Error(TCE014)[12:17]: Comparison error: Cannot order values of two different enums
+    let a = c < s
+    /// @Error(TCE014)[12:18]: Comparison error: Values of the unrelated types
+    let b = p == q
+    /// @Error(TCE014)[12:18]: Comparison error: Values of the unrelated types
+    let d = c != s
+    /// @Error(TCE014)[12:20]: Comparison error: Values of the unrelated types 'struct { x: int }' and 'string' can never be equal
+    let e = p == "x"
+    return 0
+}

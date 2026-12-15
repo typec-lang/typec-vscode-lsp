@@ -1,0 +1,82 @@
+from std.io import printlnNum
+
+// Edge case: multiple channels of different types in the same program.
+// channel<uint>, channel<uint>, channel<uint> each carry different data.
+
+fn send_u64(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i)
+    }
+}
+
+fn recv_u64(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn send_u32(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let v: uint = 1
+        ch.send(v)
+    }
+}
+
+fn recv_u32(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        let v: uint = val
+        sum = sum + v
+    }
+    return sum
+}
+
+fn send_u8(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let v: uint = 2
+        ch.send(v)
+    }
+}
+
+fn recv_u8(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        let v: uint = val
+        sum = sum + v
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch64 = channel<uint>(32)
+    let ch32 = channel<uint>(32)
+    let ch8 = channel<uint>(32)
+
+    let count: uint = 50
+
+    // uint channel: sum of 0..49 = 1225
+    spawn send_u64(ch64, count)
+    let p1 = spawn recv_u64(ch64, count)
+
+    // uint channel: 50 x 1 = 50
+    spawn send_u32(ch32, count)
+    let p2 = spawn recv_u32(ch32, count)
+
+    // uint channel: 50 x 2 = 100
+    spawn send_u8(ch8, count)
+    let p3 = spawn recv_u8(ch8, count)
+
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+    let (r3, s3) = p3.await()
+
+    // 1225 + 50 + 100 = 1375
+    printlnNum(r1 + r2 + r3)
+
+    return 0
+}

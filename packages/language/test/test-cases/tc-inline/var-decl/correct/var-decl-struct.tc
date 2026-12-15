@@ -1,0 +1,18 @@
+
+fn main() {
+    let {
+        x,
+        /// @Type(alpha): string?
+        y: alpha?,
+        z,
+        /// @Type(rest): struct { a: uint, b: string, c: bool }?
+        ...rest?
+    } = {
+        x: 1u,
+        y: "string",
+        z: 3.14,
+        a: 1u,
+        b: "cool",
+        c: true
+    }
+} 

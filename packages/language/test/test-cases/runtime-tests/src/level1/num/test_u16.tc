@@ -1,0 +1,76 @@
+from std.unit.test import TestUnit
+
+fn test_u16_operations(mut runner: TestUnit) {
+    // Declare variables for all types
+    let v_u16: uint = 2
+    let v_u8: uint = 1
+    let v_u32: uint = 3
+    let v_u64: uint = 4
+    let v_i8: int = 5
+    let v_i16: int = 6
+    let v_i32: int = 7
+    let v_i64: int = 8
+    let v_f32: f32 = 9.0f
+    let v_f64: f64 = 10.0
+
+    // Arithmetic Operations: Addition
+    runner.assert_eq<uint>(v_u16 + v_u16, 4)          // uint + uint
+    runner.assert_eq<uint>(v_u16 + v_u8 as uint, 3)    // uint + uint
+    runner.assert_eq<uint>(v_u16 + v_u32, 5)          // uint + uint
+    runner.assert_eq<uint>(v_u16 + v_u64, 6)          // uint + uint
+    runner.assert_eq<int>(v_u16 + v_i8 as int, 7)    // uint + int
+    runner.assert_eq<int>(v_u16 + v_i16, 8)          // uint + int
+    runner.assert_eq<int>(v_u16 + v_i32, 9)          // uint + int
+    runner.assert_eq<int>(v_u16 + v_i64, 10)         // uint + int
+    runner.assert_f32_eq_pre(v_u16 + v_f32, 11.0f, 0.00001f)       // uint + f32
+    runner.assert_eq<f64>(v_u16 + v_f64, 12.0)       // uint + f64
+
+    // Arithmetic Operations: Subtraction
+    runner.assert_eq<uint>(v_u16 - v_u16, 0)          // uint - uint
+    runner.assert_eq<uint>(v_u16 - v_u8 as uint, 1)    // uint - uint
+    runner.assert_eq<uint>(v_u32 - v_u8, 2) // Wrap-around for uint
+    runner.assert_eq<uint>(v_u64 - v_u8, 3) // Wrap-around for uint
+    runner.assert_eq<int>(v_u16 - v_i8 as int, -3)   // uint - int
+    runner.assert_eq<int>(v_u16 - v_i16, -4)         // uint - int
+    runner.assert_eq<int>(v_u16 - v_i32, -5)         // uint - int
+    runner.assert_eq<int>(v_u16 - v_i64, -6)         // uint - int
+    runner.assert_f32_eq_pre(v_u16 - v_f32, -7.0f, 0.00001f)       // uint - f32
+    runner.assert_eq<f64>(v_u16 - v_f64, -8.0)       // uint - f64
+
+    // Arithmetic Operations: Multiplication
+    runner.assert_eq<uint>(v_u16 * v_u16, 4)          // uint * uint
+    runner.assert_eq<uint>(v_u16 * v_u8 as uint, 2)    // uint * uint
+    runner.assert_eq<uint>(v_u16 * v_u32, 6)          // uint * uint
+    runner.assert_eq<uint>(v_u16 * v_u64, 8)          // uint * uint
+    runner.assert_eq<int>(v_u16 * v_i8 as int, 10)   // uint * int
+    runner.assert_eq<int>(v_u16 * v_i16, 12)         // uint * int
+    runner.assert_eq<int>(v_u16 * v_i32, 14)         // uint * int
+    runner.assert_eq<int>(v_u16 * v_i64, 16)         // uint * int
+    runner.assert_f32_eq_pre(v_u16 * v_f32, 18.0f, 0.00001f)       // uint * f32
+    runner.assert_eq<f64>(v_u16 * v_f64, 20.0)       // uint * f64
+
+    // Arithmetic Operations: Division
+    runner.assert_eq<uint>(v_u16 / v_u16, 1)          // uint / uint
+    runner.assert_eq<uint>(v_u16 / v_u8 as uint, 2)    // uint / uint
+    runner.assert_eq<uint>(v_u16 / v_u32, 0)          // uint / uint
+    runner.assert_eq<uint>(v_u16 / v_u64, 0)          // uint / uint
+    runner.assert_eq<int>(v_u16 / v_i8 as int, 0)    // uint / int
+    runner.assert_eq<int>(v_u16 / v_i16, 0)          // uint / int
+    runner.assert_eq<int>(v_u16 / v_i32, 0)          // uint / int
+    runner.assert_eq<int>(v_u16 / v_i64, 0)          // uint / int
+    runner.assert_f32_eq_pre(v_u16 / v_f32, 0.222222f, 0.00001f)   // uint / f32
+    runner.assert_eq<f64>(v_u16 / v_f64, 0.2)        // uint / f64
+
+    // Comparison Operations
+    runner.assert_eq<bool>(v_u16 == v_u16, true)     // uint == uint
+    runner.assert_eq<bool>(v_u16 != v_u16, false)    // uint != uint
+    runner.assert_eq<bool>(v_u16 < v_u32, true)      // uint < uint
+    runner.assert_eq<bool>(v_u16 <= v_u64, true)     // uint <= uint
+    runner.assert_eq<bool>(v_u16 > v_u8 as uint, true) // uint > uint
+    runner.assert_eq<bool>(v_u16 >= v_i8 as int, false) // uint >= int
+
+    // Logical Operations
+    runner.assert_eq<bool>((v_u16 < v_u32) && (v_u16 > v_u8 as uint), true) // Logical AND
+    runner.assert_eq<bool>((v_u16 > v_u32) || (v_u16 > v_u8 as uint), true) // Logical OR
+    runner.assert_eq<bool>(!(v_u16 > v_u32), true) // Logical NOT
+}

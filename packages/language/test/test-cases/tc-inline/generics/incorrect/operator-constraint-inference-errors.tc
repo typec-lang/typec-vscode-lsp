@@ -1,0 +1,213 @@
+// =============================================================================
+// Negative stress tests for generic return type inference from operator
+// constraints. These verify that the compiler correctly REJECTS invalid uses.
+// =============================================================================
+
+// ---------------------------------------------------------------------------
+// Helper: struct with no operator overloads at all
+// ---------------------------------------------------------------------------
+type Empty = struct {
+    x: uint
+}
+
+// ---------------------------------------------------------------------------
+// Helper: class with only + operator (no -, *, etc.)
+// ---------------------------------------------------------------------------
+type OnlyAdd = class {
+    let val: int
+    mut fn init(p: {val: int}) {}
+
+    fn +(other: OnlyAdd) -> OnlyAdd {
+        return new OnlyAdd({val: this.val + other.val})
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 1. Constraint requires + but type doesn't support it
+// ---------------------------------------------------------------------------
+fn addInfer<A, B, R || (A + B) -> R>(a: A, b: B) -> R {
+    return a + b
+}
+
+// ---------------------------------------------------------------------------
+// 2. Constraint requires - but type doesn't support it
+// ---------------------------------------------------------------------------
+fn subInfer<A, B, R || (A - B) -> R>(a: A, b: B) -> R {
+    return a - b
+}
+
+// ---------------------------------------------------------------------------
+// 3. Constraint requires * but type doesn't support it
+// ---------------------------------------------------------------------------
+fn mulInfer<A, B, R || (A * B) -> R>(a: A, b: B) -> R {
+    return a * b
+}
+
+// ---------------------------------------------------------------------------
+// 4. Constraint requires unary - but type doesn't support it
+// ---------------------------------------------------------------------------
+fn negInfer<T, R || -T -> R>(x: T) -> R {
+    return -x
+}
+
+// ---------------------------------------------------------------------------
+// 5. Constraint requires ! but type doesn't support it (non-bool)
+// ---------------------------------------------------------------------------
+fn notInfer<T, R || !T -> R>(x: T) -> R {
+    return !x
+}
+
+// ---------------------------------------------------------------------------
+// 6. Constraint requires ~ but type doesn't support it (non-numeric)
+// ---------------------------------------------------------------------------
+fn bitnotInfer<T, R || ~T -> R>(x: T) -> R {
+    return ~x
+}
+
+// ---------------------------------------------------------------------------
+// 7. Multiple constraints where one is unsatisfied
+// ---------------------------------------------------------------------------
+fn addAndMul<T, R1, R2 || (T + T) -> R1, (T * T) -> R2>(a: T, b: T) -> R1 {
+    let _m: R2 = a * b
+    return a + b
+}
+
+// ---------------------------------------------------------------------------
+// 8. Class satisfies + but not - (partial overload)
+// ---------------------------------------------------------------------------
+fn addAndSub<T, R1, R2 || (T + T) -> R1, (T - T) -> R2>(a: T, b: T) -> R1 {
+    let _s: R2 = a - b
+    return a + b
+}
+
+// ---------------------------------------------------------------------------
+// 9. Logical operators on non-bool types
+// ---------------------------------------------------------------------------
+fn andInfer<A, B, R || (A && B) -> R>(a: A, b: B) -> R {
+    return a && b
+}
+
+// ---------------------------------------------------------------------------
+// Main: call-site error tests
+// ---------------------------------------------------------------------------
+fn main() {
+    let e1: Empty = {x: 1}
+    let e2: Empty = {x: 2}
+
+    // --- 1. Struct has no + operator → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r1 = addInfer(e1, e2)
+
+    // --- 2. Struct has no - operator → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r2 = subInfer(e1, e2)
+
+    // --- 3. Struct has no * operator → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r3 = mulInfer(e1, e2)
+
+    // --- 4. Struct has no unary - → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r4 = negInfer(e1)
+
+    // --- 5. Struct has no ! operator → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r5 = notInfer(e1)
+
+    // --- 6. String has no ~ operator → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r6 = bitnotInfer("hello")
+
+    // --- 7. Bool doesn't support + or * → TCE240 (two errors, one per constraint) ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r7 = addAndMul(true, false)
+
+    // --- 8. OnlyAdd class has + but NOT - → TCE240 for - constraint ---
+    let oa1 = new OnlyAdd({val: 1})
+    let oa2 = new OnlyAdd({val: 2})
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r8 = addAndSub(oa1, oa2)
+
+    // --- 9. int doesn't support && → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r9 = andInfer(1, 2)
+
+    // --- 10. bool has no unary - → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r10 = negInfer(true)
+
+    // --- 11. bool has no ~ → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r11 = bitnotInfer(true)
+
+    // --- 12. string has no - operator → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r12 = subInfer("hello", "world")
+
+    // --- 13. string has no * operator → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r13 = mulInfer("hello", "world")
+
+    // --- 14. string has no unary - → TCE240 ---
+    /// @Error(TCE240): Operator constraint not satisfied
+    let r14 = negInfer("hello")
+}
+
+// =============================================================================
+// Functions with WRONG concrete result types in constraints
+// =============================================================================
+
+// string + int → string, but constraint declares -> int (WRONG)
+fn addToI32Wrong<U, V || (U + V) -> int>(a: U, b: V) -> int {
+    return a + b
+}
+
+// int + int → int, but constraint declares -> string (WRONG)
+fn addToStringWrong<T || (T + T) -> string>(a: T, b: T) -> string {
+    return a + b
+}
+
+// -int → int, but constraint declares -> string (WRONG)
+fn negToStringWrong<T || -T -> string>(x: T) -> string {
+    return -x
+}
+
+// f64 + f64 → f64, but constraint declares -> int (WRONG)
+fn addToI32WrongF64<U, V || (U + V) -> int>(a: U, b: V) -> int {
+    return a + b
+}
+
+fn main2() {
+    // --- 15. string + int → string, but constraint says int → mismatch ---
+    /// @Error(TCE240): Operator constraint result type mismatch
+    let r15 = addToI32Wrong("hi", 1)
+
+    // --- 16. int + int → int, but constraint says string → mismatch ---
+    /// @Error(TCE240): Operator constraint result type mismatch
+    let r16 = addToStringWrong(1, 2)
+
+    // --- 17. -int → int, but constraint says string → mismatch ---
+    /// @Error(TCE240): Operator constraint result type mismatch
+    let r17 = negToStringWrong(5)
+
+    // --- 18. f64 + f64 → f64, but constraint says int → mismatch ---
+    /// @Error(TCE240): Operator constraint result type mismatch
+    let r18 = addToI32WrongF64(1.0, 2.0)
+
+    // --- 19-22. Explicit generic args with WRONG result type (the original bug!) ---
+    // string + int → string, but W=int is wrong
+    /// @Error(TCE240): Operator constraint result type mismatch
+    let r19 = addInfer<string, int, int>("hi", 1)
+
+    // int + int → int, but W=string is wrong
+    /// @Error(TCE240): Operator constraint result type mismatch
+    let r20 = addInfer<int, int, string>(1, 2)
+
+    // -int → int, but R=string is wrong
+    /// @Error(TCE240): Operator constraint result type mismatch
+    let r21 = negInfer<int, string>(5)
+
+    // f64 + f64 → f64, but R=int is wrong
+    /// @Error(TCE240): Operator constraint result type mismatch
+    let r22 = addInfer<f64, f64, int>(1.0, 2.0)
+}

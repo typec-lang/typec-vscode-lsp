@@ -1,0 +1,23 @@
+/**
+ * Conditions whose outcome is not known (2.9.8): a nullable object, a bool that is computed
+ * or reassigned. The always-true loops of 3.6 (`while true`, `do … while true`,
+ * `for ; true ;`) are not reported as constant conditions.
+ */
+fn find() -> string? = null
+fn compute() -> bool = true
+
+fn check(name: string?) -> int {
+    if name { }
+    let ready = compute()
+    if ready { }
+    let flag = false
+    flag = compute()
+    if flag { }
+    let other: string? = null
+    other = find()
+    if !other { }
+    while true { break }
+    do { break } while true
+    for ; true ; { break }
+    return 0
+}

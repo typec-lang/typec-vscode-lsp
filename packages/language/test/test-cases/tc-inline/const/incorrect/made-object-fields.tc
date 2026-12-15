@@ -1,0 +1,127 @@
+// Spec 3.7: "Storing a reference into a field or into a collection makes it reachable through that
+// storage and through every object that reaches that storage." Two fields of one object are apart
+// only while it is proved that each holds an object of its own: anything else may be one object.
+type St = struct { n: int }
+type Keeper = class {
+    let ps: St[]
+    let qs: St[]
+    mut fn init() { this.ps = []  this.qs = [] }
+    fn share() -> void { this.qs = this.ps }
+    fn add(*p: St) -> void { this.ps.push(p) }
+    fn inAMethod(*p: St) -> void {
+        this.ps.push(p)
+        this.qs[0u].n = 1
+    }
+}
+fn mk() -> Keeper = new Keeper()
+fn tie(mut k: Keeper) -> void { k.qs = k.ps }
+fn sameField(p: St) -> void {
+    let k = new Keeper()
+    k.ps.push(p)
+    k.ps[0u].n = 1
+}
+fn tiedByAMethod(p: St) -> void {
+    let k = new Keeper()
+    k.ps.push(p)
+    k.share()
+    k.qs[0u].n = 1
+}
+fn tiedByAStore(p: St) -> void {
+    let k = new Keeper()
+    k.qs = k.ps
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+fn tiedByAHelper(p: St) -> void {
+    let k = new Keeper()
+    tie(k)
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+fn tiedByALambda(p: St) -> void {
+    let k = new Keeper()
+    let f = fn() -> void { k.share() }
+    f()
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+fn aParameter(mut k: Keeper, *p: St) -> void {
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+fn aResult(p: St) -> void {
+    let k = mk()
+    k.qs.push({n: 0})
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+fn boundAgain(p: St, c: bool) -> void {
+    let k = new Keeper()
+    if c { k = mk() }
+    k.qs.push({n: 0})
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+fn throughTheAlias(p: St) -> void {
+    let k = new Keeper()
+    let a = k.ps
+    k.ps.push(p)
+    a[0u].n = 1
+}
+fn aPartKeptElsewhere(p: St) -> void {
+    let k = new Keeper()
+    let all: St[][] = []
+    all.push(k.ps)
+    k.ps.push(p)
+    all[0u][0u].n = 1
+}
+type OneArray = class {
+    let ps: St[]
+    let qs: St[]
+    mut fn init() { let xs: St[] = []  this.ps = xs  this.qs = xs }
+}
+fn oneArrayInTwoFields(p: St) -> void {
+    let k = new OneArray()
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+type TiedInInit = class {
+    let ps: St[]
+    let qs: St[]
+    mut fn init() { this.ps = []  this.qs = []  this.tie() }
+    fn tie() -> void { this.qs = this.ps }
+}
+fn tiedInsideInit(p: St) -> void {
+    let k = new TiedInInit()
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+type Listed = class {
+    let ps: St[]
+    let qs: St[]
+    mut fn init(mut all: St[][]) { this.ps = []  this.qs = []  all.push(this.ps) }
+}
+fn keptOutside(p: St) -> void {
+    let all: St[][] = []
+    let k = new Listed(all)
+    k.ps.push(p)
+    all[0u][0u].n = 1
+}
+type Given = class {
+    let ps: St[]
+    let qs: St[]
+    mut fn init(mut *a: St[], mut *b: St[]) { this.ps = a  this.qs = b }
+}
+fn givenFromOutside(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let k = new Given(xs, xs)
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+type Pair = struct { a: St[], b: St[] }
+fn oneArrayInAStruct(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: xs }
+    h.a.push(p)
+    h.b[0u].n = 1
+}

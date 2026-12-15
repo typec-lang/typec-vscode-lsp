@@ -1,0 +1,226 @@
+/// Codegen test for concurrency completeness primitives (T09)
+///
+/// Tests:
+///  1. channel.trySend / sender.trySend
+///  2. process.link / unlink / monitor
+///  3. process.trapExit / recvSignal
+///  4. process.getError
+///  5. select expression (with _ => default)
+///  6. select statement (block bodies, with and without default)
+
+from std.io import println
+from std.unit.test import TestUnit, UnitSet
+
+// ---------------------------------------------------------------------------
+// Worker functions
+// ---------------------------------------------------------------------------
+
+fn adder(a: uint, b: uint) -> uint {
+    return a + b
+}
+
+fn slowProducer(ch: channel<uint>, count: uint) -> void {
+    let i: uint = 0
+    while i < count {
+        ch.send(i)
+        i = i + 1
+    }
+    ch.close()
+}
+
+fn voidTask() -> void {}
+
+fn anotherVoidTask() -> void {}
+
+// ---------------------------------------------------------------------------
+// 1. trySend — non-blocking send on channel and sender
+// ---------------------------------------------------------------------------
+
+fn testTrySend(mut rn: TestUnit) -> void {
+    let ch = channel<uint>(2)
+
+    // Fill the buffer
+    let s1 = ch.trySend(10)
+    let s2 = ch.trySend(20)
+    rn.assert_reachable()
+
+    // Third should be Full (buffer capacity = 2)
+    let s3 = ch.trySend(30)
+    rn.assert_reachable()
+
+    // Drain one, then retry
+    let (val, _rs) = ch.recv()
+    rn.assert_eq(val, 10)
+    let s4 = ch.trySend(30)
+    rn.assert_reachable()
+
+    // trySend via sender view
+    let tx: sender<uint> = ch
+    let (drained, _rs2) = ch.recv()
+    rn.assert_eq(drained, 20)
+    let s5 = tx.trySend(99)
+    rn.assert_reachable()
+
+    // trySend after close
+    ch.close()
+    let s6 = ch.trySend(0)
+    rn.assert_reachable()
+}
+
+// ---------------------------------------------------------------------------
+// 2 & 3. Supervision: link, unlink, monitor, trapExit, recvSignal
+// These are grammar-level keywords that always operate on self.
+// ---------------------------------------------------------------------------
+
+fn testSupervision(mut rn: TestUnit) -> void {
+    let c1 = spawn voidTask()
+    let c2 = spawn anotherVoidTask()
+
+    // trapExit — enable signal trapping on self
+    process.trapExit(1)
+    rn.assert_reachable()
+
+    // link self with c2
+    let linkSt = process.link(c2)
+    rn.assert_reachable()
+
+    // monitor: self monitors c2
+    process.monitor(c2)
+    rn.assert_reachable()
+
+    // unlink self from c2
+    process.unlink(c2)
+    rn.assert_reachable()
+
+    // disable trap — monitor death signal must NOT be fatal
+    process.trapExit(0)
+    rn.assert_reachable()
+
+    // clean up
+    let (_r1, _s1) = c1.await()
+    let (_r2, _s2) = c2.await()
+    rn.assert_reachable()
+}
+
+// ---------------------------------------------------------------------------
+// 4. getError — retrieve error info from a completed child
+// ---------------------------------------------------------------------------
+
+fn testGetError(mut rn: TestUnit) -> void {
+    let child = spawn adder(10, 20)
+    let (result, status) = child.await()
+
+    rn.assert_eq(result, 30)
+
+    let (errCode, errMsg) = child.getError()
+    rn.assert_reachable()
+}
+
+// ---------------------------------------------------------------------------
+// 5. Select expression — must have _ => default, expression bodies
+// ---------------------------------------------------------------------------
+
+fn testSelectExpression(mut rn: TestUnit) -> void {
+    let ch1 = channel<uint>(1)
+    let ch2 = channel<uint>(1)
+
+    // Put a value so the select has something to recv
+    ch1.send(42)
+
+    let val = select {
+        x << ch1 => x + 100,
+        y << ch2 => y + 200,
+        _ => 0
+    }
+    rn.assert_eq(val, 142)
+
+    // Select expression — default fires when no channel ready
+    let val2 = select {
+        x << ch1 => x,
+        _ => 999
+    }
+    rn.assert_eq(val2, 999)
+
+    // Select expression with send case
+    let out = channel<uint>(1)
+    let val3 = select {
+        out >> 77 => 1,
+        _ => 0
+    }
+    rn.assert_eq(val3, 1)
+
+    // Drain what we sent
+    let (sent, _st) = out.recv()
+    rn.assert_eq(sent, 77)
+}
+
+// ---------------------------------------------------------------------------
+// 6. Select statement — block bodies, optional default
+// ---------------------------------------------------------------------------
+
+fn testSelectStatement(mut rn: TestUnit) -> void {
+    let ch1 = channel<uint>(1)
+
+    ch1.send(55)
+
+    // Statement form with default
+    let result: uint = 0
+    select {
+        x << ch1 {
+            result = x
+        }
+        _ {
+            result = 0
+        }
+    }
+    rn.assert_eq(result, 55)
+
+    // Statement form without default (blocking) — put value first
+    ch1.send(88)
+    select {
+        x << ch1 {
+            result = x * 2
+        }
+    }
+    rn.assert_eq(result, 176)
+
+    // Statement with send case
+    let out = channel<uint>(1)
+    let didSend: uint = 0
+    select {
+        out >> 123 {
+            didSend = 1
+        }
+        _ {
+            didSend = 0
+        }
+    }
+    rn.assert_eq(didSend, 1)
+
+    // Statement with optional => before block
+    ch1.send(7)
+    select {
+        x << ch1 => {
+            result = x + 1000
+        }
+        _ => {
+            result = 0
+        }
+    }
+    rn.assert_eq(result, 1007)
+}
+
+// ---------------------------------------------------------------------------
+// main
+// ---------------------------------------------------------------------------
+
+fn main() -> uint {
+    let t1 = new TestUnit("trySend", "Non-blocking send on channel and sender", testTrySend)
+    let t2 = new TestUnit("supervision", "link, unlink, monitor, trapExit, recvSignal", testSupervision)
+    let t3 = new TestUnit("getError", "Retrieve error info from completed child", testGetError)
+    let t4 = new TestUnit("select-expr", "Select expression with default", testSelectExpression)
+    let t5 = new TestUnit("select-stmt", "Select statement with block bodies", testSelectStatement)
+
+    let set = new UnitSet("Concurrency Completeness", "T09 concurrency primitives", [t1, t2, t3, t4, t5])
+    return set.run()
+}

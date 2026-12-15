@@ -1,0 +1,86 @@
+/**
+ * Operators on type parameter values (2.6.4, 2.6.5): TCE477 generic.missing-operator-constraint
+ * when no bound or constraint provides the operator; TCE452 call.no-overload-for-member when an
+ * alternative of a union bound of classes and interfaces lacks it; TCE240
+ * generic.operator-not-satisfied when a type argument does not support a declared operator.
+ */
+type Neg = interface { fn -() -> int }
+type A1 = interface { fn +(o: int) -> int }
+type A3 = interface { fn +(o: int) -> string }
+type A4 = interface { fn +(o: f64) -> int }
+type C1 = interface { fn ()(x: int) -> int }
+type C3 = interface { fn other() -> int }
+type D = class { mut fn init() {}  fn [](i: int) -> int = i  fn -() -> int = 1 }
+type F = class { mut fn init() {}  fn -(o: F) -> int = 0 }
+type W = class { mut fn init() {} }
+type Num<T || (T + T) -> T> = struct { v: T }
+
+/// @Error(TCE477): Operator '-' on the type parameter 'T'
+fn binaryOnUnary<T: Neg>(x: T, y: T) = x - y
+/// @Error(TCE477): Operator '<' on the type parameter 'T'
+fn less<T>(a: T, b: T) -> bool = a < b
+/// @Error(TCE477): Operator '+' on the type parameter 'T'
+fn label<T>(x: T) -> string = "value: " + x
+/// @Error(TCE477): Operator '+' on the type parameter 'T'
+fn plusBool<T: int | bool>(a: T) -> T = a + 2
+/// @Error(TCE477): Operator '+' on the type parameter 'T'
+fn twoParams<T: int | f64, U: int | f64>(a: T, b: U) -> T = a + b
+/// @Error(TCE477): Operator '[]' on the type parameter 'T'
+fn bare<T>(x: T) -> int = x[0]
+/// @Error(TCE477): Operator '-' on the type parameter 'T'
+fn compound<T || (T + T) -> T>(mut a: T, b: T) { a -= b }
+fn unary<T>(mut x: T) -> int {
+    /// @Error(TCE477): Operator '-' on the type parameter 'T'
+    let v = -x
+    /// @Error(TCE477): Operator '++' on the type parameter 'T'
+    let w = x++
+    return 0
+}
+
+/// @NoError
+fn addUnion<T: int | f64>(a: T, b: T) -> T = a + b
+/// @NoError
+fn plusOne<T: int | f64>(a: T) -> T = a + 1
+/// @NoError
+fn shift<T: int | uint>(a: T, b: T) -> T = a << b
+/// @NoError
+fn concat<T: int | bool>(a: T) -> string = a + "!"
+/// @NoError
+fn declared<T || (string + T) -> string>(x: T) -> string = "value: " + x
+/// @NoError
+fn neg<T: Neg>(x: T) -> int = -x
+
+/// @Error(TCE452): gives incompatible results
+fn addResult<T: A1 | A3>(a: T) -> int = a + 1
+/// @Error(TCE452): takes different operands
+fn addOperands<T: A1 | A4>(a: T) -> int = a + 1
+/// @Error(TCE452): is not defined by 'C3'
+fn callMissing<G: C1 | C3>(f: G) -> int = f(1)
+/// @Error(TCE452): is not defined by 'F'
+fn getMissing<T: D | F>(x: T) -> int = x[0]
+/// @Error(TCE452): is not defined by 'F'
+fn negMissing<T: D | F>(x: T) -> int = -x
+
+fn add<U || (U + U) -> U>(a: U, b: U) -> U = a + b
+fn bits<U || (U & U) -> U>(a: U, b: U) -> U = a & b
+fn addInfer<A, B, R || (A + B) -> R>(x: A, y: B) -> R = x + y
+/// @NoError
+fn forwards<T: int | f64>(a: T) -> T = add(a, a)
+
+fn main() -> int {
+    /// @Error(TCE240): Operator constraint not satisfied
+    let x = add(true, false)
+    /// @Error(TCE240): Operator constraint not satisfied
+    let z = bits(1.5, 2.5)
+    /// @Error(TCE240): Operator constraint not satisfied
+    let t9 = addInfer(1i, 2.0)
+    /// @Error(TCE240): Operator constraint not satisfied
+    let t10 = addInfer(1u, 2i)
+    /// @Error(TCE240): Operator constraint not satisfied
+    let t11 = addInfer(1.0f, 2.0)
+    /// @Error(TCE240): Operator constraint not satisfied
+    let c: Num<bool>? = null
+    /// @NoError
+    let _ok: Num<int>? = null
+    return 0
+}

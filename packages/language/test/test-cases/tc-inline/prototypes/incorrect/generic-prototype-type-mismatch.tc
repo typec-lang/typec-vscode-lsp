@@ -1,0 +1,26 @@
+// Test type errors in generic struct prototype methods
+
+type Pair<T> = struct {
+    first: T,
+    second: T
+}
+
+prototype Pair {
+    // Returning string fields when T is generic — string is not assignable to T
+    fn badSwap() -> Pair<T> {
+        /// @Error(TCE031): Return type mismatch
+        return { first: "oops", second: "nope" }
+    }
+}
+
+type Box<T> = struct {
+    value: T
+}
+
+prototype Box {
+    // Parameter type mismatch: uint literal is not assignable to generic T
+    fn broken() -> Box<T> {
+        /// @Error(TCE031): Return type mismatch
+        return { value: 42 }
+    }
+}

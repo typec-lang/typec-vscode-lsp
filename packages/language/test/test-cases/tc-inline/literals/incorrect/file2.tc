@@ -1,0 +1,15 @@
+/**
+ * Test file for contextual type inference on literals - INCORRECT CASES
+ * 
+ * These test cases should produce type system errors.
+ */
+
+fn testIncompatible1() -> uint {
+    /// @Error(TCE031): Return type mismatch
+    return 1i
+}
+
+fn testIncompatible2() -> uint {
+    /// @Error(TCE031): Return type mismatch
+    return 1.0 
+}

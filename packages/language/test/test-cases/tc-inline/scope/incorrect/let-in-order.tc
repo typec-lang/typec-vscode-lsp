@@ -1,0 +1,13 @@
+/**
+ * A let-in initializer does not see its own binding or later ones (2.9, 3.8). With no
+ * outer declaration of the name, it is an ordinary unresolved reference.
+ */
+fn ownName() -> int {
+    /// @Error(TCE001)[19:20]: unknown identifier 'a'
+    return let a = a in 1
+}
+
+fn laterName() -> int {
+    /// @Error(TCE001)[19:20]: unknown identifier 'b'
+    return let a = b, b = 1 in b
+}

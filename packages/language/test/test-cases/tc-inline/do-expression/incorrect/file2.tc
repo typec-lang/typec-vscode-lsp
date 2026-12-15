@@ -1,0 +1,7 @@
+// ❌ Error: lambda with do-expression returning wrong type
+
+let a = fn (x: uint) -> uint =
+    do {
+        /// @Error(TCE031): Return type mismatch: string is not assignable to uint
+        return "hello"
+    }

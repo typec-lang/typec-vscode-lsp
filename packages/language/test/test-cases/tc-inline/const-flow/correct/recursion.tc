@@ -1,0 +1,43 @@
+/**
+ * Const flow, slice d, accepted programs (verified const core case 31): recursion that only
+ * returns fresh objects or mutable arguments keeps the result mutable.
+ */
+type Obj = struct { r: Obj?, n: int }
+fn coin() -> bool = true
+
+fn c31_f() -> Obj {
+    if coin() {
+        let a: Obj = {r: null, n: 0}
+        return a
+    }
+    let r = c31_f()
+    return r
+}
+fn c31_main(mut k: Obj) -> void {
+    let x = c31_f()
+    x.r = k
+}
+
+fn swapRec(*a: Obj, *b: Obj, n: int) -> Obj {
+    if n == 0 { return a }
+    return swapRec(b, a, n - 1)
+}
+fn useSwap(mut *m: Obj, mut k: Obj) -> void {
+    let x = swapRec(m, k, 3)
+    x.r = m
+}
+
+fn isEven(*p: Obj, n: int) -> Obj {
+    if n == 0 { return p }
+    return isOdd(p, n - 1)
+}
+fn isOdd(*p: Obj, n: int) -> Obj {
+    if n == 0 { return {r: null, n: 1} }
+    return isEven(p, n - 1)
+}
+fn useParity(mut m: Obj) -> void {
+    let x = isEven(m, 4)
+    x.n = 0
+}
+
+fn main() -> int { return 0 }

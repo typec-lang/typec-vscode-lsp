@@ -1,0 +1,33 @@
+/// Test `is` check narrowing
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+    fn purr() -> string { return "purrrr" }
+}
+
+fn testIsClass(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    }
+}
+
+fn testIsClassElse(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    } else {
+        // In the else branch, a is still Animal (conservative — can't exclude)
+        /// @Type(a): Animal
+        let const other = a
+    }
+}

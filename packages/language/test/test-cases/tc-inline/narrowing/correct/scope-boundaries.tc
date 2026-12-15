@@ -1,0 +1,45 @@
+/// Test that narrowing respects scope boundaries
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+}
+
+/// No narrowing leaks outside if-body
+fn testNoNarrowingOutsideIf(x: Box?) -> void {
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+    }
+    // Outside if — back to original type
+    /// @Type(x): Box?
+    let const b = x
+}
+
+/// No narrowing leaks outside while-body
+fn testNoNarrowingOutsideWhile(x: Box?) -> void {
+    while x != null {
+        /// @Type(x): Box
+        let const a = x
+        break
+    }
+    /// @Type(x): Box?
+    let const b = x
+}
+
+/// No narrowing of is check outside scope
+fn testNoIsNarrowingOutside(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    }
+    /// @Type(a): Animal
+    let const x = a
+}

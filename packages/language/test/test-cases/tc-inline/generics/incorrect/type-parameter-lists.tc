@@ -1,0 +1,65 @@
+/**
+ * Type parameter lists (2.6.1, 2.6.2) and explicit type-argument lists (2.5.5):
+ * TCE474 generic.duplicate-parameter, TCE475 generic.bound-cycle,
+ * TCE075 generic.shadowed-type-name, TCE476 generic.argument-count,
+ * TCE470 generic.cannot-infer for a generic function used as a value.
+ */
+type Item = struct { value: int }
+
+/// @Error(TCE474): Duplicate type parameter
+fn dup<T, T>(x: T) -> T = x
+/// @Error(TCE474): Duplicate type parameter
+type Pair<A, A> = struct { a: A }
+
+/// @Error(TCE475): is cyclic
+fn selfBound<T: T>(x: T) -> int = 1
+/// @Error(TCE475): is cyclic
+fn mutual<T: U, U: T>(x: T, y: U) -> int = 2
+/// @NoError
+fn chain<A: Item, B: A>(x: A, y: B) -> int = 3
+
+/// @Error(TCE075): hides
+type Own<Own> = struct { v: Own }
+type Box<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+    /// @Error(TCE075): hides
+    fn bad<T>(x: T) -> T = x
+    /// @Error(TCE075): hides
+    fn badItem<Item>(x: Item) -> Item = x
+    /// @NoError
+    fn other<U>(x: U) -> U = x
+}
+/// @Error(TCE075): hides
+fn badTop<Item>(x: Item) -> Item = x
+fn outer<T>(x: T) -> T {
+    /// @Error(TCE075): hides
+    fn inner<T>(y: T) -> T = y
+    fn inner2<V>(y: V) -> V = y
+    return inner2(x)
+}
+namespace N {
+    type Leaf = struct { a: int }
+    /// @Error(TCE075): hides
+    fn nsBad<Leaf>(x: Leaf) -> Leaf = x
+}
+/// @NoError
+fn outside<Leaf>(x: Leaf) -> Leaf = x
+
+fn two<A, B>(a: A, b: B) -> A = a
+fn identity<T>(x: T) -> T = x
+
+type Payload<T> = variant { Value(value: T), Empty }
+type IntPayload = Payload<int>
+
+fn main() -> int {
+    /// @Error(TCE476): Generic argument count mismatch
+    let c = two<int>(1, "x")
+    /// @Error(TCE476): Generic argument count mismatch
+    let c2 = two<int, string, bool>(1, "x")
+    /// @Error(TCE470): requires 1 generic argument
+    let g = identity
+    /// @Error(TCE141): takes no type arguments
+    let p = IntPayload.Value<int>(1)
+    return outer(1) + outside(2)
+}

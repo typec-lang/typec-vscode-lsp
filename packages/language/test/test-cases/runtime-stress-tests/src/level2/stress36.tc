@@ -1,0 +1,95 @@
+from std.unit.test import TestUnit, UnitSet
+
+type Maybe<T> = variant {
+    Value(value: T),
+    None()
+}
+
+type Reader<T> = interface {
+    fn get(index: uint) -> Maybe<T>
+}
+
+type Writer<T> = interface {
+    fn set(index: uint, value: T) -> void
+}
+
+type Store<T> = interface Reader<T>, Writer<T> {
+    fn size() -> uint
+}
+
+type ArrayStore<T> = class Store<T> {
+    let data: Maybe<T>[]
+
+    fn init() {
+        this.data = []
+    }
+
+    fn get(index: uint) -> Maybe<T> {
+        if index >= this.data.length {
+            return Maybe.None()
+        }
+        return this.data[index]
+    }
+
+    fn set(index: uint, value: T) -> void {
+        while index >= this.data.length {
+            this.data.resize(this.data.length + 1)
+            this.data[-1] = Maybe.None()
+        }
+        this.data[index] = Maybe.Value(value)
+    }
+
+    fn size() -> uint {
+        return this.data.length
+    }
+}
+
+fn total(store: Store<uint>) -> uint {
+    let out: uint = 0
+    for let i: uint = 0; i < store.size(); i += 1 {
+        match store.get(i) {
+            Maybe.Value(v) {
+                out += v
+            }
+            Maybe.None() {
+            }
+            _ {
+            }
+        }
+    }
+    return out
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    let s = new ArrayStore<uint>()
+    s.set(0, 3)
+    s.set(3, 9)
+    s.set(1, 5)
+
+    rn.assert_eq(s.size(), 4)
+    match s.get(0) {
+        Maybe.Value(v) {
+            rn.assert_eq(v, 3)
+        }
+        _ {
+            rn.assert_unreachable()
+        }
+    }
+
+    match s.get(2) {
+        Maybe.None() {
+            rn.assert_reachable()
+        }
+        _ {
+            rn.assert_unreachable()
+        }
+    }
+
+    rn.assert_eq(total(s), 17)
+}
+
+fn stress36() -> uint {
+    let t1 = new TestUnit("store hierarchy", "Interface inheritance with generic Maybe<T> storage", test_case_1)
+    let set = new UnitSet("Stress 36", "Interface inheritance stress", [t1])
+    return set.run()
+}

@@ -1,0 +1,9 @@
+/// Test basic channel construction and type inference
+
+fn main() {
+    /// @Type(ch): channel<uint>
+    let ch = channel<uint>()
+
+    /// @Type(buffered): channel<string>
+    let buffered = channel<string>(10)
+}

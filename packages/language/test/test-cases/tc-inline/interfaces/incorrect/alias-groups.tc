@@ -1,0 +1,64 @@
+// Every name of an alias group is required, declared together on one implementing
+// method with one shared body; separate methods do not satisfy it (3.1.16).
+type AB = interface { fn a | b(x: int) -> int }
+
+/// @Error(TCE007)[22:24]: must be implemented by one method declared under all of the names 'a', 'b' with one shared body
+type Separate = class AB {
+    fn a(x: int) -> int = x
+    fn b(x: int) -> int = x
+}
+
+/// @Error(TCE007)[21:23]: must be implemented by one method declared under all of the names 'a', 'b'
+type OnlyOne = class AB {
+    fn a(x: int) -> int = x
+}
+
+// Overlapping groups merge transitively: a|b and b|c require one a|b|c method.
+type BC = interface { fn b | c(x: int) -> int }
+type ABC = interface AB, BC {}
+
+/// @Error(TCE007)[19:22]: must be implemented by one method declared under all of the names 'a', 'b', 'c'
+type Split = class ABC {
+    fn a | b(x: int) -> int = x
+    fn c(x: int) -> int = x
+}
+
+// An interface value fits another only when one requirement carries the whole group.
+type SplitAB = interface { fn a(x: int) -> int  fn b(x: int) -> int }
+/// @Error(TCE041)[31:33]: requires the names 'a', 'b' on one method
+fn narrow(xs: SplitAB) -> AB = xs
+
+// The generic container scenario with set and []= implemented separately.
+type Container<T> = interface {
+    fn get | [] (index: uint) -> T
+    fn set | []= (index: uint, value: T) -> void
+}
+
+type AbstractList<U> = interface Container<U> {
+    fn push(value: U) -> void
+}
+
+/// @Error(TCE007)[21:36]: method 'set | []=' must be implemented by one method declared under all of the names 'set', '[]='
+type List<V> = class AbstractList<V> {
+    let items: V[]
+
+    mut fn init() {
+        this.items = []
+    }
+
+    fn push(value: V) -> void {
+        this.items = this.items
+    }
+
+    fn get | [] (index: uint) -> V = this.items[index]
+
+    fn set(index: uint, mut value: V) -> void {
+        this.items[index] = value
+    }
+}
+
+// A local method cannot satisfy a requirement either.
+/// @Error(TCE007)[20:22]: cannot be implemented by local method
+type Hidden = class AB {
+    local fn a | b(x: int) -> int = x
+}

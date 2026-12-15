@@ -1,0 +1,36 @@
+// Test: Negative literals with unsigned type specifiers should be errors
+
+fn test_negative_unsigned() {
+    /// @Error(TCE382): Cannot apply unary minus to unsigned type
+    let a = -42u
+    
+    /// @Error(TCE382): Cannot apply unary minus to unsigned type
+    let b = -42u
+    
+    /// @Error(TCE382): Cannot apply unary minus to unsigned type
+    let c = -42u
+    
+    /// @Error(TCE382): Cannot apply unary minus to unsigned type
+    let d = -42u
+    
+    /// @Error(TCE382): Cannot apply unary minus to unsigned type
+    let e = -0x10u
+    
+    /// @Error(TCE382): Cannot apply unary minus to unsigned type
+    let f = -0xFFu
+    
+    /// @Error(TCE382): Cannot apply unary minus to unsigned type
+    let g = -0b1010u
+    
+    /// @Error(TCE382): Cannot apply unary minus to unsigned type
+    let h = -0b11111111u
+    
+    /// @Error(TCE382): Cannot apply unary minus to unsigned type
+    let i = -0o77u
+    
+    /// @Error(TCE382): Cannot apply unary minus to unsigned type
+    let j = -0o377u
+
+}
+
+type int = uint

@@ -1,0 +1,39 @@
+from std.io import printlnNum
+
+// Stress test: 10 producers each send 500 structs through a shared channel.
+// Consumer reads all 5000, sums x+y from each struct.
+// Each struct has x=1, y=1 so sum = 5000 * 2 = 10000.
+
+fn producer(ch: channel<{x: uint, y: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({x: 1, y: 1})
+    }
+}
+
+fn consumer(ch: channel<{x: uint, y: uint}>, total: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val.x + val.y
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<{x: uint, y: uint}>(128)
+    let num_producers: uint = 10
+    let per_producer: uint = 500
+    let total: uint = num_producers * per_producer
+
+    foreach i in 0, num_producers, 1 {
+        spawn producer(ch, per_producer)
+    }
+
+    let p = spawn consumer(ch, total)
+    let (result, status) = p.await()
+
+    // Expected: 10000
+    printlnNum(result)
+
+    return 0
+}

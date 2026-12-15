@@ -1,0 +1,54 @@
+/**
+ * Built-in indexing (2.9.14): arrays take one uint index, strings one or two
+ * uint code-point indices, and `[-i]` counts from the end. A literal index takes
+ * the type `uint` from the index position.
+ */
+fn arrays() {
+    let values = [10, 20, 30]
+    let distance: uint = 2u
+    /// @Type(first): int
+    let first = values[0]
+    /// @Type(last): int
+    let last = values[-1]
+    let forward = values[distance]
+    let reverse = values[-distance]
+    let shifted = values[-(distance + 1u)]
+    let summed = values[distance - 1u]
+    let suffixed = values[1u]
+    let converted = values[(1i) as uint]
+    values[1] = 25
+    values[-distance] = 25
+    values[-(distance - 1u)] = 26
+}
+
+fn strings() {
+    let s = "hello"
+    let i: uint = 1u
+    /// @Type(h): string
+    let h = s[0u]
+    /// @Type(tail): string
+    let tail = s[-1u]
+    /// @Type(mid): string
+    let mid = s[1u, 3u]
+    /// @Type(lit): string
+    let lit = s[0]
+    let back = s[-1]
+    /// @Type(slice): string
+    let slice = s[1, 3]
+    let fromVar = s[i, i + 2u]
+    let reverseVar = s[-i]
+}
+
+type Grid = class {
+    let cells: int[]
+    mut fn init() { this.cells = [0, 0, 0, 0] }
+    fn [](row: uint, col: uint) -> int { return this.cells[row * 2u + col] }
+    fn [-](distance: uint) -> int { return this.cells[-distance] }
+}
+
+fn custom() {
+    let g = new Grid()
+    /// @Type(cell): int
+    let cell = g[1u, 1u]
+    let lastCell = g[-1u]
+}

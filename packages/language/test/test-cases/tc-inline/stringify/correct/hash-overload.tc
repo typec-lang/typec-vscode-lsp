@@ -1,0 +1,22 @@
+/// Test # serialization operator with class overload
+
+type Point = class {
+    let x: f32
+    let y: f32
+
+    mut fn init(x: f32, y: f32) {
+        this.x = x
+        this.y = y
+    }
+
+    fn #() -> string {
+        return "Point"
+    }
+}
+
+fn main() {
+    let p = new Point(1.0f, 2.0f)
+
+    /// @Type(s): string
+    let s = #p
+}

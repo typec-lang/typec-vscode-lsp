@@ -1,0 +1,23 @@
+/**
+ * Const flow, literals (verified const core cases 70 to 72): a literal is a fresh object,
+ * but const data it stores in a reference field or element of its explicit receiving type
+ * must fit that type (3.7.1). A parameter without `mut` may be retained (3.7).
+ */
+type Obj = struct { r: Obj?, n: int }
+type Pair = struct { a: Obj, b: Obj }
+
+fn c70_main(p: Obj) -> void {
+    let const _o: Obj = {r: p, n: 0}
+}
+
+fn c71_main() -> void {
+    let const c: Obj = {r: null, n: 0}
+    /// @Error(TCE195)[28:29]: Cannot store const variable 'c' in field 'r' of a new struct
+    let const _o: Obj = {r: c, n: 0}
+}
+
+fn c72_main(p: Obj, mut q: Obj) -> void {
+    let const _o: Pair = {a: q, b: p}
+}
+
+fn main() -> int { return 0 }

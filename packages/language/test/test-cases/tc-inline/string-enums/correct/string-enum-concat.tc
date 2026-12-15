@@ -1,0 +1,28 @@
+/**
+ * Test: String enum types can be concatenated with strings using +
+ */
+
+type Color = "red" | "green" | "blue"
+type Direction = "north" | "south" | "east" | "west"
+
+fn main() -> void {
+    let color: Color = "red"
+    let dir: Direction = "north"
+
+    // string enum + string literal
+    let a: string = color + " is nice"
+
+    // string + string enum
+    let b: string = "color: " + color
+
+    // string enum + string enum
+    let c: string = color + dir
+
+    // string enum + string variable
+    let s: string = "hello"
+    let d: string = color + s
+    let e: string = s + color
+
+    // compound concatenation
+    let f: string = "go " + dir + " then " + color
+}

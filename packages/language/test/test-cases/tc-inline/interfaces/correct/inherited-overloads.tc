@@ -1,0 +1,45 @@
+// A child method with the same name but a different parameter list adds an overload;
+// the inherited overload is retained and callable through the child (3.1.16).
+type Parent = interface { fn read() -> int }
+type Child = interface Parent { fn read(index: int) -> int }
+
+fn useChild(x: Child) -> int = x.read() + x.read(0)
+
+fn useChildBlock(x: Child) -> int {
+    let whole = x.read()
+    let one = x.read(3)
+    return whole + one
+}
+
+// A class satisfying the child provides every retained overload.
+type Reader = class Child {
+    fn read() -> int = 1
+    fn read(index: int) -> int = index
+}
+
+fn readerAsChild() -> int {
+    let r: Child = new Reader()
+    return useChild(r)
+}
+
+// Overloads inherited through a generic parent are retained too.
+type Source<T> = interface { fn get() -> T }
+type IndexedSource<T> = interface Source<T> { fn get(index: uint) -> T }
+
+fn useIndexed(s: IndexedSource<string>) -> string {
+    let first = s.get()
+    let second = s.get(1u)
+    return first + second
+}
+
+// Two parents contributing different overloads of one name.
+type ByName = interface { fn find(name: string) -> int }
+type ByIndex = interface { fn find(index: int) -> int }
+type Finder = interface ByName, ByIndex {}
+
+fn useFinder(f: Finder) -> int = f.find("a") + f.find(1)
+
+// A join keeps both operands' overloads as well.
+type JoinedFinder = ByName & ByIndex
+
+fn useJoined(f: JoinedFinder) -> int = f.find("b") + f.find(2)

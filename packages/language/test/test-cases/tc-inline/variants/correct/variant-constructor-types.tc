@@ -1,0 +1,59 @@
+// Test variant constructor type annotations
+// Testing: Using variant constructor types (e.g., Option.Some) in type annotations
+
+type Option<T> = variant {
+    Some(value: T),
+    None()
+}
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+type Status<T> = variant {
+    Success(data: T),
+    Failure(message: string)
+}
+
+// Test 1: Simple variant constructor type without generics
+fn testSimpleConstructorType() -> void {
+    let noneVal: Option.None<never> = Option.None()
+}
+
+// Test 2: Variant constructor type with generics
+fn testConstructorTypeWithGenerics() -> void {
+    let someVal: Option.Some<uint> = Option.Some(42u)
+    let okVal: Result.Ok<int, string> = Result.Ok(100i)
+    let errVal: Result.Err<int, string> = Result.Err("error")
+}
+
+// Test 3: More constructor types with different generics
+fn testMoreConstructorTypes() -> void {
+    let successVal: Status.Success<int> = Status.Success(200i)
+    let failureVal: Status.Failure<int> = Status.Failure("failed")
+}
+
+// Test 4: Constructor types in function parameters
+fn procSome(val: Option.Some<string>) -> string {
+    return "processed"
+}
+
+fn procOk(result: Result.Ok<uint, string>) -> uint {
+    return 0u
+}
+
+// Test 5: Constructor types in function return types
+fn createSome() -> Option.Some<int> {
+    return Option.Some(42)
+}
+
+fn createOk() -> Result.Ok<string, int> {
+    return Result.Ok("success")
+}
+
+// Test 6: Using constructor types with inference
+fn testInference() -> void {
+    let s: Option.Some<uint> = Option.Some(10u)
+    let n: Option.None<bool> = Option.None()
+}

@@ -1,0 +1,17 @@
+// Exact example from the task - should work correctly
+
+cfn loop(*x: uint[]) -> uint {
+    yield x[0]
+    yield x[1]
+    return x[1]
+}
+
+fn main() {
+    // co has type: coro(x: uint[]) -> uint
+    let co = coro loop
+    
+    // Calling the coroutine instance multiple times
+    let x = co([1, 2, 3])  // yields uint
+    let y = co([4, 5, 6])  // yields uint
+    let z = co([7, 8, 9])  // yields uint
+}

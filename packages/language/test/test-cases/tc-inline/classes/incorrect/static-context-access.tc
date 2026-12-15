@@ -1,0 +1,56 @@
+// Test file to verify static context validation for instance member access
+
+type BadClass7<T> = class {
+    let property: T
+    let static const instance: BadClass7<uint>
+
+    static fn wrap()  {
+        /// @Error(TCE373): A bare name does not reach class members: 'property' is an instance field of class 'BadClass7', and static code has no current instance. Access it through an explicit instance receiver.
+        let c = property
+
+        /// @Error(TCE222): Cannot use 'this' in static method
+        let c2 = this.property
+
+        return {
+            value: c
+        }
+     }
+
+     static {
+        let made = new BadClass7<uint>()
+        BadClass7.instance = made
+        
+        /// @Error(TCE223): Cannot use 'this' in static block
+        this.property = this.property
+
+        /// @NoError
+        made.property = BadClass7.instance.property
+     }
+}
+
+// More test cases
+type TestClass<T> = class {
+    let instanceAttr: T
+    let static const staticAttr: uint
+    
+    fn instanceMethod() -> T {
+        /// @NoError
+        return this.instanceAttr
+    }
+    
+    static fn staticMethod() -> uint {
+        /// @Error(TCE222): Cannot use 'this' in static method
+        let x = this.instanceAttr
+        
+        /// @NoError
+        return TestClass.staticAttr
+    }
+    
+    static fn anotherStaticMethod() {
+        /// @Error(TCE373): A bare name does not reach class members: 'instanceAttr' is an instance field of class 'TestClass', and static code has no current instance. Access it through an explicit instance receiver.
+        let a = instanceAttr
+        
+        /// @NoError
+        let _b = TestClass.staticAttr
+    }
+}

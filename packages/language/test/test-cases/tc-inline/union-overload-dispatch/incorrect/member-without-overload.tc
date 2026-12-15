@@ -1,0 +1,10 @@
+/**
+ * TCE452 call.no-overload-for-member (2.6.5): every member of the union needs an overload. `string` selects none here.
+ */
+fn only(x: uint) -> uint = x
+fn only(x: f64) -> uint = 1u
+
+/// @Error(TCE452): No overload of 'only' accepts 'string'
+fn noMatch<T: uint | string>(x: T) -> uint = only(x)
+
+fn main() -> int = 0

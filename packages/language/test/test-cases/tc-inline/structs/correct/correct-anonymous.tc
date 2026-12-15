@@ -1,0 +1,5 @@
+ fn collect() -> {x: uint, y: uint} {
+    let x: uint = 1
+    let y: uint = 1
+    return {x, y}
+}

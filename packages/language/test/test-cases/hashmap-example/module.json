@@ -1,0 +1,13 @@
+{
+    "name": "HashMap Example",
+    "version": "1.0.0",
+    "author": "praisethemoon",
+    "dependencies": {},
+    "description": "HashMap stdlib usage example",
+    "compiler": {
+        "target": "runnable",
+        "entry": "main.tc"
+    },
+    "source": "./src",
+    "deps": "./libs"
+}

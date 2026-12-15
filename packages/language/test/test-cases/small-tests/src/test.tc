@@ -1,0 +1,6 @@
+fn f(x: uint) {}
+fn f(x: f32) {}
+
+fn main() {
+    f(1)
+}

@@ -1,0 +1,64 @@
+from std.unit.test import TestUnit
+
+fn test_i8_operations(mut runner: TestUnit) {
+    // Declare variables for all types
+    let v_i8: int = 5
+    let v_u8: uint = 1
+    let v_u16: uint = 2
+    let v_u32: uint = 3
+    let v_u64: uint = 4
+    let v_i16: int = 6
+    let v_i32: int = 7
+    let v_i64: int = 8
+    let v_f32: f32 = 9.0f
+    let v_f64: f64 = 10.0
+
+    // Arithmetic Operations: Addition
+    runner.assert_eq<int>(v_i8 + v_i8, 10)           // int + int
+    runner.assert_eq<int>(v_i8 + v_u8 as int, 6)    // int + uint
+    runner.assert_eq<int>(v_i8 + v_i16, 11)         // int + int
+    runner.assert_eq<int>(v_i8 + v_i32, 12)         // int + int
+    runner.assert_eq<int>(v_i8 + v_i64, 13)         // int + int
+    runner.assert_f32_eq_pre(v_i8 + v_f32, 14.0f, 0.00001f)       // int + f32
+    runner.assert_eq<f64>(v_i8 + v_f64, 15.0)       // int + f64
+
+    // Arithmetic Operations: Subtraction
+    runner.assert_eq<int>(v_i8 - v_i8, 0)            // int - int
+    runner.assert_eq<int>(v_i8 - v_u8 as int, 4)    // int - uint
+    runner.assert_eq<int>(v_i8 - v_i16, -1)         // int - int
+    runner.assert_eq<int>(v_i8 - v_i32, -2)         // int - int
+    runner.assert_eq<int>(v_i8 - v_i64, -3)         // int - int
+    runner.assert_f32_eq_pre(v_i8 - v_f32, -4.0f, 0.00001f)       // int - f32
+    runner.assert_eq<f64>(v_i8 - v_f64, -5.0)       // int - f64
+
+    // Arithmetic Operations: Multiplication
+    runner.assert_eq<int>(v_i8 * v_i8, 25)           // int * int
+    runner.assert_eq<int>(v_i8 * v_u8 as int, 5)    // int * uint
+    runner.assert_eq<int>(v_i8 * v_i16, 30)         // int * int
+    runner.assert_eq<int>(v_i8 * v_i32, 35)         // int * int
+    runner.assert_eq<int>(v_i8 * v_i64, 40)         // int * int
+    runner.assert_f32_eq_pre(v_i8 * v_f32, 45.0f, 0.00001f)       // int * f32
+    runner.assert_eq<f64>(v_i8 * v_f64, 50.0)       // int * f64
+
+    // Arithmetic Operations: Division
+    runner.assert_eq<int>(v_i8 / v_i8, 1)            // int / int
+    runner.assert_eq<int>(v_i8 / v_u8 as int, 5)    // int / uint
+    runner.assert_eq<int>(v_i8 / v_i16, 0)          // int / int
+    runner.assert_eq<int>(v_i8 / v_i32, 0)          // int / int
+    runner.assert_eq<int>(v_i8 / v_i64, 0)          // int / int
+    runner.assert_f32_eq_pre(v_i8 / v_f32, 0.555556f, 0.00001f)   // int / f32
+    runner.assert_eq<f64>(v_i8 / v_f64, 0.5)        // int / f64
+
+    // Comparison Operations
+    runner.assert_eq<bool>(v_i8 == v_i8, true)      // int == int
+    runner.assert_eq<bool>(v_i8 != v_i8, false)     // int != int
+    runner.assert_eq<bool>(v_i8 < v_u8 as int, false) // int < uint (as signed comparison)
+    runner.assert_eq<bool>(v_i8 > v_i16 as int, false) // int > int
+    runner.assert_eq<bool>(v_i8 <= v_i32 as int, true) // int <= int
+    runner.assert_eq<bool>(v_i8 >= v_f64 as int, false) // int >= f64
+
+    // Logical Operations
+    runner.assert_eq<bool>((v_i8 > 0) && (v_i8 < 10), true)  // Logical AND
+    runner.assert_eq<bool>((v_i8 < 0) || (v_i8 > 0), true)   // Logical OR
+    runner.assert_eq<bool>(!(v_i8 < 0), true)               // Logical NOT
+}

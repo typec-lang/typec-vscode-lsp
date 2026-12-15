@@ -1,0 +1,30 @@
+/**
+ * Loops that something leaves are not endless (3.6), and statements run for their effect (2.10.3).
+ */
+fn value() -> int = 7
+
+fn returnLeaves(c: bool) -> int {
+    while true { if c { return 1 } }
+}
+
+fn throwLeaves(c: bool) -> void {
+    while true { if c { throw "x" } }
+}
+
+fn breakLeaves(c: bool) -> void {
+    while true { if c { break } }
+}
+
+fn effects(mut n: int) -> int {
+    value()
+    n++
+    n = n + 1
+    return n
+}
+
+fn keeps(mut ok: bool) -> int {
+    if ok = value() > 3 { return 1 }
+    return 0
+}
+
+fn main() -> int = 0

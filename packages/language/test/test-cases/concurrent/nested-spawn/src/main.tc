@@ -1,0 +1,43 @@
+from std.io import printlnNum
+
+// Test 4: Nested spawn — processes spawn child processes.
+// Parent spawns children, each child computes partial sum, parent aggregates.
+
+fn leaf_work(start: uint, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in start, start + count, 1 {
+        sum = sum + i
+    }
+    return sum
+}
+
+fn mid_worker(start: uint, count: uint) -> uint {
+    // Split work into 2 children
+    let half: uint = count / 2
+    let p1 = spawn leaf_work(start, half)
+    let p2 = spawn leaf_work(start + half, count - half)
+
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+
+    return r1 + r2
+}
+
+fn main() -> uint {
+    // Spawn 4 mid-workers, each splits into 2 leaves
+    // Total: 8 leaf processes computing sum of 0..999
+    let p1 = spawn mid_worker(0, 250)
+    let p2 = spawn mid_worker(250, 250)
+    let p3 = spawn mid_worker(500, 250)
+    let p4 = spawn mid_worker(750, 250)
+
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+    let (r3, s3) = p3.await()
+    let (r4, s4) = p4.await()
+
+    // Expected: 0+1+...+999 = 499500
+    printlnNum(r1 + r2 + r3 + r4)
+
+    return 0
+}

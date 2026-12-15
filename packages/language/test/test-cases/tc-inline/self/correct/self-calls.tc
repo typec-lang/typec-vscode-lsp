@@ -1,0 +1,71 @@
+// Concrete Self calls (spec 3.1.19): an interface with Self parameters is an ordinary value
+// type; its Self-parameter methods are called once the receiver's concrete class is known,
+// and its other methods, including return-only Self, stay callable through the interface.
+
+type Comparable = interface {
+    fn same(other: Self) -> bool
+    fn clone() -> Self
+    fn *maybe() -> Self?
+    fn label() -> string
+}
+type Point = class Comparable {
+    let x: int
+    mut fn init(x: int) { this.x = x }
+    fn same(other: Self) -> bool = this.x == other.x
+    fn clone() -> Self = new Point(this.x)
+    fn maybe() -> Self? = null
+    fn label() -> string = "point"
+}
+type Label = class Comparable {
+    let text: string
+    mut fn init(text: string) { this.text = text }
+    fn same(other: Self) -> bool = this.text == other.text
+    fn clone() -> Self = new Label(this.text)
+    fn *maybe() -> Self? = this
+    fn label() -> string = this.text
+}
+
+type Shelf = class {
+    let items: Comparable[]
+    let first: Comparable
+    mut fn init(mut *first: Comparable) { this.first = first
+        this.items = [first] }
+}
+
+fn useAbstract(a: Comparable, b: Comparable) -> void {
+    let const _copy: Comparable = a.clone()
+    let const _maybe: Comparable? = a.maybe()
+    let _name = a.label()
+    if a is Point && b is Point {
+        let _matched = a.same(b)
+    }
+}
+
+fn example() -> void {
+    let point = new Point(1)
+    let another = new Point(1)
+    let label = new Label("one")
+    let _direct = point.same(another)
+    useAbstract(point, label)
+    let _shelf = new Shelf(point)
+    let _values: Comparable[] = [point, label]
+    let _copied: Point = point.clone()
+}
+
+type Addable = interface {
+    fn +(other: Self) -> Self
+    fn -(other: int) -> Self
+}
+type Num = class Addable {
+    let v: int
+    mut fn init(v: int) { this.v = v }
+    fn +(other: Self) -> Self = new Num(this.v + other.v)
+    fn -(other: int) -> Self = new Num(this.v - other)
+}
+fn operators(a: Addable, b: Addable, n: Num, m: Num) -> void {
+    let _sum = n + m
+    let const _less = a - 1
+    if a is Num && b is Num {
+        let _narrowed = a + b
+    }
+}

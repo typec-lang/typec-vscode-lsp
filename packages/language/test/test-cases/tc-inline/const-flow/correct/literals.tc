@@ -1,0 +1,17 @@
+/**
+ * Const flow, literals (verified const core cases 69 and 73): a literal is a fresh object;
+ * holding a mutable reference or a basic value copied from const data keeps it mutable.
+ */
+type Obj = struct { r: Obj?, n: int }
+
+fn c69_main(mut q: Obj) -> void {
+    let o: Obj = {r: q, n: 0}
+    o.r = o
+}
+
+fn c73_main(p: Obj) -> void {
+    let n = p.n
+    let _o: Obj = {r: null, n: n}
+}
+
+fn main() -> int { return 0 }

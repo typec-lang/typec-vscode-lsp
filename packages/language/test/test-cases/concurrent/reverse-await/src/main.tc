@@ -1,0 +1,29 @@
+from std.io import printlnNum
+
+// Spawn 5 processes, await them in reverse order (p5 first, p1 last).
+// Each process computes id * 100.
+// Expected: (1+2+3+4+5)*100 = 1500
+
+fn work(id: uint) -> uint {
+    return id * 100
+}
+
+fn main() -> uint {
+    let p1 = spawn work(1)
+    let p2 = spawn work(2)
+    let p3 = spawn work(3)
+    let p4 = spawn work(4)
+    let p5 = spawn work(5)
+
+    // Await in reverse order
+    let (r5, s5) = p5.await()
+    let (r4, s4) = p4.await()
+    let (r3, s3) = p3.await()
+    let (r2, s2) = p2.await()
+    let (r1, s1) = p1.await()
+
+    // Expected: 500 + 400 + 300 + 200 + 100 = 1500
+    printlnNum(r1 + r2 + r3 + r4 + r5)
+
+    return 0
+}

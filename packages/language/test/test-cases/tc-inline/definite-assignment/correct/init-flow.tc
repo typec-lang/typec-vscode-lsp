@@ -1,0 +1,73 @@
+/**
+ * Paths through `init` that assign every field (3.1.17.1, 3.6).
+ */
+type Color = enum { Red, Green }
+fn fail() -> never { throw "no" }
+
+type Exhaustive = class {
+    let name: string
+    mut fn init(c: Color) {
+        match c {
+            Color.Red { this.name = "red" }
+            Color.Green { this.name = "green" }
+        }
+    }
+}
+
+type NeverCall = class {
+    let s: string
+    mut fn init(flag: bool) {
+        if !flag { fail() }
+        this.s = "ok"
+    }
+}
+
+type SelectEveryOutcome = class {
+    let text: string
+    mut fn init(ch: channel<uint>) {
+        select {
+            value << ch { this.text = "ready" }
+            _ { this.text = "default" }
+        }
+    }
+}
+
+type ReadAfterAssign = class {
+    let a: int
+    let b: int
+    let c: int = 1
+    let d: int?
+    mut fn init(x: int) {
+        let e = this.c
+        let f = this.d
+        this.a = x
+        this.b = this.a + 1 + e
+    }
+}
+
+type AllThenCall = class {
+    let a: int
+    mut fn init() { this.a = 1  this.go()  publish(this) }
+    fn go() -> void {}
+}
+fn publish(value: AllThenCall) -> void {}
+
+type Cycle = class {
+    let self: Cycle
+    let n: int
+    mut fn init() {
+        this.self = this
+        this.n = 1
+    }
+}
+
+type CaptureAfter = class {
+    let a: int
+    mut fn init() {
+        this.a = 1
+        let f = fn() -> int = this.a
+        this.a = f()
+    }
+}
+
+fn main() -> int = 0

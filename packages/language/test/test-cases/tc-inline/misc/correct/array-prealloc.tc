@@ -1,0 +1,23 @@
+/**
+ * Array allocation `new T[](length, fill)` (2.9.16): a uint length and a fill of T.
+ */
+
+fn test_prealloc_literal() -> void {
+    let arr = new uint[](100, 0)
+}
+
+fn test_prealloc_var(n: uint) -> void {
+    let arr = new uint[](n, 0u)
+}
+
+fn test_prealloc_byte() -> void {
+    let arr = new byte[](256, 0)
+}
+
+fn test_prealloc_int() -> void {
+    let arr = new int[](50, -1)
+}
+
+fn test_prealloc_typed() -> uint[] {
+    return new uint[](10, 7)
+}

@@ -1,0 +1,43 @@
+// Test coroutine instance types
+
+// ✅ Creating a coroutine instance from a coroutine function
+cfn loop(*x: uint[]) -> uint {
+    yield x[0]
+    yield x[1]
+    return x[1]
+}
+
+fn main() {
+    // co has type: coro(x: uint[]) -> uint
+    let co = coro loop
+    
+    // Calling the coroutine instance multiple times
+    let x = co([1, 2, 3])  // yields uint
+    let y = co([4, 5, 6])  // yields uint
+    let z = co([7, 8, 9])  // yields uint
+}
+
+// ✅ Coroutine instance with different parameter types
+cfn stringGen(prefix: string, count: uint) -> string {
+    yield prefix
+    return prefix
+}
+
+fn testStrings() {
+    /// @Type(co): coro(prefix: string, count: uint) -> string
+    let co = coro stringGen
+    let a = co("hello", 5)
+    let b = co("world", 10)
+}
+
+// ✅ Coroutine instance from lambda
+fn testLambdaCoroutine() {
+    /// @Type(co): coro(n: uint) -> uint
+    let co = coro cfn(n: uint) -> uint {
+        yield n
+        yield n + 1
+        return n + 1
+    }
+    
+    let x = co(10)
+}

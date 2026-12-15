@@ -1,0 +1,25 @@
+fn main() {
+    let a: uint = 10u
+    let b: int = 5i
+
+    // uint + int -> int (signed wins, uint cast to int)
+    let c = a + b
+
+    // uint - int -> int
+    let d = a - b
+
+    // byte + int -> int (wider wins)
+    let e: byte = 1u
+    let f = e + b
+
+    // byte + uint -> uint (wider wins)
+    let g = e + a
+
+    // int + f32 -> f32 (float wins)
+    let h: f32 = 1.0f
+    let i = b + h
+
+    // uint + f64 -> f64 (float wins)
+    let j: f64 = 2.0
+    let k = a + j
+}

@@ -1,0 +1,5 @@
+type  String = class {
+    static fn fromBytes(bytes: uint[]) -> string {
+
+    }
+}

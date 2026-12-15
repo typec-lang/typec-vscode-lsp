@@ -1,0 +1,186 @@
+// Distinct storage can separate arguments. Writing through a captured reference is rejected even when only one destination is affected.
+type St = struct { n: int }
+type Pair = struct { a: St[], b: St[] }
+type Trio = struct { a: St[], b: St[], c: St[] }
+type Ticker = class {
+    let s: St
+    let r: fn(*St) -> St
+    mut fn init(mut *r: fn(*St) -> St) { this.s = {n: 0}  this.r = r }
+    mut fn *tick() -> void { this.s = this.r(this.s) }
+    mut fn set(*s: St) -> void { this.s = s }
+}
+type Two = class {
+    let a: St[]
+    let b: St[]
+    mut fn init(mut *a: St[], mut *b: St[]) { this.a = a  this.b = b }
+    mut fn swap() -> void { let t = this.a  this.a = this.b  this.b = t }
+}
+type Unit = class {
+    let items: St[]
+    let f: fn(mut Unit) -> void
+    mut fn init(mut *f: fn(mut Unit) -> void) { this.items = []  this.f = f }
+    mut fn run() -> void { this.f(this)  this.items[0u].n = 1 }
+}
+fn fill(mut g: fn(mut St[]) -> void) -> St[] { let xs: St[] = []  g(xs)  return xs }
+fn fillAndWrite(mut g: fn(mut St[]) -> void) -> void { let xs: St[] = []  g(xs)  xs[0u].n = 1 }
+fn bump(mut a: St, b: St[]) -> void { a.n = b.length as int }
+fn runWith(mut f: fn(mut St[], *St) -> void, mut dest: St[], *a: St) -> void { f(dest, a) }
+fn pusher() -> fn(mut St[], *St) -> void = fn(mut dest: St[], *x: St) -> void { dest.push(x) }
+/// @Error(TCE481)
+fn bumper(mut *xs: St[]) -> fn(St) -> void = fn(x: St) -> void { xs[0u].n = x.n }
+fn setter() -> fn(mut Ticker, *St) -> void = fn(mut dest: Ticker, *x: St) -> void { dest.set(x) }
+fn keepIn(mut out: St[], *p: St) -> void { out.push(p) }
+
+// two arrays in two fields of a struct literal
+fn twoArraysInTwoFields(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: ys }
+    h.a.push(p)
+    h.b[0u].n = 1
+    ys[0u].n = 2
+}
+fn oneOfThree(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    let h: Trio = { a: xs, b: ys, c: xs }
+    h.a.push(p)
+    h.b[0u].n = 1
+}
+fn whatTheOtherFieldHeld(p: St, q: St) -> void {
+    let xs: St[] = [p]
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: ys }
+    h.b[0u].n = 1
+    h.a.push(q)
+}
+fn boundAgainInALoop(p: St, c: bool) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    while c {
+        let h: Pair = { a: xs, b: ys }
+        h.a.push(p)
+        xs = ys
+    }
+}
+
+// a callee calls a lambda that keeps its argument: the store is not a write of the argument
+fn calledByACallee() -> void {
+    let seen: St = {n: 0}
+    let other: St = {n: 0}
+    let xs: St[] = []
+    let k = fn(mut dest: St[], *x: St) -> void { dest.push(x) }
+    runWith(k, xs, other)
+    bump(seen, xs)
+}
+fn keptInAParameter(mut out: St[], *p: St) -> void {
+    let k = fn(mut dest: St[], *x: St) -> void { dest.push(x) }
+    runWith(k, out, p)
+}
+
+// a function value a known function made keeps its argument in what it writes, and nowhere else
+fn madeByACallee() -> void {
+    let seen: St = {n: 0}
+    let other: St = {n: 0}
+    let xs: St[] = []
+    let k = pusher()
+    k(xs, other)
+    bump(seen, xs)
+}
+fn madeByACalleeThatOnlyReads() -> void {
+    let seen: St = {n: 0}
+    let xs: St[] = [{n: 0}]
+    let k = bumper(xs)
+    k(seen)
+    bump(seen, xs)
+}
+fn madeSetter() -> void {
+    let seen: St = {n: 0}
+    let other: St = {n: 0}
+    /// @Error(TCE481)
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = setter()
+    k(st, other)
+    st.tick()
+    st.tick()
+}
+fn madeSetterKeepsOnly() -> void {
+    let seen: St = {n: 0}
+    /// @Error(TCE481)
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = setter()
+    k(st, seen)
+}
+
+// code that is not seen may keep an argument in a `mut` one: another object stays apart
+fn unseenBody(mut g: fn(mut St[], St) -> void) -> void {
+    let seen: St = {n: 0}
+    let other: St = {n: 0}
+    let xs: St[] = []
+    g(xs, other)
+    bump(seen, xs)
+}
+
+// a parameter without `mut` that a lambda captured may be kept (3.7: "It may be retained in compatible storage")
+fn capturedAndKept(p: St) -> int {
+    let xs: St[] = []
+    /// @Error(TCE481)
+    let k = fn() -> void { xs.push(p) }
+    k()
+    return xs[0u].n
+}
+fn capturedAndBound(p: St) -> int {
+    let k = fn() -> int { let y: St = p  return y.n }
+    return k()
+}
+fn capturedAndGivenToAHelper(p: St) -> void {
+    let xs: St[] = []
+    /// @Error(TCE481)
+    let k = fn() -> void { keepIn(xs, p) }
+    k()
+}
+fn keptByALaterLambda() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St = s)
+    let fs: (fn() -> void)[] = []
+    /// @Error(TCE481)
+    let k = fn(mut dest: (fn() -> void)[], *x: St) -> void { dest.push(fn() -> void { st.set(x) }) }
+    k(fs, seen)
+    fs[0u]()
+    st.tick()
+}
+
+// a function value called with a `mut` argument may put what it captured there: nothing protected, nothing captured
+fn noProtectedParameter(mut g: fn(mut St[]) -> void) -> void {
+    let xs: St[] = []
+    g(xs)
+    xs[0u].n = 1
+}
+fn writesTheArrayOnly(p: St, mut g: fn(mut St[]) -> void) -> int {
+    let xs: St[] = []
+    g(xs)
+    xs.push({n: 2})
+    return p.n
+}
+fn callerKeepsANewObject(q: St) -> int {
+    fillAndWrite(fn(mut ys: St[]) -> void { ys.push({n: 3}) })
+    let r = fill(fn(mut ys: St[]) -> void { ys.push({n: 5}) })
+    r[0u].n = 1
+    return q.n
+}
+fn objectCallsItsFunctionNewObject(q: St) -> int {
+    let u = new Unit(fn(mut me: Unit) -> void { me.items.push({n: 1}) })
+    u.run()
+    return q.n
+}
+
+// the fields an `init` fills from two arguments hold two storages
+fn twoArraysInANewObject(p: St) -> void {
+    let xs: St[] = []
+    let ys: St[] = [{n: 0}]
+    let t = new Two(xs, ys)
+    t.a.push(p)
+    t.b[0u].n = 1
+    ys[0u].n = 1
+}
+fn main() -> int = 0

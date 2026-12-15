@@ -1,0 +1,74 @@
+/**
+ * An overloaded call inside a generic whose type parameter has a union constraint is
+ * resolved once per union member: each member selects its own overload (an exact match,
+ * else the one it is assignable to). Members may be primitives, classes or interfaces.
+ */
+from std.core import Hashable
+
+type Pt = class Hashable {
+    let x: uint
+    mut fn init(x: uint) { this.x = x }
+    fn hash() -> uint = this.x * 31u
+}
+type Tag = class {
+    let n: uint
+    mut fn init(n: uint) { this.n = n }
+}
+
+// primitives only, overloads returning their own member: the call is typed `T`
+fn kernel(x: f32) -> f32 = x
+fn kernel(x: f64) -> f64 = x
+fn prim<T: f32 | f64>(x: T) -> T = kernel(x)
+
+// primitives only, overloads returning the same type
+fn width(x: f32) -> uint = 4u
+fn width(x: f64) -> uint = 8u
+fn primSame<T: f32 | f64>(x: T) -> uint = width(x)
+
+// an interface member
+fn hashOf(x: uint) -> uint = x
+fn hashOf(x: Hashable) -> uint = x.hash()
+fn viaGen<K: Hashable | uint>(k: K) -> uint = hashOf(k)
+
+// three members, one of them an interface
+fn hashOf2(x: uint) -> uint = x
+fn hashOf2(x: string) -> uint = x.length()
+fn hashOf2(x: Hashable) -> uint = x.hash()
+fn bucket<K: Hashable | string | uint>(k: K) -> uint = hashOf2(k) % 8u
+
+// a class member
+fn describe(x: uint) -> uint = x
+fn describe(x: Tag) -> uint = x.n
+fn withClass<T: Tag | uint>(x: T) -> uint = describe(x)
+
+// a generic calling another union-constrained generic
+fn outer<T: f32 | f64>(x: T) -> uint = primSame(x)
+
+// a generic method on a class
+type Box = class {
+    mut fn init() {}
+    fn w<T: f32 | f64>(x: T) -> uint = width(x)
+}
+
+fn main() -> int {
+    let p = new Pt(3u)
+    /// @Type(a): f32
+    let a = prim(1.0f)
+    /// @Type(b): uint
+    let b = primSame(2.0)
+    /// @Type(c): uint
+    let c = viaGen(p)
+    /// @Type(d): uint
+    let d = viaGen(7u)
+    /// @Type(e): uint
+    let e = bucket(p)
+    /// @Type(f): uint
+    let f = bucket("abcd")
+    /// @Type(g): uint
+    let g = withClass(new Tag(1u))
+    /// @Type(h): uint
+    let h = outer(1.0f)
+    /// @Type(i): uint
+    let i = new Box().w(2.0)
+    return 0
+}

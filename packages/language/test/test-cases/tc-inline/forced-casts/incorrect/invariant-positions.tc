@@ -1,0 +1,14 @@
+// Casts keep stored positions invariant (2.9.18.3, 3.3.3): a checked cast tests the shape
+// a struct literal has on its own, and a variant's type arguments stay the same under `as`.
+type Point = struct { x: int }
+type Read = fn(p: Point) -> int
+type Write = fn(mut p: Point) -> int
+type B<T> = variant { None(), Some(value: T) }
+type Empty<T> = variant { None(), Other(value: T) }
+/// @Error(TCE160)
+fn freshCheckedStruct(f: Read) = { callback: f } as? { callback: Write }
+/// @Error(TCE160)
+fn sameDeclarationInvariant(v: B.None<Read>) = v as B<Write>
+fn otherDeclaration(v: B.None<Read>) = v as Empty<Write>
+fn inferredEmpty() = B.None() as B<Read>
+fn main() -> int = 0

@@ -1,0 +1,56 @@
+// Test coroutine call validation with incorrect arguments
+
+cfn loop(x: uint[]) -> uint {
+    yield x[0]
+    yield x[1]
+}
+
+fn main() {
+    let co = coro loop
+    
+    /// @Error(TCE023): Coroutine call argument 1 type mismatch
+    let x = co([1i, 2i, 3i])  // int[] instead of uint[]
+    
+    /// @Error(TCE022): Coroutine call argument count mismatch: Expected 1 argument(s), but got 0
+    let y = co()
+    
+    /// @Error(TCE022): Coroutine call argument count mismatch: Expected 1 argument(s), but got 2
+    let z = co([1], [2])
+    
+    /// @Error(TCE023): Coroutine call argument 1 type mismatch
+    let w = co("string")
+}
+
+cfn stringGen(prefix: string, count: uint) -> string {
+    yield prefix
+}
+
+fn testStrings() {
+    let co = coro stringGen
+    
+    /// @Error(TCE023): Coroutine call argument 1 type mismatch
+    let a = co(5, "hello")
+    
+    /// @Error(TCE023): Coroutine call argument 1 type mismatch
+    let b = co(10, 20)
+    
+    /// @Error(TCE022): Coroutine call argument count mismatch
+    let c = co("hello")
+    
+    /// @Error(TCE022): Coroutine call argument count mismatch
+    let d = co("hello", 5, "extra")
+}
+
+cfn simpleGen() -> uint {
+    yield 1
+}
+
+fn testNoParams() {
+    let co = coro simpleGen
+    
+    /// @Error(TCE022): Coroutine call argument count mismatch: Expected 0 argument
+    let x = co(42)
+    
+    /// @Error(TCE022): Coroutine call argument count mismatch: Expected 0 argument
+    let y = co(1, 2)
+}

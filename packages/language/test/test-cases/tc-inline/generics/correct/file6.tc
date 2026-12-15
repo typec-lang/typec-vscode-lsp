@@ -1,0 +1,156 @@
+// Test file for generic constraint member access
+
+type ComparableObject = interface {
+    fn eq(other: ComparableObject) -> bool
+    fn toString() -> string
+} 
+
+// Test 1: Basic member access on constrained generic
+fn assert_obj_eq<T: ComparableObject>(actual: T, expected: T) -> bool {
+    if actual.eq(expected) {
+        return true
+    } else {
+        return false
+    }
+}
+
+// Test 2: Multiple method access on constrained generic
+fn compare_and_print<T: ComparableObject>(a: T, b: T) -> string {
+    let result: string = a.toString()
+    if a.eq(b) {
+        return result
+    }
+    return b.toString()
+}
+
+// Test 3: Nested generic constraints
+type Printable = interface {
+    fn print() -> string
+}
+
+type ComparableAndPrintable = interface ComparableObject, Printable {
+    fn hash() -> uint
+}
+
+fn proc<T: ComparableAndPrintable>(item: T, other: T) -> uint {
+    // Should access all methods from both interfaces
+    let str1: string = item.print()
+    let str2: string = item.toString()
+    let equal: bool = item.eq(other)
+    return item.hash()
+}
+
+fn proc2<U: ComparableAndPrintable, V: U>(item: U, other: V) -> uint {
+    // Should access all methods from both interfaces
+    let str1: string = item.print()
+    let str2: string = item.toString()
+    let equal: bool = item.eq(other)
+    return item.hash()
+}
+fn proc3<U: ComparableAndPrintable, V: ComparableAndPrintable>(item: U, other: V) -> uint {
+    // Should access all methods from both interfaces
+    let str1: string = item.print()
+    let str2: string = item.toString()
+    let equal: bool = item.eq(other)
+    return item.hash()
+}
+
+
+// Test 4: Generic constraint with union (for bounds)
+type Drawable = interface {
+    fn draw() -> void
+}
+
+type Movable = interface {
+    fn move(x: uint, y: uint) -> void
+}
+
+fn handle<T: Drawable>(obj: T) -> void {
+    // Should be able to access either interface's methods
+    obj.draw()
+}
+
+// Test 5: Generic with interface that has generic methods
+type Container<U> = interface {
+    fn get() -> U
+    fn set(value: U) -> void
+}
+
+fn swap<T, C: Container<T> >(mut container: C, newValue: T) -> T {
+    let old: T = container.get()
+    container.set(newValue)
+    return old
+}
+
+// Test 6: Operator overloads with generic constraints
+type Addable = interface {
+    fn + (other: Addable) -> Addable
+    fn -(other: Addable) -> Addable
+}
+
+type Comparable = interface {
+    fn < (other: Comparable) -> bool
+    fn > (other: Comparable) -> bool
+}
+
+fn add_three<T: Addable>(a: T, b: T, c: T) -> Addable {
+    // Should resolve + operator through Addable constraint
+    return a + b + c
+}
+
+fn max<T: Comparable>(*a: T, *b: T) -> T {
+    // Should resolve > operator through Comparable constraint
+    if a > b {
+        return a
+    }
+    return b
+}
+
+// Test 7: Multiple constraints with operators
+type Numeric = interface Addable, Comparable {
+    fn *(other: Numeric) -> Numeric
+    fn /(other: Numeric) -> Numeric
+}
+
+fn calculate<T: Numeric>(x: T, y: T, z: T) -> Addable {
+    // Should resolve all operators through Numeric constraint; each takes its declared result
+    let sum: Addable = x + y
+    let product: Numeric = x * z
+    if product > x {
+        return product / z
+    }
+    return sum - y
+}
+
+// Test 8: Index operator with constraints
+type Indexable<K, V> = interface {
+    fn [](key: K) -> V
+    mut fn []=(key: K, value: V) -> void
+}
+
+fn get_or_default<K, V, T: Indexable<K, V> >(container: T, key: K, default: V) -> V {
+    // Should resolve [] operator through Indexable constraint
+    return container[key]
+}
+
+type Array = class {
+    let data: uint[] = [0]
+
+    fn get | [] (index: uint) -> uint {
+        return this.data[index]
+    }
+    fn get | [] (index: uint, index2: uint) -> uint {
+        return this.data[index]
+    }
+
+    mut fn []= (key: uint, value: uint) {
+        this.data[key] = value
+    }
+}
+
+fn test() {
+    let arr1: Array = new Array()
+    let arr2: Indexable<uint, uint> = arr1
+
+    let a = arr1
+}

@@ -1,0 +1,27 @@
+/// Sender and receiver are not interchangeable:
+/// - sender<T> NOT assignable to receiver<T>
+/// - receiver<T> NOT assignable to sender<T>
+/// - sender<T> NOT assignable to channel<T>
+/// - receiver<T> NOT assignable to channel<T>
+
+fn main() {
+    let ch = channel<uint>()
+    let s: sender<uint> = ch
+    let r: receiver<uint> = ch
+
+    // sender NOT assignable to receiver
+    /// @Error: type mismatch
+    let bad1: receiver<uint> = s
+
+    // receiver NOT assignable to sender
+    /// @Error: type mismatch
+    let bad2: sender<uint> = r
+
+    // sender NOT assignable back to channel
+    /// @Error: type mismatch
+    let bad3: channel<uint> = s
+
+    // receiver NOT assignable back to channel
+    /// @Error: type mismatch
+    let bad4: channel<uint> = r
+}

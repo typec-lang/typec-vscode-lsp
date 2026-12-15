@@ -1,0 +1,27 @@
+// Self type in a class that doesn't implement any interface
+
+type Fluent = class {
+    let count: uint
+
+    mut fn init() {
+        this.count = 0
+    }
+
+    mut fn *increment() -> Self {
+        this.count = this.count + 1
+        return this
+    }
+
+    mut fn *decrement() -> Self {
+        this.count = this.count - 1
+        return this
+    }
+
+    fn getCount() -> uint = this.count
+}
+
+fn test_fluent_api() {
+    let f = new Fluent()
+    let f2 = f.increment().increment().decrement()
+    let c = f2.getCount()
+}

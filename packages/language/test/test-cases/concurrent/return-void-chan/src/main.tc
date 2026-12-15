@@ -1,0 +1,31 @@
+from std.io import printlnNum
+
+// Process returns void, communicates via channel.
+// 5 workers each send 10 values (1 each) to shared channel. Main sums 50 values.
+// Expected: 50
+
+fn worker(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(1)
+    }
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(50)
+    let num_workers: uint = 5
+    let per_worker: uint = 10
+    let total: uint = 50
+
+    foreach i in 0, num_workers, 1 {
+        spawn worker(ch, per_worker)
+    }
+
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+
+    printlnNum(sum)
+    return 0
+}

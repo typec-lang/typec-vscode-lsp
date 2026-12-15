@@ -1,0 +1,11 @@
+/**
+ * Two classes with one name in different namespaces are different types (spec 2.3.2), so
+ * functions taking them are overloads (spec 2.5.4).
+ */
+namespace N { type Z = class { mut fn init() {} } }
+type Z = class { mut fn init() {} }
+
+fn pick(a: Z) -> int = 1
+fn pick(a: N.Z) -> int = 2
+
+fn main() -> int = pick(new Z()) + pick(new N.Z())

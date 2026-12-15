@@ -1,0 +1,38 @@
+/**
+ * Diagnostic codes shared with the language's code catalogue:
+ * TCE001 unknown name or type, TCE016 unknown member, TCE028 not callable, TCE101 no `init`
+ * overload for the argument count (new.no-matching-init, 2.9.16), TCE070 member of an always-null value, TCE191 const
+ * attribute written on another instance, TCE333 unknown import name.
+ */
+/// @Error(TCE333)
+from std.io import printlnn
+
+type P = struct { x: int }
+type NeedsArg = class { let n: int  mut fn init(v: int) { this.n = v } }
+type C = class {
+    let const c: int
+    mut fn init(v: int, o: C?) {
+        this.c = v
+        /// @Error(TCE191)
+        if o != null { o.c = 2 }
+    }
+}
+
+fn main() -> int {
+    /// @Error(TCE001)
+    let a = missingName
+    /// @Error(TCE142)
+    let b: zzz = 1
+    let p: P = {x: 1}
+    /// @Error(TCE016)
+    let c = p.nothere
+    let n = 3
+    /// @Error(TCE028)
+    let d = n()
+    /// @Error(TCE101)
+    let e = new NeedsArg()
+    let z = null
+    /// @Error(TCE070)
+    let f = z.x
+    return 0
+}

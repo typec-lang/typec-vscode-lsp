@@ -1,0 +1,70 @@
+fn test() {
+    /// @Type(x): int
+    foreach x in 1, 2, 3 {
+
+    }
+}
+
+type int = uint
+
+fn test2() {
+    /// @Error(TCE120): Range start must be a non-floating point integer
+    foreach x : int in [1], 2, 3 {
+
+    }
+
+    /// @Error(TCE120): Range end must be a non-floating point integer
+    foreach x : int in 1, "hi", 3 {
+
+    }
+    
+    /// @Error(TCE120): Range step must be a non-floating point integer
+    foreach x : int in 1, 1, "1" {
+
+    }
+    
+}
+
+// Test foreach with ForRangeIterator - step validation
+
+fn testPositiveStep() {
+    // Valid: positive step
+    foreach i in 0, 10, 1 {
+        let x: int = i
+    }
+    
+    // Valid: positive step (larger)
+    foreach i in 0, 100, 5 {
+        let x: int = i
+    }
+}
+
+fn testInvalidStep() {
+    // @error(Range step must be a positive integer, but got '0'. Step cannot be zero or negative.)
+    foreach i in 0, 10, 0 {
+        let x: int = i
+    }
+    
+    foreach i in 0, 10, -1 {
+        let x: int = i
+    }
+    
+    foreach i in 10, 0, -5 {
+        let x: int = i
+    }
+}
+
+fn testNonLiteralStep() {
+    // These should pass type checking (integer type)
+    // but won't validate the value since they're not literals
+    let step = 1
+    foreach i in 0, 10, step {
+        let x: int = i
+    }
+    
+    
+    let negativeStep = -1
+    foreach i in 0, 10, 1 {
+        let x: int = i
+    }
+}

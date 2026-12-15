@@ -1,0 +1,128 @@
+/**
+ * Const flow, slice a: direct aliases, assignments and direct fresh/parameter returns
+ * (spec 3.7, 3.7.1; verified const core cases 0-19, 24-26, 34). A value that may be
+ * read-only can not be written through or reach a `mut` parameter, and const data can not
+ * be assigned to a mutable local. A plain `let` takes the value's const qualification
+ * (2.10.2.2); a parameter without `mut` may be retained (3.7). A call result carries the
+ * origins of its summary, with each parameter replaced by the caller's own argument.
+ */
+type Obj = struct { r: Obj?, n: int }
+
+fn c00_main(p: Obj) -> void {
+    let _x = p
+}
+
+fn c02_main(p: Obj) -> void {
+    let _x: Obj = {r: null, n: 0}
+    _x = p
+}
+
+fn c04_f() -> Obj {
+    let const a: Obj = {r: null, n: 0}
+    /// @Error(TCE195)
+    return a
+}
+fn c04_main() -> void {
+    let _x: Obj = {r: null, n: 0}
+    _x = c04_f()
+}
+
+fn c05_main(o: Obj) -> void {
+    let _x = o.r
+}
+
+fn c09_f(k: Obj) -> Obj {
+    let const a: Obj = {r: null, n: k.n}
+    /// @Error(TCE195)
+    return a
+}
+fn c09_main(mut k: Obj) -> void {
+    let const x = c09_f(k)
+    let _e = x.r
+}
+
+fn c10_f(k: Obj) -> Obj {
+    let const a: Obj = {r: null, n: k.n}
+    /// @Error(TCE195)
+    return a
+}
+fn c10_main(mut k: Obj) -> void {
+    let const x = c10_f(k)
+    let const e = x.r
+    /// @Error(TCE481)[4:8]: Cannot assign to member of const variabl
+    e!.r = k
+}
+
+fn c11_f() -> Obj {
+    let const a: Obj = {r: null, n: 0}
+    /// @Error(TCE195)
+    return a
+}
+fn c11_main() -> void {
+    let _x = c11_f()
+}
+
+fn c13_f() -> Obj {
+    let const a: Obj = {r: null, n: 0}
+    /// @Error(TCE195)
+    return a
+}
+fn c13_main(k: Obj) -> void {
+    let const x = c13_f()
+    /// @Error(TCE481)[+1:4:7]: Cannot assign to member of const variabl
+    x.r = k
+}
+
+fn c18_g(p: Obj) -> Obj = p
+fn c18_main(q: Obj) -> void {
+    let _x = c18_g(q)
+}
+
+// A let const argument returned through a read-only parameter stays const (successor of
+// const-escape/correct/const-stays-const.tc `let back = returnIt(a)`).
+fn constArgumentReturned() -> void {
+    let const a: Obj = {r: null, n: 0}
+    let _back = c18_g(a)
+}
+
+fn c19_g(p: Obj) -> Obj {
+    let y = p
+    return y
+}
+
+fn c24_f(p: Obj, mut k: Obj) -> void {
+    p.r = k
+}
+
+fn c25_f(p: Obj, mut o: Obj) -> void {
+    o.r = p
+}
+
+fn c26_h(mut m: Obj) -> void {
+    m.n = 1
+}
+fn c26_f(p: Obj) -> void {
+    c26_h(p)
+}
+
+fn c34_main() -> void {
+    let const _c: Obj = {r: null, n: 0}
+    /// @Error(TCE191)[4:6]: Cannot assign to const variable '_c'
+    _c = {r: null, n: 1}
+}
+
+// cases 76 and 77: one program, a write through a let const and a binding of a parameter
+fn c76_main(p: Obj, mut k: Obj) -> void {
+    let const c: Obj = {r: null, n: 0}
+    /// @Error(TCE481)[4:7]: Cannot assign to member of const variabl
+    c.r = k
+    let _x = p
+}
+
+// A write through a call result that may be read-only.
+fn idRead(p: Obj) -> Obj = p
+fn writeThroughResult(p: Obj) -> void {
+    idRead(p).n = 3
+}
+
+fn main() -> int { return 0 }

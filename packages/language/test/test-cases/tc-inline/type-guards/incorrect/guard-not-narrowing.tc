@@ -1,0 +1,33 @@
+// A type guard narrows (spec 2.5.6): its type is assignable to the type of the parameter it
+// names. A guard that claims a type the parameter cannot hold is function.guard-not-narrowing.
+
+type Value = variant { Number(value: int), Text(value: string) }
+type Shape = interface { fn area() -> f64 }
+type Other = class { mut fn init() {} }
+
+/// @Error(TCE05027): A type guard narrows its parameter
+fn unrelated(v: Value) -> v is Other = true
+
+/// @Error(TCE05027): A type guard narrows its parameter
+fn shapeIsInt(s: Shape) -> s is int = false
+
+/// @Error(TCE05027): A type guard narrows its parameter
+fn numberIsText(n: uint) -> n is string? = false
+
+/// @Error(TCE05027): A type guard narrows its parameter
+type BadGuard = fn(p: int) -> p is string
+
+type Holder = class {
+    mut fn init() {}
+    /// @Error(TCE05027): A type guard narrows its parameter
+    fn bad(v: Value) -> v is Other = true
+}
+
+/// @NoError
+fn isNumber(v: Value) -> v is Value.Number = v is Value.Number
+
+/// @NoError
+fn present(s: string?) -> s is string = s != null
+
+/// @NoError
+fn same<T>(x: T?) -> x is T = x != null

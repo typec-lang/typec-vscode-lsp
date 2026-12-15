@@ -1,0 +1,325 @@
+// ============================================================
+// INCORRECT: Static const assignment errors
+// ============================================================
+
+// Test 1: Static const in second static block
+type SecondBlock = class {
+    let static const maxSize: uint
+    let static const count: uint
+
+    static {
+        SecondBlock.maxSize = 100
+        SecondBlock.count = 0
+    }
+
+    static {
+        /// @Error(TCE196): Cannot assign to static const attribute 'maxSize'. Static const attributes can only be assigned in the first static block.
+        SecondBlock.maxSize = 200
+
+        /// @Error(TCE196): Cannot assign to static const attribute 'count'. Static const attributes can only be assigned in the first static block.
+        SecondBlock.count = 1
+    }
+}
+
+// Test 2: Static const in third static block
+type ThirdBlock = class {
+    let static const val: uint
+
+    static {
+        ThirdBlock.val = 1
+    }
+
+    static {
+        /// @Error(TCE196): Cannot assign to static const attribute 'val'. Static const attributes can only be assigned in the first static block.
+        ThirdBlock.val = 2
+    }
+
+    static {
+        /// @Error(TCE196): Cannot assign to static const attribute 'val'. Static const attributes can only be assigned in the first static block.
+        ThirdBlock.val = 3
+    }
+}
+
+// Test 3: Static const in static method
+type InStaticMethod = class {
+    let static const value: uint
+
+    static {
+        InStaticMethod.value = 42
+    }
+
+    static fn trySet() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'value'. Static const attributes can only be assigned in the first static block.
+        InStaticMethod.value = 99
+    }
+}
+
+// Test 4: Static const in instance method
+type InInstanceMethod = class {
+    let static const config: uint
+
+    static {
+        InInstanceMethod.config = 10
+    }
+
+    fn trySet() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'config'. Static const attributes can only be assigned in the first static block.
+        InInstanceMethod.config = 20
+    }
+}
+
+// Test 5: Static const in constructor (init) — init is NOT a static block
+type InConstructor = class {
+    let static const maxInstances: uint
+
+    static {
+        InConstructor.maxInstances = 5
+    }
+
+    mut fn init() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'maxInstances'. Static const attributes can only be assigned in the first static block.
+        InConstructor.maxInstances = 10
+    }
+}
+
+// Test 6: Compound assignment (+=) to static const in second static block
+type CompoundSecondBlock = class {
+    let static const total: uint
+
+    static {
+        CompoundSecondBlock.total = 100
+    }
+
+    static {
+        /// @Error(TCE196): Cannot assign to static const attribute 'total'. Static const attributes can only be assigned in the first static block.
+        CompoundSecondBlock.total += 50
+    }
+}
+
+// Test 7: Various compound assignments to static const in static method
+type CompoundInStaticMethod = class {
+    let static const val: uint
+
+    static {
+        CompoundInStaticMethod.val = 10
+    }
+
+    static fn mutations() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'val'. Static const attributes can only be assigned in the first static block.
+        CompoundInStaticMethod.val += 1
+
+        /// @Error(TCE196): Cannot assign to static const attribute 'val'. Static const attributes can only be assigned in the first static block.
+        CompoundInStaticMethod.val -= 1
+
+        /// @Error(TCE196): Cannot assign to static const attribute 'val'. Static const attributes can only be assigned in the first static block.
+        CompoundInStaticMethod.val *= 2
+    }
+}
+
+// Test 8: Compound assignment to static const in instance method
+type CompoundInInstanceMethod = class {
+    let static const counter: uint
+
+    static {
+        CompoundInInstanceMethod.counter = 0
+    }
+
+    fn bump() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'counter'. Static const attributes can only be assigned in the first static block.
+        CompoundInInstanceMethod.counter += 1
+    }
+}
+
+// Test 9: Multiple static const fields erroring in second block
+type MultipleFieldsSecondBlock = class {
+    let static const a: uint
+    let static const b: uint
+    let static const c: uint
+
+    static {
+        MultipleFieldsSecondBlock.a = 1
+        MultipleFieldsSecondBlock.b = 2
+        MultipleFieldsSecondBlock.c = 3
+    }
+
+    static {
+        /// @Error(TCE196): Cannot assign to static const attribute 'a'. Static const attributes can only be assigned in the first static block.
+        MultipleFieldsSecondBlock.a = 10
+
+        /// @Error(TCE196): Cannot assign to static const attribute 'b'. Static const attributes can only be assigned in the first static block.
+        MultipleFieldsSecondBlock.b = 20
+
+        /// @Error(TCE196): Cannot assign to static const attribute 'c'. Static const attributes can only be assigned in the first static block.
+        MultipleFieldsSecondBlock.c = 30
+    }
+}
+
+// Test 10: Class without any static block — static const can't be assigned in methods
+type NoStaticBlock = class {
+    let static const frozen: uint
+
+    static fn tryAssign() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'frozen'. Static const attributes can only be assigned in the first static block.
+        NoStaticBlock.frozen = 42
+    }
+
+    fn tryAssignInstance() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'frozen'. Static const attributes can only be assigned in the first static block.
+        NoStaticBlock.frozen = 42
+    }
+}
+
+// Test 11: Comma-separated static const declarations, error in second block
+type CommaSepErrors = class {
+    let static const x: uint, static const y: uint
+
+    static {
+        CommaSepErrors.x = 1
+        CommaSepErrors.y = 2
+    }
+
+    static {
+        /// @Error(TCE196): Cannot assign to static const attribute 'x'. Static const attributes can only be assigned in the first static block.
+        CommaSepErrors.x = 10
+
+        /// @Error(TCE196): Cannot assign to static const attribute 'y'. Static const attributes can only be assigned in the first static block.
+        CommaSepErrors.y = 20
+    }
+}
+
+// Test 12: Static const from multiple static methods (all should error)
+type MultipleStaticMethods = class {
+    let static const limit: uint
+
+    static {
+        MultipleStaticMethods.limit = 100
+    }
+
+    static fn methodA() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'limit'. Static const attributes can only be assigned in the first static block.
+        MultipleStaticMethods.limit = 200
+    }
+
+    static fn methodB() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'limit'. Static const attributes can only be assigned in the first static block.
+        MultipleStaticMethods.limit = 300
+    }
+
+    static fn methodC() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'limit'. Static const attributes can only be assigned in the first static block.
+        MultipleStaticMethods.limit += 1
+    }
+}
+
+// Test 13: Generic class — static const errors in non-first static block
+type GenericErrors<T> = class {
+    let data: T
+    let static const maxItems: uint
+
+    static {
+        GenericErrors.maxItems = 256
+    }
+
+    static {
+        /// @Error(TCE196): Cannot assign to static const attribute 'maxItems'. Static const attributes can only be assigned in the first static block.
+        GenericErrors.maxItems = 512
+    }
+}
+
+// Test 14: Mix of const violations — instance const outside constructor AND static const outside first block
+type MixedConstViolations = class {
+    let const instanceVal: uint
+    let static const staticVal: uint
+
+    static {
+        MixedConstViolations.staticVal = 1
+    }
+
+    fn notConstructor() {
+        /// @Error(TCE191): Cannot assign to const attribute 'instanceVal'. Const attributes can only be assigned in constructors (init methods).
+        this.instanceVal = 10
+
+        /// @Error(TCE196): Cannot assign to static const attribute 'staticVal'. Static const attributes can only be assigned in the first static block.
+        MixedConstViolations.staticVal = 20
+    }
+}
+
+// Test 15: Static const with local modifier — error outside first block
+type LocalStaticConst = class {
+    let local static const secret: uint
+
+    static {
+        LocalStaticConst.secret = 42
+    }
+
+    static fn tryModify() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'secret'. Static const attributes can only be assigned in the first static block.
+        LocalStaticConst.secret = 99
+    }
+}
+
+// Test 16: Static const — compound assignment in constructor (init is NOT a static block)
+type CompoundInConstructor = class {
+    let static const base: uint
+
+    static {
+        CompoundInConstructor.base = 100
+    }
+
+    mut fn init() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'base'. Static const attributes can only be assigned in the first static block.
+        CompoundInConstructor.base += 1
+    }
+}
+
+// Test 17: Nested function inside static method — still errors
+type NestedFnInStaticMethod = class {
+    let static const cfg: uint
+
+    static {
+        NestedFnInStaticMethod.cfg = 42
+    }
+
+    static fn outer() {
+        fn inner() {
+            /// @Error(TCE196): Cannot assign to static const attribute 'cfg'. Static const attributes can only be assigned in the first static block.
+            NestedFnInStaticMethod.cfg = 99
+        }
+        inner()
+    }
+}
+
+// Test 18: Multiple errors on the same field in the same method
+type SameFieldMultipleErrors = class {
+    let static const x: uint
+
+    static {
+        SameFieldMultipleErrors.x = 1
+    }
+
+    static fn badMethod() {
+        /// @Error(TCE196): Cannot assign to static const attribute 'x'. Static const attributes can only be assigned in the first static block.
+        SameFieldMultipleErrors.x = 10
+
+        /// @Error(TCE196): Cannot assign to static const attribute 'x'. Static const attributes can only be assigned in the first static block.
+        SameFieldMultipleErrors.x = 20
+
+        /// @Error(TCE196): Cannot assign to static const attribute 'x'. Static const attributes can only be assigned in the first static block.
+        SameFieldMultipleErrors.x += 5
+    }
+}
+
+// Test 19: The first static block of another class — only the attribute's own class gives it its value (3.1.17)
+type OwnsLate = class {
+    let static const late: uint
+
+    static {
+        OwnsLate.late = 1
+    }
+}
+type OtherClassBlock = class {
+    static {
+        /// @Error(TCE196): Cannot assign to static const attribute 'late'. Static const attributes can only be assigned in the first static block.
+        OwnsLate.late = 9
+    }
+}

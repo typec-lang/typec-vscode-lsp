@@ -1,0 +1,46 @@
+from std.io import printlnNum
+
+// Test 6: Select statement — receive from multiple channels.
+// Two producers send to different channels, worker selects from both.
+
+fn producer_evens(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i * 2)
+    }
+}
+
+fn producer_odds(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i * 2 + 1)
+    }
+}
+
+fn selector(ch1: channel<uint>, ch2: channel<uint>, total: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        select {
+            v1 << ch1 => sum = sum + v1,
+            v2 << ch2 => sum = sum + v2
+        }
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch_even = channel<uint>(128)
+    let ch_odd = channel<uint>(128)
+    let count: uint = 200
+
+    spawn producer_evens(ch_even, count)
+    spawn producer_odds(ch_odd, count)
+
+    let p = spawn selector(ch_even, ch_odd, count * 2)
+    let (result, status) = p.await()
+
+    // Evens: 0,2,4,...,398 → sum = 200*199 = 39800
+    // Odds:  1,3,5,...,399 → sum = 200*200 = 40000
+    // Total: 79800
+    printlnNum(result)
+
+    return 0
+}

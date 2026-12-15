@@ -1,0 +1,84 @@
+// Test cases for pattern variable type inference errors
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+type Point = struct {
+    x: f32,
+    y: f32
+}
+
+// ============================================================================
+// Type Mismatch Errors
+// ============================================================================
+
+// Trying to destructure non-array as array
+fn testNonArrayAsArray(val: uint) {
+
+
+    match val {
+        /// @Error(TCE11003): Pattern expects array type
+        [
+            first,
+            second,
+            1,
+            "cool"
+        ] { }
+        _ { }
+    }
+}
+
+// Trying to destructure non-struct as struct
+fn testNonStructAsStruct(val: uint) {
+    match val {
+        /// @Error(TCE11003): Pattern expects struct type
+        {x: xVal, y: yVal} { }
+        _ { }
+    }
+}
+
+// Wrong number of parameters in variant constructor pattern
+fn testWrongParamCount(result: Result<uint, string>) {
+    match result {
+        /// @Error(TCE11002)
+        Result.Ok(a, b) { }
+        _ { }
+    }
+}
+
+// Field not found in struct pattern
+fn testFieldNotFound(p: Point) {
+    match p {
+        /// @Error(TCE016): Field 'z' not found
+        {x: xVal, y: yVal, z: zVal} { }
+        _ { }
+    }
+}
+
+// ============================================================================
+// Generic Type Mismatch
+// ============================================================================
+
+// Using wrong type for variant pattern variable
+fn testVariantTypeMismatch(result: Result<uint, string>) {
+    match result {
+        Result.Ok(value) {
+            /// @Error(TCE006): Variable 'x' type mismatch
+            let x: string = value
+        }
+        _ { }
+    }
+}
+
+// Array element type mismatch
+fn testArrayElementMismatch(arr: uint[]) {
+    match arr {
+        [first, second] {
+            /// @Error(TCE006): Variable 'x' type mismatch
+            let x: string = first
+        }
+        _ { }
+    }
+}

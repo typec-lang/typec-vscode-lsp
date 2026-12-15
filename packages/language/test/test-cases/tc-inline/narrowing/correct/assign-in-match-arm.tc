@@ -1,0 +1,31 @@
+/// Match-arm narrowing must not affect the assignment slot type.
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+}
+
+fn testAssignInMatchArm() -> void {
+    let mutA: Animal = new Dog()
+    let replacement: Animal = new Cat()
+    match mutA {
+        Dog {
+            /// @Type(mutA): Dog
+            let const r = mutA
+            // Inside this arm the read narrows to Dog, but the slot remains Animal.
+            mutA = replacement
+        }
+        Cat {
+            /// @Type(mutA): Cat
+            let const r = mutA
+            mutA = replacement
+        }
+    }
+}

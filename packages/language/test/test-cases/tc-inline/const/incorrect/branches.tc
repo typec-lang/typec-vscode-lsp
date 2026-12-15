@@ -1,0 +1,61 @@
+/**
+ * Const group 7, branches and all return paths (spec 3.7.1: "If any possible return path
+ * for a call can return const data, its result is possibly const"): `if`, `match`, `??`,
+ * conditional and `do` expressions join their arms; a function's result joins every
+ * `return`, nested ones included. A compile-time check, not a choice of the branch that
+ * runs.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+fn coin() -> bool = true
+
+// Spec 3.7.1 `choose` with arrays.
+fn choose(*xs: int[], flag: bool) -> int[] {
+    if flag { return xs }
+    return [1, 2]
+}
+fn conservative(xs: int[], flag: bool) -> void {
+    let _result = choose(xs, flag)
+}
+
+fn nested(*p: Leaf, mut n: int) -> Leaf {
+    while n > 0 {
+        if n == 3 {
+            match n {
+                3 { return p }
+                _ {}
+            }
+        }
+        n = n - 1
+    }
+    return new Leaf(0)
+}
+fn useNested(p: Leaf) -> void {
+    let _l = nested(p, 4)
+}
+
+fn expressions(p: Leaf, mut q: Leaf, maybe: Leaf?) -> void {
+    let _a = if coin() => q else p
+    let _b = maybe ?? q
+    let _c = match coin() { true => p, false => q }
+    let _d = do { if coin() { return p } return new Leaf(1) }
+}
+
+// The statement form: the variable joins both arms.
+fn statementJoin(p: Leaf) -> void {
+    let x = new Leaf(0)
+    if coin() {
+        x = p
+    }
+    /// @Error(TCE481)
+    x.v = 1
+}
+
+// Without the throw the read-only path reaches the write.
+fn guardWithoutThrow(mut b: Leaf, p: Leaf) -> void {
+    let x = b
+    if coin() { x = p }
+    /// @Error(TCE481)
+    x.v = 6
+}
+
+fn main() -> int { return 0 }

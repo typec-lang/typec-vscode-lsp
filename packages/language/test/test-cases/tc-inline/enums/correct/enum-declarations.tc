@@ -1,0 +1,29 @@
+/**
+ * Legal enum declarations (3.1.13), the nearest legal forms of
+ * enums/incorrect/enum-declarations.tc: unique case names, values that strictly increase
+ * by any step, negative written values, and values at the very edge of their backing type,
+ * written or computed.
+ */
+type Color = enum { Red, Green, Blue }
+
+type Code = enum as byte { A = 10, B, C = 40 }
+
+type Delta = enum { Below = -1, Zero, Above }
+
+type Small = enum as byte { Red = 254, Green }
+
+type Max = enum as int { A = 9223372036854775806, B }
+
+type MinInt = enum as int { A = -9223372036854775808, B }
+
+type Unsigned = enum as uint { A = 18446744073709551614, B }
+
+type Large = enum { A = 18446744073709551615 }
+
+type Hex = enum as byte { A = 0x0f, B = 0xff }
+
+fn main() -> int {
+    /// @Type(d): enum { Below = -1, Zero, Above }
+    let d = Delta.Below
+    return 0
+}

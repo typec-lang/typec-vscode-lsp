@@ -1,0 +1,198 @@
+// Successor rejection cases: spread-field types, const writes and unknown members.
+
+type Point2D = struct {
+    x: f32,
+    y: f32
+}
+
+type Point3D = struct {
+    x: f32,
+    y: f32,
+    z: f32
+}
+
+type Vector3 = class {
+    let x: f32
+    let y: f32
+    let z: f32
+    let const magnitude: f32
+    
+    mut fn init(x: f32, y: f32, z: f32) {
+        this.x = x
+        this.y = y
+        this.z = z
+        this.magnitude = 1.0f
+    }
+}
+
+type Counter = class {
+    let count: uint
+    let const max: uint
+    
+    mut fn init(max: uint) {
+        this.count = 0
+        this.max = max
+    }
+}
+
+// ERROR: Field type mismatch in struct
+fn test1() {
+    let vec = {x: 1.0f, y: 1.0f, z: 1.0f}
+    /// @Error(TCE087): Struct spread field type mismatch
+    let updated: Point3D = {...vec, x: "string", y: 3.0f}
+}
+
+// ERROR: Multiple field type mismatches
+fn test2() {
+    let point: Point2D = {x: 1.0f, y: 2.0f}
+    /// @Error(TCE087): Struct spread field type mismatch
+    let wrong: Point2D = {...point, x: "hello", y: "world"}
+}
+
+// ERROR: Field doesn't exist in struct
+fn test3() {
+    let point: Point2D = {x: 1.0f, y: 2.0f}
+    /// @Error(TCE016): not found
+    point.z = 10.0f
+}
+
+// ERROR: Class attribute type mismatch
+fn test4() {
+    let counter = new Counter(100)
+    /// @Error(TCE011): Assignment error
+    counter.count = "not a number"
+}
+
+// ERROR: Attempting to mutate const attribute
+fn test5() {
+    let counter = new Counter(100)
+    /// @Error(TCE191): Const attributes can only be assigned in constructors
+    counter.max = 200
+}
+
+// ERROR: Class attribute doesn't exist
+fn test6() {
+    let vec = new Vector3(1.0f, 2.0f, 3.0f)
+    /// @Error(TCE016): not found
+    vec.w = 4.0f
+}
+
+// ERROR: Using object update on non-struct/non-class
+fn test7() {
+    let num = 42
+    /// @Error(TCE016): not found
+    num.value = 100
+}
+
+// ERROR: Using object update on array
+fn test8() {
+    let arr = [1, 2, 3]
+    /// @Error(TCE016): not found
+    arr.value = 5
+}
+
+// ERROR: Type mismatch with numeric coercion
+fn test9() {
+    let point: Point2D = {x: 1.0f, y: 2.0f}
+    /// @Error(TCE087): Struct spread field type mismatch
+    let wrong: Point2D = {...point, x: "42"}
+}
+
+// ERROR: Attempting to update const class attribute with computed value
+fn test10() {
+    let vec = new Vector3(1.0f, 2.0f, 3.0f)
+    /// @Error(TCE191): Const attributes can only be assigned in constructors
+    vec.magnitude = vec.x + vec.y
+}
+
+// ERROR: Mixed valid and invalid fields
+fn test11() {
+    let vec = {x: 1.0f, y: 1.0f, z: 1.0f}
+    /// @Error(TCE087): Struct spread field type mismatch
+    let mixed: Point3D = {...vec, x: 2.0f, y: "invalid", z: 3.0f}
+}
+
+// ERROR: Field exists but wrong type in class
+fn test12() {
+    let vec = new Vector3(1.0f, 2.0f, 3.0f)
+    /// @Error(TCE011): Assignment error
+    vec.x = "1"
+    vec.y = 2.0f
+    vec.z = 3.0f
+}
+
+// ERROR: Update on string
+fn test13() {
+    let str = "hello"
+    /// @Error(TCE016): not found
+    str.value = 10
+}
+
+// ERROR: Multiple field updates with multiple errors
+fn test14() {
+    let point: Point3D = {x: 1.0f, y: 2.0f, z: 3.0f}
+    /// @Error(TCE087): Struct spread field type mismatch
+    let errors: Point3D = {...point, x: true, y: "hello", z: null}
+}
+
+// ERROR: Nested struct update with type mismatch
+type Entity = struct {
+    position: Point2D,
+    velocity: Point2D
+}
+
+fn test15() {
+    let entity: Entity = {
+        position: {x: 0.0f, y: 0.0f},
+        velocity: {x: 1.0f, y: 1.0f}
+    }
+    /// @Error(TCE087): Struct spread field type mismatch
+    let moved: Entity = {...entity, position: {...entity.position, x: "invalid"}}
+}
+
+// ERROR: Update field that doesn't exist in join type
+type Drawable = struct {
+    visible: bool,
+    opacity: f32
+}
+
+type Positioned = struct {
+    x: f32,
+    y: f32
+}
+
+fn test16() {
+    let obj: Drawable & Positioned = {
+        visible: true,
+        opacity: 1.0f,
+        x: 10.0f,
+        y: 20.0f
+    }
+    /// @Error(TCE016): not found
+    obj.z = 30.0f
+}
+
+// ERROR: Type mismatch in join type field update
+fn test17() {
+    let obj: Drawable & Positioned = {
+        visible: true,
+        opacity: 1.0f,
+        x: 10.0f,
+        y: 20.0f
+    }
+    /// @Error(TCE087): Struct spread field type mismatch
+    let wrong: Drawable & Positioned = {...obj, opacity: "invalid"}
+}
+
+type C<U> = class {
+    let x: U
+    let y: U[]
+}
+
+fn test18(){
+    let c = new C<string>()
+    /// @Error(TCE011): Assignment error
+    c.x = 1
+    /// @Error(TCE011): Assignment error
+    c.y = [1]
+}

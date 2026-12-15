@@ -1,0 +1,27 @@
+/**
+ * 3.1.15: no value-level operator but `==`/`!=` applies to an opaque handle: ordering,
+ * arithmetic and bitwise operators are errors [expr.bad-operand, TCE013]; and opaque types
+ * do not permit casts, `as?` included [cast.impossible, TCE160]. Nearest legal forms:
+ * opaque/correct/opaque-basic.tc.
+ */
+type WindowHandle = opaque
+type FileHandle = opaque
+
+fn check(w: WindowHandle, v: WindowHandle, f: FileHandle, n: int) -> int {
+    /// @Error(TCE013)[12:17]: Ordering operator '<' error: Requires two numbers or two values of the same enum, but got 'WindowHandle' and 'WindowHandle'
+    let a = w < v
+    /// @Error(TCE013)[12:14]: Unary operator '~' error: Requires a numeric operand, but got 'WindowHandle'
+    let b = ~w
+    /// @Error(TCE013)[12:14]: Unary operator '-' error: Requires a numeric operand, but got 'WindowHandle'
+    let c = -w
+    /// @Error(TCE013)[12:17]: Arithmetic operator '-' error: Requires numeric operands
+    let d = w - 1
+    /// @Error(TCE160)[18:30]: Invalid 'as?' from 'WindowHandle' to 'WindowHandle': opaque types do not permit casts
+    let e = w as? WindowHandle
+    /// @Error(TCE160)[18:28]: Invalid 'as?' from 'WindowHandle' to 'FileHandle': opaque types do not permit casts
+    let g = w as? FileHandle
+    /// @Error(TCE160)[18:30]: Invalid 'as?' from 'int' to 'WindowHandle': opaque types do not permit casts
+    let h = n as? WindowHandle
+    let same = w == v
+    return 0
+}

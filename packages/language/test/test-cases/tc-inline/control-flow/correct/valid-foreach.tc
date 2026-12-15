@@ -1,0 +1,36 @@
+fn test() {
+    /// @Type(x): int
+    foreach x in 1, 2, 3 {
+
+    }
+    foreach x in 1, 2 {
+
+    }
+}
+
+type integer = uint
+
+fn test2() {
+    /// @Type(x): integer
+    foreach x : integer in 1, 2, 3 {
+
+    }
+
+
+    foreach x : int in 1, "hi".length() as int, 3 {
+
+    }
+
+    // Unsuffixed literal 0 with explicit uint annotation
+    // (regression: compiler was using int from the literal instead of uint from annotation)
+    let total: uint = 100
+    /// @Type(y): uint
+    foreach y : uint in 0, total, 1 {
+
+    }
+
+    /// @Type(z): uint
+    foreach z : uint in 0, 10 {
+
+    }
+}

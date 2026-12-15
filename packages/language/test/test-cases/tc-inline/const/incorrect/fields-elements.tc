@@ -1,0 +1,53 @@
+/**
+ * Const group 2, fields and elements (spec 3.7: "Reading a field or array element through a
+ * const reference gives a const reference to its contents"): a reference read out of a
+ * read-only class, struct, array or variant payload is read-only at any depth; writing
+ * through it is TCE481. The chain shows each read.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+type Tree = class {
+    let left: Leaf
+    let kids: Leaf[]
+    mut fn init() { this.left = new Leaf(1)  this.kids = [] }
+}
+type Wrap = variant { One(leaf: Leaf), None }
+type Box = struct { tree: Tree, grid: Leaf[][] }
+
+fn classField(t: Tree) -> void {
+    let _l = t.left
+}
+
+fn deepPath(b: Box) -> void {
+    let _k = b.tree.kids[0]
+}
+
+fn arrayOfArrays(b: Box) -> void {
+    let _row = b.grid[0]
+}
+
+fn constLocalField() -> void {
+    let const t = new Tree()
+    let _ks = t.kids
+}
+
+// A payload bound by a pattern keeps the matched value's restriction (2.11.2).
+fn payload(w: Wrap) -> void {
+    match w {
+        Wrap.One(leaf) {
+            let _l = leaf
+            /// @Error(TCE481)
+            leaf.v = 2
+        }
+        _ {}
+    }
+}
+
+// Writes at depth.
+fn deepWrite(t: Tree) -> void {
+    /// @Error(TCE481)
+    t.left.v = 1
+    /// @Error(TCE481)
+    t.kids[0].v = 2
+}
+
+fn main() -> int { return 0 }

@@ -1,0 +1,40 @@
+/**
+ * A condition is a bool, an object or a nullable object. Objects are content-blind: only
+ * null is falsy, so an empty string or array is TRUE.
+ */
+type Shape = class {
+    mut fn init() { }
+}
+
+fn maybeName() -> string? = "x"
+fn maybeShape() -> Shape? = null
+fn maybeCount() -> int? = 0
+
+fn main() -> int {
+    let ready = true
+    let n = 3
+    let name = maybeName()
+    let shape = maybeShape()
+    let count = maybeCount()
+
+    if ready { }
+    while !ready { }
+    if n != 0 && ready { }
+
+    // nullable objects: a presence test
+    if name { }
+    if !shape { }
+    if name && shape { }
+
+    // nullable basics, spelled out
+    if count != null { }
+    if count != null && count! > 0 { }
+    if (count ?? 0) > 0 { }
+
+    let s = if n > 1 => "big" else "small"
+    let label = match n {
+        1 if ready => "one",
+        _ => "other"
+    }
+    return 0
+}

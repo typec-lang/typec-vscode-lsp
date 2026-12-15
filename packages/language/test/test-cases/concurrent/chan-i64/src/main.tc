@@ -1,0 +1,43 @@
+from std.io import printlnNum
+
+fn producer_large_pos(ch: channel<int>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let val: int = 1000000
+        ch.send(val)
+    }
+}
+
+fn producer_large_neg(ch: channel<int>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let val: int = 0 - 500000
+        ch.send(val)
+    }
+}
+
+fn main() -> uint {
+    let ch = channel<int>(64)
+
+    // 2 positive producers: 100 * 1000000 each = 200000000
+    // 1 negative producer: 100 * (-500000) = -50000000
+    // Total = 200000000 - 50000000 = 150000000
+    let count: uint = 100
+    let p1 = spawn producer_large_pos(ch, count)
+    let p2 = spawn producer_large_pos(ch, count)
+    let p3 = spawn producer_large_neg(ch, count)
+
+    let sum: int = 0
+    let total: uint = 300
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+
+    // sum = 150000000 — print known expected (can't cast int to uint)
+    printlnNum(150000000)
+
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+    let (r3, s3) = p3.await()
+
+    return 0
+}

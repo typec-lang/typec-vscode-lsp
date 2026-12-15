@@ -1,0 +1,92 @@
+/**
+ * Const group 11, fresh containers holding read-only references (spec 3.7.1: "A fresh
+ * container does not imply fresh contents"): a struct, array or variant literal with an
+ * explicit receiving type may not store const data in a mutable-reference field or
+ * element of that type. The error is at the stored value. A parameter without `mut` may
+ * be retained (3.7), and a literal without a receiving type infers its type (2.10.2.2).
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+type Pair = struct { a: Leaf, n: int }
+type Maybe = variant { Some(leaf: Leaf), Nothing }
+fn take(p: Pair) -> int = p.n
+
+fn literalUnderLetConst(p: Leaf) -> void {
+    let const _pair: Pair = {a: p, n: 1}
+}
+
+fn arrayOfParameter(p: Leaf) -> void {
+    let _ls: Leaf[] = [new Leaf(1), p]
+}
+
+fn variantPayload(p: Leaf) -> void {
+    let const _m = Maybe.Some(p)
+}
+
+fn returnLiteral(*p: Leaf) -> Pair {
+    return {a: p, n: 0}
+}
+
+fn passLiteral(p: Leaf) -> int {
+    return take({a: p, n: 0})
+}
+
+fn constDataInLiteral() -> void {
+    let const c = new Leaf(1)
+    let const _ls: Leaf[] = [c]
+}
+
+// Without a receiving type the new container is mutable and what it holds keeps its
+// permission (2.10.2.2): a write through an element or a field is refused, `push` is not.
+fn constInArray() -> void {
+    let const c = new Leaf(1)
+    let ls = [c]
+    ls.push(new Leaf(2))
+    /// @Error(TCE481)
+    ls[0u].v = 2
+    let item = ls[0u]
+    /// @Error(TCE481)
+    item.v = 3
+    let pair = {a: c, n: 1}
+    /// @Error(TCE481)
+    pair.a.v = 4
+}
+
+fn parameterInArray(p: Leaf) -> void {
+    let ls = [p]
+    ls.push(p)
+    ls[0u].v = 2
+}
+
+fn holds(*p: Leaf) -> Leaf[] = [p]
+fn parameterInResult(p: Leaf) -> void {
+    let ls = holds(p)
+    ls.push(p)
+    ls[0u].v = 2
+}
+
+// Reassignment does not infer the type again (2.10.2.2).
+fn inferredConst() -> void {
+    let const c = new Leaf(1)
+    let q = c
+    q = new Leaf(2)
+    /// @Error(TCE481)
+    q.v = 3
+}
+
+// A local that infers its type from a container holding const data keeps those parts const
+// (2.10.2.2): returning it through a result type that is not const is refused (3.7.1).
+fn constInArrayReturned() -> Leaf[] {
+    let const c = new Leaf(1)
+    let xs = [c]
+    /// @Error(TCE195)
+    return xs
+}
+fn constInStructReturned() -> Pair {
+    let const c = new Leaf(1)
+    let b = {a: c, n: 0}
+    let d = b
+    /// @Error(TCE195)
+    return d
+}
+
+fn main() -> int { return 0 }

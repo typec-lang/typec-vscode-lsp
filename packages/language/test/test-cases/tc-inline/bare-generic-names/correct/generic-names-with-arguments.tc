@@ -1,0 +1,30 @@
+/**
+ * A generic type name alone is legal only where its arguments come from elsewhere:
+ * `new` (inferred), supertypes, and the variant path of a constructor (`Result.Ok`).
+ * After `is`, `as` and `as?` the type carries its arguments like any other (2.3.4).
+ * `Self` stands for the fully-applied enclosing type.
+ */
+type Getter<T> = interface { fn get() -> T }
+type Box<T> = class Getter<T> {
+    let v: T
+    mut fn init(mut v: T) { this.v = v }
+    fn get() -> T = this.v
+    fn *me() -> Self { return this }
+}
+type Result<T, E> = variant { Ok(value: T), Err(error: E) }
+type Node<T> = class {
+    let v: T
+    let next: Node<T>?
+    mut fn init(mut *v: T) { this.v = v  this.next = null }
+}
+
+fn main() -> int {
+    let b = new Box(1)
+    let g: Getter<int> = b
+    let isBox = g is Box<int>
+    let back = g as? Box<int>
+    let r: Result<int, string> = Result.Ok(1)
+    let ok = (r as? Result.Ok)!
+    let boxes: Box<int>[] = [b]
+    return 0
+}

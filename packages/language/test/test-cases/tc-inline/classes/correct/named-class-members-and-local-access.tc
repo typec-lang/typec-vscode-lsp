@@ -1,0 +1,38 @@
+/**
+ * Nearest legal cases (3.1.17): classes defined by named type declarations and aliases of
+ * them; distinct field and method names with method overloads; and `local` members used
+ * by code belonging to their class, including static blocks, static field initializers
+ * and lambdas nested in them [class.local-member].
+ */
+type Counter = class {
+    let count: int
+    let step: int
+    mut fn init() {
+        this.count = 0
+        this.step = 1
+    }
+    fn bump() -> int = this.count + this.step
+    fn bump(by: int) -> int = this.count + by
+}
+type Account = Counter
+type Box<T> = class {
+    let v: T
+    mut fn init(mut *v: T) { this.v = v }
+}
+type Holder = struct { c: Counter, boxes: Box<int>[] }
+
+fn take(c: Counter) -> int = c.bump()
+
+type Acc = class {
+    let local secret: int
+    let static const peek: fn(a: Acc) -> int = fn(a: Acc) -> int = a.secret
+    mut fn init(s: int) { this.secret = s }
+    local fn hidden() -> int = this.secret
+    static fn read(a: Acc) -> int = a.secret + a.hidden()
+    static {
+        let a = new Acc(1)
+        let s = a.secret
+        let h = a.hidden()
+        let f = fn() -> int = a.secret
+    }
+}

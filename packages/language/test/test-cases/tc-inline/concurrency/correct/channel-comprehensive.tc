@@ -1,0 +1,72 @@
+/// Comprehensive channel tests:
+/// - Construction with and without capacity
+/// - Various element types (primitives, structs)
+/// - Method calls: send, recv (tuple unpacking), tryRecv, close
+/// - sender()/receiver() factory methods
+/// - Channels passed as function arguments
+from std.concurrent.primitives import ChannelStatus
+
+type Packet = struct {
+    id: uint,
+    payload: string
+}
+
+fn producer(ch: channel<uint>) -> void {
+    ch.send(42)
+    ch.close()
+}
+
+fn consumer(r: receiver<Packet>) -> void {
+    let (pkt, status) = r.recv()
+    r.close()
+}
+
+fn relay(input: receiver<uint>, output: sender<uint>) -> void {
+    let (val, status) = input.recv()
+    if status != ChannelStatus.Ok { return }
+    output.send(val)
+}
+
+fn main() {
+    // Unbuffered and buffered construction
+    /// @Type(ch1): channel<uint>
+    let ch1 = channel<uint>()
+
+    /// @Type(ch2): channel<string>
+    let ch2 = channel<string>(64)
+
+    // Struct-typed channel
+    /// @Type(ch3): channel<Packet>
+    let ch3 = channel<Packet>()
+
+    // Send returns ChannelStatus
+    /// @Type(sendResult): ChannelStatus
+    let sendResult = ch1.send(100)
+
+    // Recv tuple unpacking
+    let (val, recvStatus) = ch1.recv()
+    if recvStatus != ChannelStatus.Ok { return }
+    /// @Type(val): uint
+    let _v = val
+
+    // tryRecv tuple unpacking
+    let (tryVal, tryStatus) = ch2.tryRecv()
+    if tryStatus != ChannelStatus.Ok { return }
+    /// @Type(tryVal): string
+    let _tv = tryVal
+
+    // close returns void
+    ch1.close()
+
+    // sender()/receiver() factory
+    /// @Type(s): sender<Packet>
+    let s = ch3.getSender()
+
+    /// @Type(r): receiver<Packet>
+    let r = ch3.getReceiver()
+
+    // Pass channel/sender/receiver to functions
+    producer(ch1)
+    consumer(r)
+    relay(ch1.getReceiver(), ch1.getSender())
+}

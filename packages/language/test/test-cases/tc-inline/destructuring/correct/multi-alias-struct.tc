@@ -1,0 +1,24 @@
+// Verifies post-lockstep deep-resolve at `inferDestructuringElement`:
+// a multi-level type-alias chain (`type C = B; type B = A; type A =
+// struct {...}`) resolves through every Reference layer, so the
+// struct branch matches and destructuring type-checks cleanly.
+//
+// History: this fixture started life in `incorrect/` (commit 6f09ca2)
+// pinning the loud "Invalid destructuring element" rejection produced
+// by the shallow `resolveIfReference`. The Layer 1 lockstep commit
+// switched the helper to deep, completing the pair with the Layer 2
+// codegen fix in 523579a + fab96ab, and moved this file to `correct/`.
+//
+// The end-to-end runtime correctness (exit 42) is verified by the
+// companion codegen fixture at `tests/codegen/multi_alias_struct_destr/`.
+
+type A = struct { x: uint, y: uint }
+type B = A
+type C = B
+
+fn multiAliasStruct() -> uint {
+    let foo: C = { x: 13u, y: 29u }
+    /// @NoError
+    let {x, y} = foo
+    return x + y
+}

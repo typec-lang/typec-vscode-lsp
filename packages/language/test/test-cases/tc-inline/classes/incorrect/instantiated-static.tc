@@ -1,0 +1,36 @@
+/**
+ * class.instantiated-static (3.1.17): a generic class has one static side, qualified by
+ * the bare class name. Type arguments before the `.` are reported once at the qualifier;
+ * the static member still resolves, so nothing else is reported.
+ */
+type Box<T> = class {
+    let v: T
+    let static const count: int
+    mut fn init(v: T) { this.v = v }
+    static {
+        /// @Error(TCE372)[8:16]: Static members of generic class 'Box' are qualified by the class name alone: write 'Box.count', without type arguments.
+        Box<int>.count = 3
+    }
+    static fn plain() -> int = 2
+    static fn make<U>(u: U) -> int = 1
+}
+
+type Pair<A, B> = class {
+    let a: A
+    let b: B
+    let static const label: string = "pair"
+    mut fn init(a: A, b: B) { this.a = a this.b = b }
+}
+
+/// @Error(TCE372)[24:32]: Static members of generic class 'Box' are qualified by the class name alone: write 'Box.count', without type arguments.
+fn readCount() -> int = Box<int>.count
+
+/// @Error(TCE372)[24:32]: Static members of generic class 'Box' are qualified by the class name alone: write 'Box.plain', without type arguments.
+fn callPlain() -> int = Box<int>.plain()
+
+/// @Error(TCE372)[26:37]: Static members of generic class 'Box' are qualified by the class name alone: write 'Box.make', without type arguments.
+fn callGeneric() -> int = Box<string>.make<int>(1)
+
+/// @Error(TCE372)[27:44]: Static members of generic class 'Pair' are qualified by the class name alone: write 'Pair.label', without type arguments.
+fn readLabel() -> string = Pair<int, string>.label
+

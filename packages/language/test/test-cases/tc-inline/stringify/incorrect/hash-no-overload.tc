@@ -1,0 +1,23 @@
+/// Test # operator on types without overload
+
+type Point = struct {
+    x: f32,
+    y: f32
+}
+
+type Color = class {
+    let name: string
+    mut fn init(name: string) {
+        this.name = name
+    }
+}
+
+fn main() {
+    let p: Point = {x: 1.0f, y: 2.0f}
+    /// @Error(TCE304): does not implement the '#' serialization operator
+    let s1 = #p
+
+    let c = new Color("red")
+    /// @Error(TCE304): does not implement the '#' serialization operator
+    let s2 = #c
+}

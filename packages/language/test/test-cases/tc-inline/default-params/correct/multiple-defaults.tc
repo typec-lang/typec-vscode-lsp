@@ -1,0 +1,11 @@
+// Test: Multiple default parameters and partial omission
+
+fn format(value: uint, prefix: string = "[", suffix: string = "]") -> string {
+    return prefix
+}
+
+fn main() -> void {
+    let a = format(42)
+    let b = format(42, "(")
+    let c = format(42, "(", ")")
+}

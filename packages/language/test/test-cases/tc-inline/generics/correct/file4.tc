@@ -1,0 +1,15 @@
+// @tc-expect-no-errors
+
+type Container<T> = interface {
+    fn slice(end: uint) -> Container<T>
+}
+
+type Array<T> = class {
+    fn slice(end: uint) -> Array<T> {
+        return new Array<T>()
+    }
+}
+
+fn main() -> void {
+    let arr2: Container<uint> = new Array<uint>()
+}

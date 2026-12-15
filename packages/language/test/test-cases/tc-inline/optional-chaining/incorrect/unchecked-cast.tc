@@ -1,0 +1,12 @@
+type Data = interface {
+    fn getValue() -> "uint"
+    fn getNext() -> Data
+}
+type Container = interface { fn getData() -> Data }
+
+fn main() {
+    let c: Container? = null
+    // A parenthesized nullable chain cannot lose null with an ordinary cast.
+    /// @Error(TCE160): Invalid cast
+    let v6 = (c?.getData() as Data).getValue()
+}

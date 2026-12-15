@@ -1,0 +1,72 @@
+// Stress test: every assignment form that mutates a captured upvalue must be TCE306
+
+type Box = struct { value: int }
+
+// 1. All compound assignment operators on a captured variable
+fn test_compound_ops() {
+    let x = 10
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f1 = fn() -> void { x += 1 }
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f2 = fn() -> void { x -= 1 }
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f3 = fn() -> void { x *= 2 }
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f4 = fn() -> void { x /= 2 }
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f5 = fn() -> void { x %= 3 }
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f6 = fn() -> void { x &= 0xFF }
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f7 = fn() -> void { x |= 1 }
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f8 = fn() -> void { x ^= 1 }
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f9 = fn() -> void { x <<= 1 }
+}
+
+// 2. Multiple captured variables in one closure — each mutation flagged
+fn test_multi_capture() {
+    let a = 1
+    let b = 2
+    let c = 3
+    /// @Error(TCE306): Cannot assign to captured variable 'a'
+    let f = fn() -> void { a = 10 }
+    /// @Error(TCE306): Cannot assign to captured variable 'b'
+    let g = fn() -> void { b = 20 }
+    /// @Error(TCE306): Cannot assign to captured variable 'c'
+    let h = fn() -> void { c = 30 }
+}
+
+// 3. Capture through 3 levels of nesting
+fn test_deep_nesting() {
+    let x = 1
+    let level1 = fn() -> void {
+        let level2 = fn() -> void {
+            /// @Error(TCE306): Cannot assign to captured variable 'x'
+            let level3 = fn() -> void { x = 99 }
+        }
+    }
+}
+
+// 4. Closure factory: returned closure tries to mutate captured counter
+fn test_returned_closure() -> fn() -> int {
+    let count = 0
+    /// @Error(TCE306): Cannot assign to captured variable 'count'
+    return fn() -> int { count = count + 1; return count }
+}
+
+// 5. Lambda as argument tries to mutate captured variable
+fn apply(f: fn() -> void) -> void { f() }
+
+fn test_lambda_arg() {
+    let x = 0
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    apply(fn() -> void { x = 42 })
+}
+
+// 6. Capturing a non-mut parameter from an enclosing function
+fn outer_fn(base: int) -> fn(int) -> int {
+    /// @Error(TCE306): Cannot assign to captured parameter 'base'
+    return fn(delta: int) -> int { base = base + delta; return base }
+}

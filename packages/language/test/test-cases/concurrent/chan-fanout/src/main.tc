@@ -1,0 +1,55 @@
+from std.io import printlnNum
+
+// Edge case: fan-out pattern. One producer, 5 consumers sharing a channel.
+// Producer sends 500 values. Each consumer reads until channel is closed,
+// then reports its count via a results channel. Main sums all counts.
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i)
+    }
+    ch.close()
+}
+
+fn consumer(ch: channel<uint>, results: channel<uint>) -> void {
+    let count: uint = 0
+    let running: uint = 1
+    foreach guard in 0, 100000, 1 {
+        if running == 0 {
+            results.send(count)
+            return
+        }
+        let (val, status) = ch.recv()
+        if status == ChannelStatus.Ok {
+            count = count + 1
+        } else {
+            running = 0
+        }
+    }
+    results.send(count)
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(64)
+    let results = channel<uint>(8)
+    let num_consumers: uint = 5
+    let num_items: uint = 500
+
+    spawn producer(ch, num_items)
+
+    foreach i in 0, num_consumers, 1 {
+        spawn consumer(ch, results)
+    }
+
+    // Gather counts from all consumers
+    let total: uint = 0
+    foreach i in 0, num_consumers, 1 {
+        let (count, status) = results.recv()
+        total = total + count
+    }
+
+    // All 500 items must be consumed exactly once across all consumers
+    printlnNum(total)
+
+    return 0
+}

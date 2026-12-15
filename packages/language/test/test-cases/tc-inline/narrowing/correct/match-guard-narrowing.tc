@@ -1,0 +1,43 @@
+/// Test match guard narrowing on the match target variable
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+    fn purr() -> string { return "purrr" }
+}
+
+fn isDog(a: Animal) -> a is Dog {
+    return a is Dog
+}
+
+/// Match guard with `is` narrows the match target in the arm body
+fn testMatchGuardNarrowing(a: Animal) -> void {
+    match a {
+        _ if a is Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+        _ {
+        }
+    }
+}
+
+/// Match guard with type guard function
+fn testMatchGuardTypeGuard(a: Animal) -> void {
+    match a {
+        _ if isDog(a) {
+            /// @Type(a): Dog
+            let const d = a
+        }
+        _ {
+        }
+    }
+}

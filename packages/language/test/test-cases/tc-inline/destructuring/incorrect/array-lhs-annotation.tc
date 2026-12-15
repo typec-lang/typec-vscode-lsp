@@ -1,0 +1,16 @@
+// An array destructuring may annotate the value it takes apart; the initializer is
+// checked against the annotation like any annotation (2.4.1, type.mismatch).
+
+fn arrayLhsAnnotation() -> uint {
+    let arr: uint[] = [13u, 29u]
+    /// @NoError
+    let [a, b]: uint[] = arr
+    return a + b
+}
+
+fn arrayLhsAnnotationMismatch() -> uint {
+    let arr: uint[] = [13u, 29u]
+    /// @Error(TCE006): Destructuring type mismatch
+    let [a, b]: string[] = arr
+    return 0
+}

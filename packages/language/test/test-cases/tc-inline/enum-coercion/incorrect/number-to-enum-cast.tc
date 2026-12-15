@@ -1,0 +1,15 @@
+/**
+ * 2.9.18.1: a number does not convert to an enum with `as`, since it may not be one of its
+ * cases [cast.impossible, TCE160]; it converts with `as?`, which gives `E?`
+ * (enum-coercion/correct/enum-to-integer.tc).
+ */
+type Level = enum as int { Low, High }
+type Color = enum { Red, Green }
+
+fn check(n: int, b: byte) -> int {
+    /// @Error(TCE160)[17:22]: Invalid cast from 'int' to 'Level': a number may not be one of the enum's cases; convert it with 'as?'.
+    let a = n as Level
+    /// @Error(TCE160)[17:22]: Invalid cast from 'byte' to 'Color': a number may not be one of the enum's cases
+    let c = b as Color
+    return 0
+}

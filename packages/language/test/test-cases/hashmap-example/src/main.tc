@@ -1,0 +1,270 @@
+from std.collections.map.map import HashMap
+from std.collections.map.hashable import Hashable
+from std.collections.list.arraylist import ArrayList
+from std.collections.set.hashset import HashSet
+from std.collections.stack.stack import Stack
+from std.collections.queue.queue import Queue
+from std.io import println
+
+// A simple hashable key wrapping a uint
+type IntKey = class Hashable {
+    let value: uint
+
+    fn init(value: uint) {
+        this.value = value
+    }
+
+    fn # () -> string {
+        return "IntKey(" + this.value + ")"
+    }
+
+    fn hash() -> uint {
+        return this.value as uint
+    }
+
+    fn eq(other: Hashable) -> bool {
+        let otherKey = other as! IntKey
+        return this.value == otherKey.value
+    }
+}
+
+// A hashable string key
+type StringKey = class Hashable {
+    let value: string
+
+    fn init(value: string) {
+        this.value = value
+    }
+
+    fn hash() -> uint {
+        // Simple string hash: sum of char bytes
+        let h: uint = 5381
+        let bytes = this.value.bytes()
+        foreach b in bytes {
+            h = h * 33 + b as uint
+        }
+        return h
+    }
+
+    fn eq(other: Hashable) -> bool {
+        let otherKey = other as! StringKey
+        return this.value == otherKey.value
+    }
+}
+
+fn testBasicOperations() {
+    println("=== Basic Operations ===")
+
+    let map = new HashMap<IntKey, string>()
+
+    // Insert
+    map.set(new IntKey(1), "one")
+    map.set(new IntKey(2), "two")
+    map.set(new IntKey(3), "three")
+
+    println("Size after 3 inserts: " + map.size())
+
+    // Lookup
+    let val = map.get(new IntKey(2))
+    println("Key 2 = " + val)
+
+    // Has
+    let has1 = map.has(new IntKey(1))
+    let has99 = map.has(new IntKey(99))
+    println("Has key 1: " + has1)
+    println("Has key 99: " + has99)
+
+    // Update
+    map.set(new IntKey(2), "TWO")
+    let updated = map.get(new IntKey(2))
+    println("Key 2 after update = " + updated)
+
+    // Remove
+    let removed = map.remove(new IntKey(3))
+    println("Removed key 3: " + removed)
+    println("Size after remove: " + map.size())
+
+    // Missing key with fallback
+    let missing = map.get(new IntKey(3), "not found")
+    println("Key 3 after remove: " + missing)
+}
+
+fn testIndexOperator() {
+    println("=== Index Operator ===")
+
+    let map = new HashMap<StringKey, uint>()
+    map[new StringKey("alice")] = 100
+    map[new StringKey("bob")] = 200
+
+    let a = map[new StringKey("alice")]
+    let b = map[new StringKey("bob")]
+    println("alice = " + a)
+    println("bob = " + b)
+}
+
+fn testIteration() {
+    println("=== Iteration ===")
+
+    let map = new HashMap<IntKey, string>()
+    map.set(new IntKey(10), "ten")
+    map.set(new IntKey(20), "twenty")
+    map.set(new IntKey(30), "thirty")
+
+    let keys = map.keys()
+    println("Key count: " + keys.length)
+
+    let vals = map.values()
+    println("Value count: " + vals.length)
+
+    let entries = map.entries()
+    foreach entry in entries {
+        println("  entry value: " + entry.value)
+    }
+
+    // forEach callback
+    map.forEach(fn(key: IntKey, value: string) -> void {
+        println("  forEach: " + value)
+    })
+
+    // Native foreach iteration
+    println("  foreach iteration:")
+    foreach key, value in map {
+        println(#key+ ": " + value)
+    }
+}
+
+fn testGrowth() {
+    println("=== Growth ===")
+
+    let map = new HashMap<IntKey, uint>(4)
+    // Insert enough to trigger resize
+    foreach i: uint in 0, 20 {
+        map.set(new IntKey(i), i * 10)
+    }
+    println("Size after 20 inserts: " + map.size())
+
+    // Verify all keys still accessible
+    let allFound = true
+    foreach i: uint in 0, 20 {
+        if !map.has(new IntKey(i)) {
+            allFound = false
+        }
+    }
+    println("All 20 keys found: " + allFound)
+}
+
+fn testArrayList() {
+    println("=== ArrayList ===")
+
+    let list = new ArrayList<string>()
+    list.add("alpha")
+    list.add("beta")
+    list.add("gamma")
+    println("Size: " + list.size())
+    println("First: " + list.first())
+    println("Last: " + list.last())
+    println("[1]: " + list[1])
+
+    // Insert at front
+    list.insert(0, "zero")
+    println("After insert(0): " + list[0])
+
+    // Set via operator
+    list[1] = "ALPHA"
+    println("After set [1]: " + list[1])
+
+    // Remove
+    let removed = list.removeAt(2)
+    println("Removed [2]: " + removed)
+    println("Size after remove: " + list.size())
+
+    // Foreach iteration
+    foreach idx, val in list {
+        println("  [" + idx + "] = " + val)
+    }
+
+    // removeLast
+    let last = list.removeLast()
+    println("Popped last: " + last)
+
+    // toArray
+    let arr = list.toArray()
+    println("toArray length: " + arr.length)
+}
+
+fn testHashSet() {
+    println("=== HashSet ===")
+
+    let set = new HashSet<IntKey>()
+    set.add(new IntKey(1))
+    set.add(new IntKey(2))
+    set.add(new IntKey(3))
+    let dup = set.add(new IntKey(2))
+    println("Size: " + set.size())
+    println("Duplicate add returned: " + dup)
+    println("Contains 1: " + set.contains(new IntKey(1)))
+    println("Contains 99: " + set.contains(new IntKey(99)))
+
+    set.remove(new IntKey(2))
+    println("Size after remove: " + set.size())
+
+    // Foreach
+    foreach idx, elem in set {
+        println("  " + #elem)
+    }
+}
+
+fn testStack() {
+    println("=== Stack ===")
+
+    let stack = new Stack<uint>()
+    stack.push(10)
+    stack.push(20)
+    stack.push(30)
+    println("Size: " + stack.size())
+    println("Peek: " + stack.peek())
+    println("Pop: " + stack.pop())
+    println("Pop: " + stack.pop())
+    println("Pop: " + stack.pop())
+    println("Empty: " + stack.isEmpty())
+}
+
+fn testQueue() {
+    println("=== Queue ===")
+
+    let q = new Queue<string>()
+    q.enqueue("first")
+    q.enqueue("second")
+    q.enqueue("third")
+    println("Size: " + q.size())
+    println("Peek: " + q.peek())
+    println("Dequeue: " + q.dequeue())
+    println("Dequeue: " + q.dequeue())
+    println("Dequeue: " + q.dequeue())
+    println("Empty: " + q.isEmpty())
+
+    // Test grow (ring buffer)
+    let q2 = new Queue<uint>(4)
+    foreach i: uint in 0, 10 {
+        q2.enqueue(i)
+    }
+    println("After 10 enqueues, size: " + q2.size())
+    let sum: uint = 0
+    foreach i in 0, 10 {
+        sum = sum + q2.dequeue()
+    }
+    println("Sum of dequeued: " + sum)
+}
+
+fn main() {
+    testBasicOperations()
+    testIndexOperator()
+    testIteration()
+    testGrowth()
+    testArrayList()
+    testHashSet()
+    testStack()
+    testQueue()
+
+    return 0
+}

@@ -1,0 +1,67 @@
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string {
+        return "woof"
+    }
+}
+
+type Cat = class Animal {
+    fn speak() -> string {
+        return "meow"
+    }
+}
+
+type Wrapper<T> = class {
+    let value: T
+
+    mut fn init(mut *value: T) {
+        this.value = value
+    }
+}
+
+fn maybeDog() -> Dog? = new Dog()
+
+fn main() {
+    // ===== POSITIVE: null as T? with regular cast =====
+
+    // null -> class?
+    let a = null as Dog?
+    let b = null as Cat?
+
+    // null -> array?
+    let c = null as uint[]?
+
+    // null -> generic class?
+    let d = null as Wrapper<uint>?
+
+    // null -> interface?
+    let e = null as Animal?
+
+    // ===== Redundant null checked casts are tested in the warning fixture =====
+    // These are tested in the incorrect file via @Warning annotations
+
+    // ===== POSITIVE: non-null value -> nullable via cast =====
+
+    let dog = new Dog()
+    let f = dog as Dog?
+
+    let arr: uint[] = [1, 2, 3]
+    let g = arr as uint[]?
+
+    // ===== POSITIVE: nullable -> non-nullable via checked cast and unwrap =====
+
+    let h: Dog? = maybeDog()
+    
+    /// @NoError
+    let _i: Dog = (h as? Dog)!
+    // An explicit unwrap establishes the non-null source for an ordinary cast.
+    let ii = h! as Dog
+
+    // ===== POSITIVE: nullable -> nullable cast =====
+
+    let j: Dog? = null
+    let k = j as Animal?
+}

@@ -1,0 +1,67 @@
+// Implementation qualifier errors and the implementation descriptor's non-type status
+// (spec 3.1.18.3, 3.1.18.4).
+
+type NeedsLimit = impl (static const limit: int, count: int) {
+    /// @Error(TCE466)[31:36]: Static member 'limit' cannot be reached through a value
+    fn viaThis() -> int = this.limit
+    /// @Error(TCE467)[42:47]: Instance member 'count' cannot be reached through the implementation name
+    fn countViaName() -> int = NeedsLimit.count
+    /// @Error(TCE467)[52:59]: Instance member 'viaThis' cannot be reached through the implementation name
+    static fn instanceViaName() -> int = NeedsLimit.viaThis()
+    static fn readStaticLimit() -> int = NeedsLimit.limit
+    /// @Error(TCE466)[37:52]: Static member 'readStaticLimit' cannot be reached through a value
+    fn staticViaThis() -> int = this.readStaticLimit()
+}
+
+type Host = class {
+    let static const capacity: int = 1
+    let count: int = 0
+    impl NeedsLimit(capacity, count)
+}
+
+type Other = impl () {
+    /// @Error(TCE463)[27:37]: Implementation 'NeedsLimit' is not a type and has no static side
+    fn borrowed() -> int = NeedsLimit.limit
+}
+
+fn outside() -> void {
+    /// @Error(TCE463)[18:28]: Implementation 'NeedsLimit' is not a type and has no static side
+    let _direct = NeedsLimit.readStaticLimit()
+    let _throughHost = Host.readStaticLimit()
+}
+
+/// @Error(TCE463)[16:21]: Implementation 'Other' is not a type
+fn takes(value: Other) -> void { }
+
+type Holds = class {
+    /// @Error(TCE463)[16:21]: Implementation 'Other' is not a type
+    let stored: Other? = null
+}
+
+// Construction belongs to the host class.
+type WithInit = impl () {
+    /// @Error(TCE464)[7:11]: An implementation cannot declare init
+    fn init() { }
+}
+
+// Adopted static methods cannot depend on the host's instance type parameters.
+type Make<P> = impl (item: P) {
+    static fn zero() -> int = 0
+    static fn echo(x: P) -> P = x
+}
+type Box<T> = class {
+    let item: T
+    mut fn init(mut item: T) { this.item = item }
+    /// @Error(TCE221)[9:16]: Adopted static method 'echo' uses implementation type parameter 'P'
+    impl Make<T>(item)
+}
+
+// A provided static method does not satisfy an instance interface requirement.
+type Sized = interface { fn size() -> int }
+type StaticSize = impl Sized () {
+    static fn size() -> int = 1
+}
+/// @Error(TCE105)[5:10]: Class must implement interface method 'size'
+type Sizer = class {
+    impl StaticSize
+}

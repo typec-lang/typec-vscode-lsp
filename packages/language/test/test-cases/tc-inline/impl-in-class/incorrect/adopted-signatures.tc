@@ -1,0 +1,110 @@
+/**
+ * The host's methods are one set after adoption: an adopted method is read with the
+ * adoption's type arguments, and equal parameter signatures from two adoptions or from an
+ * adoption and the class conflict unless the class overrides (spec 3.1.18.4).
+ */
+type Eq<P> = impl { fn over(a: P) -> int = 1 }
+type A<P> = impl { fn put(x: P) -> int = 1 }
+type B<Q> = impl { fn put(x: Q) -> int = 2 }
+type Arr<T> = impl { fn w(a: T[]) -> int = 1 }
+type Nul<T> = impl { fn n(a: T?) -> int = 1 }
+type St<T> = impl { static fn mk(a: T) -> int = 1 }
+type Str = string
+type Pt = { x: int }
+
+type ClassAndImpl = class {
+    impl Eq<string>()
+    mut fn init() {}
+    /// @Error(TCE061)
+    fn over(a: string) -> int = 2
+}
+type HostParameter<T> = class {
+    impl Eq<T>()
+    mut fn init() {}
+    /// @Error(TCE061)
+    fn over(a: T) -> int = 2
+}
+type TwoImpls = class {
+    impl A<int>()
+    /// @Error(TCE061)
+    impl B<int>()
+    mut fn init() {}
+}
+type TwoImplsOfHostParameter<T> = class {
+    impl A<T>()
+    /// @Error(TCE061)
+    impl B<T>()
+    mut fn init() {}
+}
+type SameImplTwice = class {
+    impl A<int>()
+    /// @Error(TCE061)
+    impl A<int>()
+    mut fn init() {}
+}
+type AliasInClass = class {
+    impl Eq<string>()
+    mut fn init() {}
+    /// @Error(TCE061)
+    fn over(a: Str) -> int = 2
+}
+type AliasInAdoption = class {
+    impl Eq<Str>()
+    mut fn init() {}
+    /// @Error(TCE061)
+    fn over(a: string) -> int = 2
+}
+type ArrayOfArgument = class {
+    impl Arr<int>()
+    mut fn init() {}
+    /// @Error(TCE061)
+    fn w(a: int[]) -> int = 2
+}
+type NullableOfArgument = class {
+    impl Nul<string>()
+    mut fn init() {}
+    /// @Error(TCE061)
+    fn n(a: string?) -> int = 2
+}
+type StaticAndStatic = class {
+    impl St<int>()
+    mut fn init() {}
+    /// @Error(TCE061)
+    static fn mk(a: int) -> int = 2
+}
+type StaticAndInstance = class {
+    impl St<int>()
+    mut fn init() {}
+    /// @Error(TCE061)
+    fn mk(a: int) -> int = 2
+}
+type MutAlone = class {
+    impl Eq<int>()
+    mut fn init() {}
+    /// @Error(TCE061)
+    fn over(mut a: int) -> int = 2
+}
+type StructuralArguments = class {
+    impl A<Pt>()
+    /// @Error(TCE061)
+    impl B<{ x: int }>()
+    mut fn init() {}
+}
+
+type Two = class {
+    impl A<int>()
+    impl B<string>()
+    mut fn init() {}
+    /// @Error(TCE451)
+    fn inside() -> int = this.put(1.5)
+}
+type Host<T> = class { impl A<T>()  impl B<T[]>()  mut fn init() {} }
+
+fn calls() -> int {
+    let t = new Two()
+    /// @Error(TCE451)
+    let a = t.put(1.5)
+    /// @Error(TCE451)
+    let b = new Host<string>().put(1)
+    return a + b
+}

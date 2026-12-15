@@ -1,0 +1,47 @@
+// Test case to verify that different variant types are not assignable
+// Even if they have similar constructors
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(message: E)
+}
+
+type Result2 = variant {
+    Oks(value: uint),
+    Err(message: string),
+    No(x: uint)
+}
+
+fn procResult<T>(f: fn() -> Result<T, string>) -> Result<T, string> {
+    return f()
+}
+
+fn testVariantTypeMismatch() {
+    // This should be valid: Result.Ok(42) returns Result<int, never>
+    let f1 = fn() = Result.Ok(42)
+    let result1 = processResult(f1)
+    
+    // ERROR: This should NOT be valid
+    // Result2.Oks(42) returns Result2, not Result<int, never>
+    // Result and Result2 are different variant types
+    // This should now be caught by the lambda return type validation
+
+    /// @Error: Lambda return type mismatch
+    let f2 = fn() -> Result<int, never> = Result2.Oks(42)
+    
+    // ERROR: Cannot pass f2 to processResult because it has wrong type
+    // This would also be an error even without the lambda validation
+    let result2 = processResult(f2)
+}
+
+fn testDirectAssignment() {
+    // ERROR: Cannot assign Result2 to Result<uint, string>
+
+    /// @Error(TCE006): Variable 'r1' type mismatch:
+    let r1: Result<uint, string> = Result2.Oks(42)
+    
+    // ERROR: Cannot assign Result to Result2
+    
+    /// @Error(TCE006): Variable 'r2' type mismatch
+    let r2: Result2 = Result.Ok(42)
+}

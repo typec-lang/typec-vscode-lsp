@@ -1,0 +1,71 @@
+/**
+ * decl.used-before-declaration (2.5.9, 2.9, 3.8): a local is reserved throughout its block
+ * but cannot be read before its declaration, in its own initializer, from a nested block or
+ * from a lambda created before it. A nested function is visible from its declaration on.
+ * Each read is reported once.
+ */
+fn sameBlock() -> int {
+    /// @Error(TCE371)[12:13]: Variable 'x' is used before its declaration.
+    let y = x + 1
+    let x = 1
+    return y
+}
+
+fn ownInitializer() -> int {
+    /// @Error(TCE371)[12:13]: Variable 'a' is used before its declaration: a variable cannot be read in its own initializer.
+    let a = a
+    return 0
+}
+
+fn ownInitializerAnnotated() -> int {
+    /// @Error(TCE371)[17:18]: Variable 'b' is used before its declaration: a variable cannot be read in its own initializer.
+    let b: int = b + 1
+    return b
+}
+
+fn nestedBlock() -> int {
+    if true {
+        /// @Error(TCE371)[16:17]: Variable 'z' is used before its declaration.
+        let w = z
+    }
+    let z = 1
+    return z
+}
+
+fn lambdaBeforeDeclaration() -> int {
+    /// @Error(TCE371)[33:34]: Variable 'z' is used before its declaration.
+    let g = fn() -> int { return z }
+    let z = 1
+    return g()
+}
+
+fn nestedFunctionBeforeDeclaration() -> int {
+    /// @Error(TCE371)[12:18]: Function 'helper' is used before its declaration.
+    let r = helper()
+    fn helper() -> int = 1
+    return r
+}
+
+fn lambdaCallsItself() -> int {
+    /// @Error(TCE371)[39:40]: Variable 'h' is used before its declaration: a variable cannot be read in its own initializer.
+    let h = fn(n: int) -> int { return h(n - 1) }
+    return h(3)
+}
+
+fn mutualInitializers() -> int {
+    /// @Error(TCE371)[12:13]: Variable 'q' is used before its declaration.
+    let p = q
+    let q = p
+    return 0
+}
+
+fn innerNameReservedInItsBlock() -> int {
+    let v = 1
+    {
+        // the inner v is reserved throughout its block, so its initializer cannot read the outer one
+        /// @Error(TCE371)[16:17]: Variable 'v' is used before its declaration: a variable cannot be read in its own initializer.
+        let v = v + 1
+        return v
+    }
+    return v
+}

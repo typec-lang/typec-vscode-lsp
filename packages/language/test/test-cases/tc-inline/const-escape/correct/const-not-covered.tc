@@ -1,0 +1,68 @@
+/**
+ * What stays legal for every reference kind (spec 3.7): classes, arrays, variants and
+ * interfaces are references like structs, so a read-only one is bound `let const` and a
+ * `mut` parameter may be aliased and written through; a generic container stores the
+ * value its `mut` parameter is given (a type parameter is a reference unless its bound
+ * proves it basic); flat parts are copies; a list
+ * reached from an immutable parameter is walked with a cursor of a `const` type moved by `=`.
+ */
+type In = struct { x: int }
+type Q = struct { x: int, inner: In, nums: int[] }
+type C = class { let x: int  mut fn init() { this.x = 1 } }
+type V = variant { A(x: int), B }
+type I = interface { fn get() -> int }
+
+fn cls(mut p: C) -> void {
+    let q = p
+    q.x = 5
+    p.x = 6
+}
+fn arr(mut p: int[]) -> void {
+    let q = p
+    q[0] = 9
+    p[0] = 9
+}
+fn vnt(p: V) -> void { let const q = p }
+fn itf(p: I) -> void { let const q = p }
+fn arrayField(p: Q) -> int {
+    let const ns = p.nums
+    return ns.length as int
+}
+
+type Box<T> = class {
+    let v: T
+    let all: T[]
+    let pair: {a: T, b: T}
+    mut fn init(mut *v: T) {
+        this.v = v
+        this.all = [v]
+        this.pair = {a: v, b: v}
+    }
+    mut fn set(mut *w: T) {
+        this.v = w
+        this.all.push(w)
+        this.all.insert(0, w)
+    }
+}
+
+fn flat(p: Q?) -> int {
+    let {x} = p!
+    let y = p!.x
+    return x + y
+}
+
+fn writable(mut p: Q?) -> void { p!.inner.x = 1 }
+
+type Node = struct { v: int, next: Node? }
+fn sum(n: Node) -> int {
+    let s = 0
+    let cur: const Node? = n.next
+    while cur != null {
+        let const e = cur
+        s = s + e.v
+        cur = e.next
+    }
+    return s
+}
+
+fn main() -> int { return 0 }

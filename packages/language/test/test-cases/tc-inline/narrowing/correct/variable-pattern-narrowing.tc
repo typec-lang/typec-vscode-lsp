@@ -1,0 +1,179 @@
+/// Test narrowing of VariablePattern (match-bound variables)
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+    fn purr() -> string { return "purrr" }
+}
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+type Option<T> = variant {
+    Some(value: T),
+    None
+}
+
+/// 1. Simple variable pattern bound in match, then narrowed via is
+fn testSimpleBindThenIs(animals: Animal[]) -> void {
+    foreach a in animals {
+        match a {
+            Dog {
+                /// @Type(a): Dog
+                let const d = a
+            }
+        }
+    }
+}
+
+/// 2. Variant constructor parameter variable narrowed via null check
+fn testVariantParamNullCheck(opt: Option<Box?>) -> void {
+    match opt {
+        Option.Some(value) {
+            if value != null {
+                /// @Type(value): Box
+                let const bx = value
+            }
+        }
+        Option.None {
+        }
+    }
+}
+
+/// 3. Variant constructor parameter variable narrowed via is check
+fn testVariantParamIsCheck(result: Result<Animal, string>) -> void {
+    match result {
+        Result.Ok(value) {
+            if value is Dog {
+                /// @Type(value): Dog
+                let const d = value
+            }
+        }
+        Result.Err(error) {
+        }
+    }
+}
+
+/// 4. Variant param with early exit narrowing
+fn testVariantParamEarlyExit(opt: Option<Box?>) -> void {
+    match opt {
+        Option.Some(value) {
+            if value == null {
+                return
+            }
+            /// @Type(value): Box
+            let const bx = value
+        }
+        Option.None {
+        }
+    }
+}
+
+/// 5. Variant param with truthiness narrowing
+fn testVariantParamTruthiness(opt: Option<Box?>) -> void {
+    match opt {
+        Option.Some(value) {
+            if value {
+                /// @Type(value): Box
+                let const bx = value
+            }
+        }
+        Option.None {
+        }
+    }
+}
+
+/// 6. Nested match: outer narrows via type pattern, inner narrows via null
+fn testNestedMatchNarrowing(result: Result<Box?, string>) -> void {
+    match result {
+        Result.Ok(value) {
+            if value != null {
+                /// @Type(value): Box
+                let const bx = value
+            }
+        }
+        Result.Err(error) {
+        }
+    }
+}
+
+/// 7. Variant param no narrowing outside scope
+fn testVariantParamNoLeak(opt: Option<Box?>) -> void {
+    match opt {
+        Option.Some(value) {
+            if value != null {
+                /// @Type(value): Box
+                let const a = value
+            }
+            /// @Type(value): Box?
+            let const b = value
+        }
+        Option.None {
+        }
+    }
+}
+
+/// 8. Array pattern element narrowed via is check
+fn testArrayPatternElementNarrowing(animals: Animal[]) -> void {
+    match animals {
+        [first, second] {
+            if first is Dog {
+                /// @Type(first): Dog
+                let const d = first
+            }
+            if second is Cat {
+                /// @Type(second): Cat
+                let const c = second
+            }
+        }
+        _ {
+        }
+    }
+}
+
+/// 9. Array trail variable narrowed (it's an array, narrowing on element won't apply but null on array itself could)
+fn testArrayTrailNullCheck(boxes: Box?[][]) -> void {
+    match boxes {
+        [first, ...rest] {
+            foreach b in first {
+                if b != null {
+                    /// @Type(b): Box
+                    let const bx = b
+                }
+            }
+        }
+        _ {
+        }
+    }
+}
+
+/// 10. Struct pattern field variable narrowed
+fn testStructPatternFieldNarrowing() -> void {
+    let data = {animal: new Dog() as Animal, box: new Box() as Box?}
+    match data {
+        {animal: a, box: b} {
+            if a is Dog {
+                /// @Type(a): Dog
+                let const d = a
+            }
+            if b != null {
+                /// @Type(b): Box
+                let const bx = b
+            }
+        }
+    }
+}

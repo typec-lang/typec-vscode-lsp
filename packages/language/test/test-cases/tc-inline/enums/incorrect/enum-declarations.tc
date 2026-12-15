@@ -1,0 +1,46 @@
+/**
+ * Enum declarations (3.1.13). Case names are unique [enum.duplicate-case], at the repeated
+ * name. A written value is higher than every case before it, implicit values included
+ * [enum.decreasing-value], at the value. Every value, written or computed from the case
+ * before, fits the backing type [enum.value-out-of-range]: at a written value, or at the
+ * name of a computed one; a computed value right after a case already out of range is not
+ * reported again. Without `as …`, no backing type holds a negative value together with one
+ * above 2^63 - 1. An enum without cases is an error [enum.empty].
+ * Nearest legal forms: enums/correct/enum-declarations.tc.
+ */
+/// @Error(TCE352)[32:35]: enum case 'Red' is declared more than once
+type Color = enum { Red, Green, Red }
+
+/// @Error(TCE353)[30:31]: enum case 'B' has value 2, which is not higher than the case before it (5) - values strictly increase
+type Down = enum { A = 5, B = 2 }
+
+/// @Error(TCE353)[32:33]: enum case 'C' has value 4, which is not higher than the case before it (4) - values strictly increase
+type Tie = enum { A = 3, B, C = 4 }
+
+/// @Error(TCE353)[27:29]: enum case 'B' has value -1, which is not higher than the case before it (0) - values strictly increase
+type Below = enum { A, B = -1 }
+
+type Small = enum as byte {
+    Red = 255,
+    /// @Error(TCE354)[4:9]: enum case 'Green' has value 256, which does not fit the backing type byte (0 to 255)
+    Green,
+    Blue,
+}
+
+/// @Error(TCE354)[31:34]: enum case 'A' has value 300, which does not fit the backing type byte (0 to 255)
+type Wide = enum as byte { A = 300 }
+
+/// @Error(TCE354)[50:51]: enum case 'B' has value 9223372036854775808, which does not fit the backing type int (-9223372036854775808 to 9223372036854775807)
+type Max = enum as int { A = 9223372036854775807, B }
+
+/// @Error(TCE354)[35:37]: enum case 'A' has value -1, which does not fit the backing type uint (0 to 18446744073709551615)
+type Unsigned = enum as uint { A = -1, B }
+
+/// @Error(TCE354)[37:56]: enum case 'High' has value 9223372036854775808, which does not fit any backing type: an enum with a negative value is backed by int (-9223372036854775808 to 9223372036854775807)
+type Mixed = enum { Low = -1, High = 9223372036854775808 }
+
+/// @Error(TCE354)[23:43]: enum case 'A' has value 18446744073709551616, which does not fit any backing type: the widest, uint, holds 0 to 18446744073709551615
+type Huge = enum { A = 18446744073709551616 }
+
+/// @Error(TCE519)[13:21]: An enum has at least one case
+type Empty = enum { }

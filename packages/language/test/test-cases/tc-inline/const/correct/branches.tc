@@ -1,0 +1,59 @@
+/**
+ * Const group 7, legal counterparts: a result whose every path returns fresh or mutable
+ * data is mutable; a possibly const one is bound `let const` ("either return path is safe
+ * to read", spec 3.7.1); a branch that rebinds a variable to a fresh object before the
+ * write leaves it mutable on every path.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+fn coin() -> bool = true
+
+fn choose(*xs: int[], flag: bool) -> int[] {
+    if flag { return xs }
+    return [1, 2]
+}
+fn conservative(xs: int[], flag: bool) -> int {
+    let const safe = choose(xs, flag)
+    return safe.length as int
+}
+
+fn freshPaths(n: int) -> Leaf {
+    if n > 0 { return new Leaf(n) }
+    match n {
+        0 { return new Leaf(0) }
+        _ {}
+    }
+    return new Leaf(-1)
+}
+fn useFresh() -> void {
+    let l = freshPaths(1)
+    l.v = 2
+}
+
+fn mutablePaths(mut *p: Leaf, mut *q: Leaf) -> Leaf = if coin() => p else q
+fn useMutable(mut a: Leaf, mut b: Leaf) -> void {
+    let l = mutablePaths(a, b)
+    l.v = 3
+    let m = do { if coin() { return a } return new Leaf(1) }
+    m.v = 4
+}
+
+fn rebound(p: Leaf) -> void {
+    let x = new Leaf(0)
+    let const _y = if coin() => p else x
+    x = new Leaf(1)
+    x.v = 5
+}
+
+// A path that throws joins nothing: a guard before the write and an if/else give one answer.
+fn throwGuard(mut b: Leaf, p: Leaf) -> void {
+    let x = b
+    if coin() { x = p  throw "stop" }
+    x.v = 6
+}
+
+fn throwBranch(mut b: Leaf, p: Leaf) -> void {
+    let x = b
+    if coin() { x = p  throw "stop" } else { x.v = 6 }
+}
+
+fn main() -> int { return 0 }

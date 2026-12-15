@@ -1,0 +1,49 @@
+from std.io import printlnNum
+
+// Select then process: worker selects from 2 input channels,
+// doubles each value, sends to output channel. Main reads output and sums.
+// 2 producers send 50 values of 1 each. Worker does 100 selects, doubles => sends 2.
+// Main reads 100 values of 2 from output channel.
+// Expected: 100 * 2 = 200
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(1)
+    }
+}
+
+fn worker(ch1: channel<uint>, ch2: channel<uint>, out: channel<uint>, total: uint) -> void {
+    foreach i in 0, total, 1 {
+        select {
+            v1 << ch1 => out.send(v1 * 2),
+            v2 << ch2 => out.send(v2 * 2)
+        }
+    }
+}
+
+fn summer(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, ok) = ch.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch1 = channel<uint>(64)
+    let ch2 = channel<uint>(64)
+    let out = channel<uint>(128)
+
+    spawn producer(ch1, 50)
+    spawn producer(ch2, 50)
+    spawn worker(ch1, ch2, out, 100)
+
+    let p = spawn summer(out, 100)
+    let (result, status) = p.await()
+
+    // 100 selects, each value is 1, doubled to 2, summed = 200
+    printlnNum(result)
+
+    return 0
+}

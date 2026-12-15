@@ -1,0 +1,47 @@
+/**
+ * The legal forms next to TCE380, TCE013, TCE014, TCE381, TCE382 and TCE177 on operators
+ * (2.9.3, 2.9.4): an unsuffixed literal takes the other operand's type, an explicit `as`
+ * converts one side, `%` on floats is the remainder, a backed enum is a numeric operand of
+ * its backing type, values of one enum are ordered, and a nullable object is unwrapped
+ * before its operator method is called.
+ */
+type Color = enum { Red, Green, Blue }
+type Level = enum as int { Low, High }
+type Vec2 = struct { x: f64, y: f64 }
+prototype Vec2 {
+    fn +(o: Vec2) -> Vec2 = { x: this.x + o.x, y: this.y + o.y }
+}
+
+fn check(i: int, u: uint, x: f64, g: f32, b: byte, c: Color, a: Vec2?, v: Vec2) -> int {
+    /// @Type(b1): byte
+    let b1 = b + 1
+    /// @Type(u1): uint
+    let u1 = u + 1
+    /// @Type(x1): f64
+    let x1 = x + 1
+    /// @Type(g1): f32
+    let g1 = g * 2.0
+    /// @Type(x2): f64
+    let x2 = x * -1
+    /// @Type(i1): int
+    let i1 = i + u as int
+    /// @Type(x3): f64
+    let x3 = i as f64 + x
+    let lits = 1 == 1.0
+    let cmp = u > 0
+    let shl = i << 3
+    let shu = u << 2u
+    /// @Type(rem): f64
+    let rem = x % 2.5
+    let neg = -(u as int)
+    let inv = ~u
+    let negf = -x
+    /// @Type(lv): int
+    let lv = Level.High + 1
+    let ord = c < Color.Blue
+    let same = c == Color.Red
+    let sum = a! + v
+    let sum2 = (a ?? v) + v
+    let str = "n: " + i
+    return i
+}

@@ -1,0 +1,178 @@
+// Unknown code can invalidate separation evidence. Capture writes are checked at definition even when the closure never runs.
+type Node = class {
+    let n: int
+    let kids: Node?[]
+    mut fn init() { this.n = 0  this.kids = [] }
+}
+fn setN(mut a: Node, b: Node) -> void { a.n = b.n }
+type Keeper = class { let node: Node?  let other: Node?  mut fn init() { this.node = null  this.other = null } }
+type TwoHold = class { let h: Keeper  mut fn init(mut *h: Keeper) { this.h = h } }
+type Unrelated = class { let k: int  let xs: int[]  mut fn init() { this.k = 0  this.xs = [] } }
+fn madeTree() -> Node { let r = new Node()  r.kids.push(new Node())  return r }
+fn hang(mut h: Keeper) { h.node!.kids[0u]!.kids.push(h.node) }
+fn hangTwo(mut t: TwoHold) { t.h.node!.kids[0u]!.kids.push(t.h.node) }
+fn bumpNode(mut h: Keeper) { h.node!.n = 1 }
+fn bumpTwo(mut t: TwoHold) { t.h.node!.n = 3 }
+fn bumpUnrelated(mut u: Unrelated) { u.k = 1  u.xs.push(1) }
+// before the function value runs, after it, and an object it cannot reach
+fn heldBeforeCall(mut p: Keeper, mut g: fn() -> void) {
+    let n = madeTree()
+    p.node = n
+    setN(n, n.kids[0u]!)
+    g()
+}
+fn calledThenHeld(mut p: Keeper, mut g: fn() -> void) {
+    let n = madeTree()
+    g()
+    p.node = n
+    setN(n, n.kids[0u]!)
+}
+fn notHeld(mut p: Keeper, mut g: fn() -> void) {
+    let n = madeTree()
+    p.node = madeTree()
+    g()
+    setN(n, n.kids[0u]!)
+}
+// a function value taken without `mut` writes nothing it captured, nor what it is given without `mut`
+fn unmarkedCallback(mut p: Keeper, g: fn() -> void) {
+    let n = madeTree()
+    p.node = n
+    g()
+    setN(n, n.kids[0u]!)
+}
+fn givenUnmarked(mut p: Keeper, g: fn(x: Keeper) -> void) {
+    let n = madeTree()
+    p.node = n
+    g(p)
+    setN(n, n.kids[0u]!)
+}
+// given to a function value: kept, not written, until other code runs
+fn givenThenWritten(mut g: fn(x: Node) -> void, mut h: fn() -> void) {
+    let n = madeTree()
+    g(n)
+    setN(n, n.kids[0u]!)
+    h()
+}
+fn otherGiven(mut p: Keeper, mut g: fn(x: Node) -> void) {
+    let n = madeTree()
+    g(madeTree())
+    setN(n, p.other!)
+}
+fn lambdaGivesItBack(mut sink: fn(f: fn() -> Node) -> void) {
+    let n = madeTree()
+    sink(fn() -> Node = n)
+    setN(n, n.kids[0u]!)
+}
+fn lambdaReads(mut sink: fn(f: fn() -> int) -> void) {
+    let n = madeTree()
+    sink(fn() -> int = n.n)
+    setN(n, n.kids[0u]!)
+}
+// a known callee that writes no reference, a class that answers, a `pure` interface method
+fn knownCallee(mut p: Keeper) {
+    let n = madeTree()
+    p.node = n
+    bumpNode(p)
+    setN(n, n.kids[0u]!)
+}
+type Steps = interface { mut fn step() -> void  fn peek() -> int }
+type Counter = class Steps { let k: int  mut fn init() { this.k = 0 }  mut fn step() -> void { this.k = this.k + 1 }  fn peek() -> int = this.k }
+fn covered(mut p: Keeper, mut s: Steps) {
+    let n = madeTree()
+    p.node = n
+    s.step()
+    setN(n, n.kids[0u]!)
+}
+type Peeks = interface { fn peek() -> int }
+fn pureUncovered(mut p: Keeper, mut s: Peeks) {
+    let n = madeTree()
+    p.node = n
+    n.n = s.peek()
+    setN(n, n.kids[0u]!)
+}
+// made by a callee that kept it in a parameter
+fn keepMade(mut p: Keeper) -> Node { let n = madeTree()  p.node = n  return n }
+fn madeAndKept(mut p: Keeper, mut g: fn() -> void) {
+    let n = keepMade(p)
+    setN(n, n.kids[0u]!)
+    g()
+}
+// kept in the receiver after its function value ran; a new array each round
+type Svc = class {
+    let node: Node?
+    let cb: fn() -> void
+    let f: fn(xs: int[]) -> int
+    let total: int
+    mut fn init(mut *cb: fn() -> void, mut *f: fn(xs: int[]) -> int) { this.node = null  this.cb = cb  this.f = f  this.total = 0 }
+    mut fn ownCallbackThenHeld() -> void {
+        let n = madeTree()
+        this.cb()
+        this.node = n
+        setN(n, n.kids[0u]!)
+    }
+    mut fn eachRound(k: int) -> void {
+        let i = 0
+        while i < k {
+            let xs: int[] = [i]
+            this.total = this.total + this.f(xs)
+            i = i + 1
+        }
+    }
+}
+// a write through another root: accepted where the callers pass two objects apart
+fn throughOther(mut p: Keeper, mut t: TwoHold) {
+    let n = madeTree()
+    p.node = n
+    hangTwo(t)
+    setN(n, n.kids[0u]!)
+}
+fn throughOtherInLambda(mut p: Keeper, mut t: TwoHold) {
+    let n = madeTree()
+    p.node = n
+    /// @Error(TCE481)
+    let k = fn(mut q: TwoHold) { hangTwo(q)  setN(n, n.kids[0u]!) }
+    k(t)
+}
+fn throughUnrelated(mut p: Keeper, mut u: Unrelated) {
+    let n = madeTree()
+    p.node = n
+    bumpUnrelated(u)
+    setN(n, n.kids[0u]!)
+}
+// a write that stores no reference, and one before the object is stored: no need
+fn throughOtherNoStore(mut p: Keeper, mut t: TwoHold) {
+    let n = madeTree()
+    p.node = n
+    bumpTwo(t)
+    setN(n, n.kids[0u]!)
+}
+fn writeBeforeStore(mut t: Keeper, mut h: Keeper) {
+    let n = madeTree()
+    hang(h)
+    t.node = n
+    setN(n, n.kids[0u]!)
+}
+fn twoApart() {
+    throughOther(new Keeper(), new TwoHold(new Keeper()))
+    throughOtherInLambda(new Keeper(), new TwoHold(new Keeper()))
+    throughUnrelated(new Keeper(), new Unrelated())
+    let h = new Keeper()
+    throughOtherNoStore(h, new TwoHold(h))
+    let h2 = new Keeper()
+    writeBeforeStore(h2, h2)
+}
+// a lambda run here whose node has no back reference, and one never run
+fn lambdaTree() {
+    let n = madeTree()
+    /// @Error(TCE481)
+    let k = fn() { setN(n, n.kids[0u]!) }
+    k()
+}
+fn lambdaBackNeverRun() {
+    let n = new Node()
+    let c = new Node()
+    n.kids.push(c)
+    c.kids.push(n)
+    /// @Error(TCE481)
+    let _k = fn() { setN(n, n.kids[0u]!) }
+}

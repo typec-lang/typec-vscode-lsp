@@ -1,0 +1,12 @@
+// Valid struct join - no duplicate fields
+type Point2D = struct { x: f64, y: f64 }
+type Color = struct { r: uint, g: uint, b: uint }
+
+// Valid: combining structs with unique fields
+type ColoredPoint = Point2D & Color
+
+// Should work fine
+let const cp: ColoredPoint = { x: 1.0, y: 2.0, r: 255, g: 0, b: 0 }
+
+// A field of both sides is overridden with `@` on the right (3.1.11)
+type Cool = {x: uint, y: uint} & {@y: uint}

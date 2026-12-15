@@ -1,0 +1,60 @@
+/**
+ * Overload sets do not merge across scopes (2.2.4, 3.8, 3.9): an inner declaration hides
+ * every outer function of its name, whatever their parameters. A call that only an outer
+ * overload would accept is checked against the inner set alone.
+ */
+fn top() -> int = 1
+
+namespace c {
+    fn top(x: int) -> int = x
+    /// @Error(TCE020)[25:30]: Function call argument count mismatch: Expected 1 argument(s), but got 0
+    fn useTop() -> int = top()
+}
+
+// a nested namespace hides the enclosing namespace's set
+namespace outerNs {
+    fn f() -> int = 1
+    namespace innerNs {
+        fn f(x: int) -> int = x
+        /// @Error(TCE020)[24:27]: Function call argument count mismatch: Expected 1 argument(s), but got 0
+        fn g() -> int = f()
+    }
+}
+
+// a function-local declaration hides the module set
+fn helper() -> int = 1
+
+fn useLocalHelper() -> int {
+    fn helper(x: int) -> int = x
+    /// @Error(TCE020)[11:19]: Function call argument count mismatch: Expected 1 argument(s), but got 0
+    return helper()
+}
+
+// the outer overload taking a string is hidden as well
+fn show(s: string) -> int = 0
+
+namespace d {
+    fn show(x: int) -> int = x
+    /// @Error(TCE021)[31:34]: Function call argument 1 type mismatch: string is not assignable to int
+    fn useShow() -> int = show("a")
+}
+
+// a nested function is the binding of its whole block, so a call before it is not the global one
+fn early() -> int = 1
+
+fn useBeforeNested() -> int {
+    /// @Error(TCE371)[12:17]: Function 'early' is used before its declaration.
+    let r = early()
+    fn early() -> int = 2
+    return r
+}
+
+// an inner set of two overloads, neither taking zero arguments, still hides the outer `pair()`
+fn pair() -> int = 1
+
+namespace e {
+    fn pair(x: int) -> int = x
+    fn pair(x: string) -> int = 0
+    /// @Error(TCE020)[26:32]: Function call argument count mismatch: Expected 1 argument(s), but got 0
+    fn usePair() -> int = pair()
+}

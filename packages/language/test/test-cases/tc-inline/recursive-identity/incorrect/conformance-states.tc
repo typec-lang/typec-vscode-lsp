@@ -1,0 +1,28 @@
+/**
+ * A pending conformance check is a pair of states (class, interface). Checking C
+ * against I is no evidence that C conforms to J, so a method result that leads to a
+ * different interface is checked, not assumed (spec 3.3.2).
+ */
+type J = interface { fn x() -> int }
+type I = interface { fn me() -> J }
+type C = class {
+    mut fn init() {}
+    fn me() -> C = this
+    fn x() -> string = "no"
+}
+
+// The class satisfies the same pair it leads back to: accepted.
+type Self1 = interface { fn me() -> Self1 }
+type D = class {
+    mut fn init() {}
+    fn me() -> D = this
+}
+
+fn main() -> int {
+    /// @Error(TCE007)
+    let i: I = new C()
+    /// @Error(TCE007)
+    let j: J = new C()
+    let s: Self1 = new D()
+    return 0
+}

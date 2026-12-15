@@ -1,0 +1,96 @@
+from std.io import println
+from std.unit.test import TestUnit, UnitSet
+
+
+type KeyValuePair<K, V> = struct {
+    key: K,
+    value: V,
+}
+
+type Map<K, V> = class {
+    let arr: KeyValuePair<K, V>[]
+
+    fn init() {
+        this.arr = []
+    }
+
+    fn insert(key: K, mut value: V) -> void {
+        for let i: uint = 0 ; i < this.arr.length ; i+=1 {
+            if (this.arr[i].key == key) {
+                this.arr[i].value = value
+                return
+            }
+        }
+
+        this.arr.resize(this.arr.length+1)
+
+        this.arr[-1] = ({key: key, value: value} as KeyValuePair<K, V>)
+    }
+
+    fn get(key: K) -> V? {
+        for let i: uint = 0 ; i < this.arr.length; i+=1 {
+            if this.arr[i].key == key {
+                return this.arr[i].value
+            }
+        }
+        return null
+    }
+
+    fn remove(key: K) -> bool {
+        let i: uint = 0
+        for i = 0; i < this.arr.length; i+=1 {
+            if this.arr[i].key == key {
+                // Remove the element
+                for let j: uint = i ; j < this.arr.length-1 ; j+=1 {
+                    this.arr[j] = this.arr[j+1]
+                }
+                this.arr.resize(this.arr.length-1)
+
+                return true
+            }
+        }
+        return false
+    }
+
+    fn size() -> uint {
+        return this.arr.length
+    }
+}
+
+type Integer = class {
+    let value: int
+
+    fn init(v: int) {
+        this.value = v
+    }
+
+    fn toString() -> string {
+        return "Integer(" + this.value + ")"
+    }
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    let myMap: Map<string, Integer> = new Map<string, Integer>()
+
+    myMap.insert("one", new Integer(1))
+    myMap.insert("two", new Integer(2))
+    myMap.insert("three", new Integer(3))
+
+    let oneValue: Integer? = myMap.get("one")
+    rn.assert_eq<int>(oneValue!.value, 1)
+
+    let success: bool = myMap.remove("two")
+    rn.assert_eq<bool>(success, true)
+
+    let twoValue: Integer? = myMap.get("two")
+    rn.assert_obj_null<Integer>(twoValue)
+
+    rn.assert_eq<uint>(myMap.size(), 2)
+}
+
+fn test6() -> uint {
+    let test_1 = new TestUnit("test 1", "Tests the map class", test_case_1)
+    let set = new UnitSet("STD Test 6", "Tests map", [test_1])
+
+    return set.run()
+}

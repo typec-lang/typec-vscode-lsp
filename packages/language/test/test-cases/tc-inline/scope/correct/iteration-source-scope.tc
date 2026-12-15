@@ -1,0 +1,41 @@
+/**
+ * Iteration bindings exist only in the loop body; the source, range bounds and step
+ * resolve outside them (3.8). Each source below names the outer declaration that the
+ * binding hides inside the body.
+ */
+fn sameName(xs: int[]) -> int {
+    foreach xs in xs {
+        let t: int = xs
+    }
+    return 0
+}
+
+fn indexAndValue(i: int[]) -> int {
+    foreach i, v in i {
+        let w: int = v
+    }
+    return 0
+}
+
+fn rangeBound(n: int) -> int {
+    foreach n in 0, n {
+        let m: int = n
+    }
+    return 0
+}
+
+fn rangeStep(n: uint) -> int {
+    foreach n in 0, 10, n {
+        let m: int = n
+    }
+    return 0
+}
+
+fn nested(rows: int[][]) -> int {
+    foreach rows in rows {
+        foreach rows in rows {
+            let cell: int = rows
+        }
+    }
+    return 0
+}

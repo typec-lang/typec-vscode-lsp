@@ -1,0 +1,48 @@
+from std.io import printlnNum
+
+// Stress test: heavy select usage.
+// 4 producers, each sends 500 values (value=1) to their own channel.
+// 1 consumer does 2000 selects across all 4 channels, sums values.
+// Expected: 2000
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(1)
+    }
+}
+
+fn selector(ch1: channel<uint>, ch2: channel<uint>, ch3: channel<uint>, ch4: channel<uint>, total: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        select {
+            v1 << ch1 => sum = sum + v1,
+            v2 << ch2 => sum = sum + v2,
+            v3 << ch3 => sum = sum + v3,
+            v4 << ch4 => sum = sum + v4
+        }
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch1 = channel<uint>(128)
+    let ch2 = channel<uint>(128)
+    let ch3 = channel<uint>(128)
+    let ch4 = channel<uint>(128)
+
+    let per_producer: uint = 500
+
+    spawn producer(ch1, per_producer)
+    spawn producer(ch2, per_producer)
+    spawn producer(ch3, per_producer)
+    spawn producer(ch4, per_producer)
+
+    let total: uint = per_producer * 4
+    let p = spawn selector(ch1, ch2, ch3, ch4, total)
+    let (result, status) = p.await()
+
+    // Expected: 2000
+    printlnNum(result)
+
+    return 0
+}

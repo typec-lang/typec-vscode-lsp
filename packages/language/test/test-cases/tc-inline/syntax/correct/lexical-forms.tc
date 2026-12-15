@@ -1,0 +1,47 @@
+/**
+ * Accepted lexical forms (B.1, B.2, B.4): ASCII whitespace including tab, vertical tab
+ * and form feed; Unicode whitespace inside strings and comments; complete block
+ * comments, which do not nest; semicolons between the parts of a for header; the
+ * contextual words `from` and `ptr`, and `self`, `array`, `partial`, `readonly` and
+ * `returnof`, as ordinary names; `opaque<ptr>`.
+ * Lexical errors: syntax/incorrect/lexical-errors.tc and syntax/incorrect/reserved-words.tc.
+ */
+type Handle = opaque<ptr>
+
+fn whitespace() -> string {
+	let _a = 1+ 2
+    let s = "no break　wide" //  　
+    /*   */
+    return s
+}
+
+fn comments() -> int {
+    /**/
+    /***/
+    /* a / * b * / c **/
+    return 1
+}
+
+fn forHeaders() -> int {
+    let total = 0
+    for let i = 0; i < 3; i += 1 {
+        for let j = 0; j < i; j += 1 {
+            total += j
+        }
+    }
+    for ; ; {
+        break
+    }
+    return total
+}
+
+fn names() -> int {
+    let ptr = 1
+    let from = 2
+    let self = 3
+    let array = 4
+    let partial = 5
+    let readonly = 6
+    let returnof = 7
+    return ptr + from + self + array + partial + readonly + returnof
+}

@@ -1,0 +1,14 @@
+/// Test early exit narrowing with reference types
+
+type Wrapper = class {
+    let data: uint = 0
+}
+
+fn testEarlyReturn(*x: Wrapper?) -> Wrapper {
+    if x == null {
+        return new Wrapper()
+    }
+    /// @Type(x): Wrapper
+    let y = x
+    return y
+}

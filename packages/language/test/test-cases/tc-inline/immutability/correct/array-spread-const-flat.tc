@@ -1,0 +1,50 @@
+// Test: Spreading const arrays with flat element types into mutable context is allowed.
+
+type Color = enum {
+    Red,
+    Green,
+    Blue
+}
+
+fn main() {
+    // Integer arrays
+    let const nums = [1, 2, 3]
+    /// @NoError
+    let _arr1 = [...nums, 4]
+
+    // Bool arrays
+    let const flags = [true, false, true]
+    /// @NoError
+    let _arr2 = [...flags, false]
+
+    // String arrays (string is immutable, flat)
+    let const names = ["Alice", "Bob"]
+    /// @NoError
+    let _arr3 = [...names, "Charlie"]
+
+    // Enum arrays
+    let const colors = [Color.Red, Color.Green]
+    /// @NoError
+    let _arr4 = [...colors, Color.Blue]
+
+    // Const-to-const spreading (always OK, any element type)
+    let const structs = [{x: 1}, {x: 2}]
+    /// @NoError
+    let const _arr5 = [...structs, {x: 3}]
+
+    // Mutable-to-mutable (always OK, any element type)
+    let mutArr = [{x: 1}, {x: 2}]
+    /// @NoError
+    let _arr6 = [...mutArr, {x: 3}]
+
+    // Multiple const array spreads, all flat elements
+    let const a = [1, 2]
+    let const b = [3, 4]
+    /// @NoError
+    let _arr7 = [...a, ...b, 5]
+
+    // Spread with no additional elements
+    let const src = [1, 2, 3]
+    /// @NoError
+    let _arr8 = [...src]
+}

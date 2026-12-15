@@ -1,0 +1,25 @@
+fn getValues1() -> uint[] = match 1 {
+    0 => [1],
+    1 => [1],
+    _ => [0]
+}
+
+fn getValues2() -> {x: uint, y: uint, z: f32} = {x: 1, y: 1, z: 1.0f}
+fn getValues3() -> {x: uint, y: uint, z: f32} = {x: 1, y: 1, z: 1.0f}
+
+
+// Test 1: Lambda parameter inference from function signature
+
+/// @Type(mapU32): fn(arr: uint[], f: fn(_: uint) -> uint) -> uint[]
+fn mapU32(arr: uint[], f: fn(uint) -> uint) -> uint[] {
+    let result: uint[] = []
+    return result
+}
+
+fn testLambdaInference() {
+    let nums: uint[] = [1, 2, 3]
+    // Lambda parameter 'x' should infer as uint from map's signature
+    
+    /// @Type(x): uint
+    let doubled = mapU32(nums, fn(x) = x * 2)  // x inferred as uint
+}

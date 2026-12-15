@@ -1,0 +1,87 @@
+/**
+ * Tests for basic type inference
+ * - Primitive types
+ * - Struct types
+ * - Type inference
+ */
+
+// Primitive integer types
+fn testIntegers() -> void {
+    /// @Type(a): uint
+    let a: uint = 255u
+    /// @Type(b): uint
+    let b: uint = 65535u
+    /// @Type(c): uint
+    let c: uint = 4294967295u
+    /// @Type(d): uint
+    let d: uint = 18446744073709551615u
+    
+    /// @Type(e): int
+    let e: int = -128i
+    /// @Type(f): int
+    let f: int = -32768i
+    /// @Type(g): int
+    let g: int = -2147483648i
+    /// @Type(h): int
+    let h: int = -9223372036854775808i
+}
+
+// Primitive float types
+fn testFloats() -> void {
+    /// @Type(floatX): f32
+    let floatX = 3.14f
+    /// @Type(floatY): f64
+    let floatY: f64 = 2.718281828
+}
+
+// Primitive bool and string
+fn testBoolString() -> void {
+    /// @Type(flag): bool
+    let flag: bool = true
+    /// @Type(message): string
+    let message: string = "hello"
+}
+
+// Struct type
+type Point = struct {
+    x: f64,
+    y: f64,
+}
+
+fn testStruct() -> void {
+    /// @Type(origin): Point
+    let origin: Point = { x: 0.0, y: 0.0 }
+    /// @Type(px): f64
+    let px = origin.x
+}
+
+// Type inference with primitives
+fn testInference() -> void {
+    /// @Type(inferredU32): int
+    let inferredU32 = 42
+    /// @Type(inferredF64): f64
+    let inferredF64 = 3.14
+    /// @Type(inferredBool): bool
+    let inferredBool = false
+    /// @Type(inferredString): string
+    let inferredString = "test"
+}
+
+// Type inference with struct via duck typing
+fn testStructInference() -> void {
+    /// @Type(point): struct { x: f64, y: f64 }
+    let point = { x: 1.0, y: 2.0 }
+    /// @Type(xCoord): f64
+    let xCoord = point.x
+}
+
+// Binary operations preserve types
+fn testBinaryOps() -> void {
+    /// @Type(sum): uint
+    let sum = 10u + 20u
+    /// @Type(product): int
+    let product = 5i * 3i
+    /// @Type(quotient): f64
+    let quotient = 100.0 / 4.0
+}
+

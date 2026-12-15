@@ -1,0 +1,34 @@
+from std.io import printlnNum
+
+// Edge case: near-unbuffered channel (capacity 1).
+// Forces near-rendezvous on every send since buffer can only hold 1 item.
+// Producer sends 0..49, consumer sums them all.
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i)
+    }
+}
+
+fn consumer(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(1)
+    let count: uint = 50
+
+    spawn producer(ch, count)
+    let p = spawn consumer(ch, count)
+    let (result, status) = p.await()
+
+    // Sum of 0+1+...+49 = 49*50/2 = 1225
+    printlnNum(result)
+
+    return 0
+}

@@ -1,0 +1,7 @@
+type Object3D = interface {
+    fn dostuff(mut x: {x: uint, y: uint})  // Interface expects mut
+}
+
+type Mesh = class Object3D {
+    fn dostuff(x: {x: uint, y: uint}) {}
+}

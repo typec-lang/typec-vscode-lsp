@@ -1,0 +1,41 @@
+// Negative tests: the overload-over-generic fix must NOT over-loosen the
+// assignability check. Calling an overloaded interface/class method with an
+// argument whose element type is in NEITHER declared overload (a `bool[]`, or a
+// generic constrained to a set DISJOINT from the overloads) must still fail.
+
+type Backend = interface {
+    fn run(a: f32[]) -> f32
+    fn run(a: f64[]) -> f64
+}
+type Kernels = class {
+    mut fn init() {}
+    fn run(a: f32[]) -> f32 = 1.0f
+    fn run(a: f64[]) -> f64 = 2.0
+}
+
+// 1. Concrete bool[] arg — matches no overload (interface): call.no-matching-overload (3.9).
+fn callIfaceWithBool(b: Backend) -> void {
+    let bs: bool[] = [true, false]
+    /// @Error(TCE451)[12:21]: no overload of 'run' accepts these arguments
+    let r = b.run(bs)
+}
+
+// 2. Concrete bool[] arg — matches no overload (class direct call): call.no-matching-overload (3.9).
+fn callClassWithBool(k: Kernels) -> void {
+    let bs: bool[] = [true, false]
+    /// @Error(TCE451)[12:21]: no overload of 'run' accepts these arguments
+    let r = k.run(bs)
+}
+
+// 3. A generic constrained to a set DISJOINT from the overloads (int | uint):
+//    the type-preserving check must reject it (no member maps to an overload),
+//    so the call does NOT type-check. The fix must not silently accept it; here
+//    the int/uint element type matches no `run` overload, so member resolution
+//    reports an error (it does not over-loosen into a spurious success).
+type BadBox<U: int | uint> = class {
+    let data: U[]
+    let b: Backend
+    mut fn init(data: U[], b: Backend) { this.data = data this.b = b }
+    /// @Error(TCE021): Array element types are not compatible
+    fn via() = this.b.run(this.data)
+}

@@ -1,0 +1,105 @@
+// Comprehensive test cases for variant contextual typing
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+type Option<T> = variant {
+    Some(value: T),
+    None
+}
+
+// Test 1: Basic variant constructor inference from context
+fn processResult<T>(f: fn() -> Result<T, string>) -> Result<T, string> {
+    return f()
+}
+
+fn test1() {
+    // Result.Ok(42) infers to Result<int, never>
+    // which is assignable to Result<int, string> via covariance
+    let const result = processResult(fn() = Result.Ok(42))
+}
+
+// Test 2: Lambda with explicit return type matching variant
+fn test2() {
+    let f: fn() -> Result<uint, string> = fn() = Result.Ok(10)
+    let r = f()
+}
+
+// Test 3: Array of variant constructors with unified types
+fn test3() {
+    // Should infer as Result<int, string>[]
+    let results: Result<int, string>[] = [Result.Ok(1), Result.Err("error")]
+}
+
+// Test 4: Nested variant types
+type NestedResult<T> = Result<Result<T, string>, string>
+
+fn test4() {
+    let nested: NestedResult<int> = Result.Ok(Result.Ok(42))
+}
+
+// Test 5: Option with struct inside
+fn test5() {
+    let opt: Option<{x: uint, y: uint}> = Option.Some({x: 10, y: 20})
+}
+
+// Test 6: Variant in function parameter
+fn processOption<T>(opt: Option<T>, default: T) -> T {
+    return match opt {
+        Option.Some(v) => v,
+        Option.None() => default
+    }
+}
+
+fn test6() {
+    let value = processOption(Option.Some(42), 1)
+}
+
+// Test 7: Higher-order functions with variants
+fn mapResult<T, U, E>(mut r: Result<T, E>, f: fn(a: T) -> U) -> Result<U, E> {
+    return match r {
+        Result.Ok(v) => Result.Ok(f(v)),
+        Result.Err(e) => Result.Err(e)
+    }
+}
+
+fn test7() {
+    let r: Result<int, string> = Result.Ok(10)
+    let doubled = mapResult(r, fn(x: int) = x * 2)
+}
+
+// Test 8: Contextual typing in variable declarations
+fn test8() {
+    let r1: Result<uint, string> = Result.Ok(42)
+    let r2: Result<int, bool> = Result.Err(true)
+}
+
+// Test 9: Match expression with variant inference
+fn test9() {
+    let r: Result<int, string> = Result.Ok(42)
+    let value = match r {
+        Result.Ok(v) => v,
+        Result.Err(_) => 0
+    }
+}
+
+// Test 10: Tuple with variants
+fn test10() {
+    let tuple: {x: Result<int, string>, y: Option<uint>} = {x: Result.Ok(1), y: Option.Some(2)}
+}
+
+// Test: Variant constructors cannot be stored in variables or passed as parameters
+
+
+fn get<T>(mut v: T) -> Option<T> {
+    if true {
+        return Option.Some<T>(v) 
+    }
+    return Option.None()
+}
+
+fn test(){
+    let z: Option<uint> = get(1u)
+}

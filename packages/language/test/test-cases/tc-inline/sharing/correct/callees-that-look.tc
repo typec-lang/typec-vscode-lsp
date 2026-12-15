@@ -1,0 +1,20 @@
+// A call through a function value is free when no function of its type taken as a value
+// here passes its argument to a process (3.7.2).
+fn lookText(xs: string[]) { let n = xs.length  let m = n }
+fn eachText(xs: string[], f: fn(x: string[]) -> void) { f(xs) }
+fn noneOfThatClassForwards(f: fn(xs: string[]) -> void) {
+    let xs = ["a"]
+    f(xs)
+    xs.push("b")
+}
+fn callbackLooks() {
+    let xs = ["a"]
+    eachText(xs, fn(y: string[]) { lookText(y) })
+    xs.push("b")
+}
+fn namedCallbackLooks() {
+    let xs = ["a"]
+    eachText(xs, lookText)
+    xs.push("b")
+}
+fn main() -> int { return 0 }

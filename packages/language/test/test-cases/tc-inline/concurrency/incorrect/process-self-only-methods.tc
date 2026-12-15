@@ -1,0 +1,19 @@
+/// process.link/unlink/monitor expect a process argument.
+/// process.trapExit expects an integer argument.
+/// Passing wrong types should be an error.
+
+fn main() {
+    let x: uint = 42
+
+    /// @Error: process.link() expects a process argument
+    let st = process.link(x)
+
+    /// @Error: process.unlink() expects a process argument
+    process.unlink(x)
+
+    /// @Error: process.monitor() expects a process argument
+    process.monitor(x)
+
+    /// @Error: process.trapExit() expects an integer argument
+    process.trapExit("on")
+}

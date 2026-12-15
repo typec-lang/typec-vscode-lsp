@@ -1,0 +1,30 @@
+/**
+ * operator.invalid-signature (2.9.13): operator headers are judged in interfaces as in
+ * classes; `++`/`--` return their own type with its own parameters; a default is allowed
+ * only on an index of `[]`/`[]=` after the first, never on a `[]=` value or another operator.
+ */
+type I = interface {
+    /// @Error(TCE350)
+    fn -(a: I, b: I) -> int
+    /// @Error(TCE350)
+    fn <(o: I)
+    fn ++() -> I
+}
+type Box<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+    fn ++() -> Box<T> = this
+    /// @Error(TCE350)
+    fn --() -> Box<int> = new Box<int>(1)
+}
+type Bad = class {
+    mut fn init() {}
+    /// @Error(TCE350)
+    fn [](i: int = 0) -> int = i
+    /// @Error(TCE350)
+    fn +(o: int = 1) -> int = o
+    /// @Error(TCE350)
+    fn []=(i: int, v: int = 0) {}
+}
+/// @Error(TCE350)
+fn order(x: interface { fn <(o: int) -> int }) -> int = 0

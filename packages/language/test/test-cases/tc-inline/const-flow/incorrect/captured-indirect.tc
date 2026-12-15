@@ -1,0 +1,92 @@
+// Indirect calls can return fresh or writable data. Only the closure body is barred from writing through a capture.
+type Obj = struct { r: Obj?, n: int }
+type Holder = struct { f: fn() -> void }
+fn coin() -> bool = true
+
+fn c21_main(mut q: Obj, mut *k: Obj) -> void {
+    let h = fn(*a: Obj) -> Obj = a
+    if coin() { h = fn(a: Obj) -> Obj = {r: null, n: 0} }
+    let x = h(q)
+    x.r = k
+}
+
+fn c23_main(mut k: Obj) -> void {
+    let h = fn() -> Obj = {r: null, n: 0}
+    if coin() { h = fn() -> Obj = {r: null, n: 1} }
+    let x = h()
+    x.r = k
+}
+
+fn c37_main(mut q: Obj, f: fn(a: Obj) -> Obj) -> void {
+    let const _x = f(q)
+}
+
+fn c53_main(mut q: Obj) -> void {
+    /// @Error(TCE481)
+    let k = fn() -> void { q.r = q }
+    k()
+}
+
+fn c56_main(mut q: Obj) -> void {
+    let k = fn() -> Obj = q
+    let x = k()
+    x.r = x
+}
+
+fn c58_main(p: Obj) -> void {
+    let k = fn() -> Obj = p
+    let const _x = k()
+}
+
+fn c60_main() -> void {
+    let const a: Obj = {r: null, n: 0}
+    let _k = fn() -> void {
+        let _n = a.n
+    }
+}
+
+fn c64_main(mut q: Obj) -> void {
+    let k = fn(*m: Obj) -> Obj = m
+    let x = k(q)
+    x.r = x
+}
+
+fn c66_main(p: Obj) -> void {
+    let k = fn(*m: Obj) -> Obj = m
+    let const _x = k(p)
+}
+
+fn c82_main(mut q: Obj) -> void {
+    /// @Error(TCE481)
+    let k = fn() -> void { q.r = q }
+    k()
+}
+
+// The control of the shared-capture-bit precision cases 85 and 86: the mutable value alone.
+fn c87_main(mut q: Obj) -> void {
+    /// @Error(TCE481)
+    let k = fn() -> void { q.r = q }
+    k()
+}
+
+// Spec 3.7: a mut parameter the lambda only returns takes a protected input (case 68 as the spec reads it).
+fn c68_main(p: Obj) -> void {
+    let k = fn(mut *m: Obj) -> Obj = m
+    let const _x = k(p)
+}
+
+// Unrelated fresh data stays mutable next to an opaque call.
+fn freshBesideOpaque(f: fn() -> Obj) -> void {
+    let const r = f()
+    let y: Obj = {r: null, n: 0}
+    y.n = r.n
+}
+
+// Spec 3.7.1: a local function value whose sole target creates and returns new data.
+fn soleTarget() -> void {
+    let make = fn() -> Obj = {r: null, n: 0}
+    let xs = make()
+    xs.n = 3
+}
+
+fn main() -> int { return 0 }

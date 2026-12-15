@@ -1,0 +1,42 @@
+/// Test functions missing return on some paths
+
+/// Missing return in else branch
+/// @Error(TCE292): Not all code paths return a value
+fn missingElse(x: int) -> int {
+    if x > 0 {
+        return x
+    }
+}
+
+/// If-without-else, no return after
+/// @Error(TCE292): Not all code paths return a value
+fn noReturnAfterIf(x: int) -> int {
+    if x > 0 {
+        return x
+    }
+}
+
+/// Empty body with non-void return
+/// @Error(TCE292): Not all code paths return a value
+fn emptyBody() -> uint {
+}
+
+/// A lambda with a result misses its return like a function
+fn lambdas(c: bool) -> int {
+    /// @Error(TCE292): Not all code paths return a value
+    let a = fn() -> int { if c { return 1 } }
+    /// @Error(TCE292): Not all code paths return a value
+    let b = fn() { if c { return 1 } }
+    return a() + b()
+}
+
+/// A coroutine ends with return on every path (2.5.10)
+/// @Error(TCE295)
+cfn fallsOff() -> int {
+    yield 1
+}
+
+/// @Error(TCE295)
+cfn fallsOffVoid() -> void {
+    yield
+}

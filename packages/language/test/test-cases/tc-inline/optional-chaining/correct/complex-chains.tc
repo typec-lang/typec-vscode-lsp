@@ -1,0 +1,60 @@
+// @test: Test complex optional chaining scenarios
+// Tests edge cases and complex chaining patterns
+
+type Data = interface {
+    fn getValue() -> string
+    fn getNext() -> Data?
+    fn getArray() -> string[]
+}
+
+type Wrapper = interface {
+    fn unwrap() -> Data?
+    fn transform() -> Wrapper?
+}
+
+fn main() {
+    let w: Wrapper? = null
+    let d: Data? = null
+    
+    // ✅ Multiple ?. in same chain
+    let v1 = w?.unwrap()?.getValue()
+    // v1: uint?
+    
+    // ✅ Complex nested optional chain
+    let v2 = w?.transform()?.unwrap()?.getNext()?.getValue()
+    // v2: uint?
+    
+    // ✅ Optional chain with index access and !
+    let v3 = d?.getArray()![0]
+    // v3: uint?
+    
+    // ✅ Optional chain with multiple index accesses
+    let matrix: uint[][]? = null
+    let v4 = matrix![0][1]
+    // v4: uint?
+    
+    // ✅ Null coalescing after optional chain
+    let v5 = d?.getValue() ?? "0"
+    // v5: uint (unwrapped by ??)
+    
+    // ✅ Optional chain in function argument
+    fn proc(x: string?) -> void {}
+    proc(d?.getValue())
+    // Passes uint? to function expecting uint?
+    
+    // ✅ Optional chain in binary expression
+    let sum = (d?.getValue() ?? "0") + 10
+    // sum: uint
+    
+    // ✅ Optional chain in conditional
+    if (d?.getValue()?.length() ?? 0) == 5 {
+        // Comparison with uint? and uint is valid
+    }
+
+    /// @Type(len): uint
+    let len = d?.getValue()?.length() ?? 0
+    
+    // ✅ Optional chain with array construction
+    let arr = [d?.getValue(), d?.getNext()?.getValue()]
+    // arr: uint?[]
+}

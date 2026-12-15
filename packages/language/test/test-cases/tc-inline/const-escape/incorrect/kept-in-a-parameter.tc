@@ -1,0 +1,44 @@
+/**
+ * Spec 3.7: "Storing a reference into a field or into a collection makes it reachable through
+ * that storage and through every object that reaches that storage. Later permission checks take
+ * this into account whichever way the store was written". A function that keeps a part of one
+ * parameter in the object of another says so: after the call the holder reaches it.
+ */
+type Node = class {
+    let n: int
+    let kids: Node?[]
+    mut fn init() { this.n = 0  this.kids = [] }
+    fn add(*k: Node?) { this.kids.push(k) }
+}
+fn graft(mut a: Node, *b: Node) { a.kids.push(b.kids[0u]) }
+fn graftM(mut a: Node, *b: Node) { a.add(b.kids[0u]) }
+fn graftTwice(mut a: Node, *b: Node) { graft(a, b) }
+fn stores(mut a: Node, *b: Node, mut c: Node) { a.n = 1  c.kids.push(b) }
+
+fn directStore(mut x: Node, *p: Node) {
+    graft(x, p)
+    x.kids[0u]!.n = 1
+}
+fn methodStore(mut x: Node, *p: Node) {
+    graftM(x, p)
+    x.kids[0u]!.n = 1
+}
+fn throughAHelper(mut x: Node, *p: Node) {
+    graftTwice(x, p)
+    x.kids[0u]!.n = 1
+}
+fn intoALocal(p: Node) {
+    let x = new Node()
+    graft(x, p)
+    x.kids[0u]!.n = 1
+}
+fn theHolderOnly(mut x: Node, *p: Node, mut y: Node) {
+    stores(x, p, y)
+    y.kids[0u]!.n = 1
+}
+fn constPart(mut x: Node) {
+    let c: const Node = new Node()
+    /// @Error(TCE195)
+    graft(x, c)
+}
+fn main() -> int = 0

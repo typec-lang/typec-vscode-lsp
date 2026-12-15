@@ -1,0 +1,54 @@
+/**
+ * Nearest legal cases for decl.duplicate-name (2.2.3, 2.2.4, 2.5.9, 3.8): overloads share
+ * a name, a nested scope may reuse an outer name, and an inner block may hide a parameter.
+ */
+namespace math { fn abs(x: int) -> int = x }
+namespace trig { fn abs(x: int) -> int = x }
+
+// functions overload each other, at the top level and in a block
+fn twice(x: int) -> int = x * 2
+fn twice(x: string) -> string = x + x
+
+type P = struct { x: int }
+namespace shapes {
+    // a namespace member may take a name the enclosing scope uses
+    type P = struct { y: int }
+    fn math() -> int = 0
+    let const total = 1
+}
+
+let const total = 2
+
+fn innerBlockHidesParameter(x: int) -> int {
+    let y = x + 1
+    {
+        let x = 2
+        return x + y
+    }
+    return y
+}
+
+fn nestedOverloads() -> int {
+    fn pick(a: int) -> int = a
+    fn pick(a: string) -> int = 1
+    return pick(1) + pick("a")
+}
+
+fn lambdaParameterHiddenInInnerBlock() -> int {
+    let f = fn(v: int) -> int {
+        if v > 0 {
+            let v = 1
+            return v
+        }
+        return v
+    }
+    return f(1)
+}
+
+fn siblingBlocks() -> int {
+    { let a = 1 }
+    { let a = 2 }
+    return 0
+}
+
+fn parameterNamedLikeGlobal(total: int) -> int = total

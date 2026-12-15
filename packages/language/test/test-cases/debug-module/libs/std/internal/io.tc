@@ -1,0 +1,20 @@
+// Method ordinals must match typev/typev/ffi/ffi_stdio.c's
+// stdio_functions[] table exactly. STDIO_NUM_FUNCTIONS = 8.
+extern io from "stdio" = {
+    // 0: print_str
+    fn print_str(s: string) -> void
+    // 1: println_str
+    fn println_str(s: string) -> void
+    // 2: eprint_str
+    fn eprint_str(s: string) -> void
+    // 3: eprintln_str
+    fn eprintln_str(s: string) -> void
+    // 4: flush
+    fn flush() -> void
+    // 5: flush_stderr
+    fn flush_stderr() -> void
+    // 6: string_from_bytes
+    fn string_from_bytes(bytes: uint[]) -> string
+    // 7: read_line
+    fn read_line() -> string
+}

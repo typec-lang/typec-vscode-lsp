@@ -1,0 +1,50 @@
+/// Channel trySend method:
+/// - channel.trySend(value) returns ChannelStatus (non-blocking send)
+/// - sender.trySend(value) returns ChannelStatus
+/// - Works with various element types
+
+from std.concurrent.primitives import ChannelStatus
+
+type Message = struct {
+    id: uint,
+    text: string
+}
+
+fn main() {
+    // trySend on channel<uint>
+    let ch1 = channel<uint>(4)
+    /// @Type(status1): ChannelStatus
+    let status1 = ch1.trySend(42)
+
+    // trySend on channel<string>
+    let ch2 = channel<string>(2)
+    /// @Type(status2): ChannelStatus
+    let status2 = ch2.trySend("hello")
+
+    // trySend on channel<Message> (struct type)
+    let ch3 = channel<Message>(8)
+    let msg: Message = {id: 1, text: "test"}
+    /// @Type(status3): ChannelStatus
+    let status3 = ch3.trySend(msg)
+
+    // trySend on sender<uint>
+    let s: sender<uint> = ch1
+    /// @Type(status4): ChannelStatus
+    let status4 = s.trySend(100)
+
+    // trySend on sender from getSender()
+    let s2 = ch3.getSender()
+    /// @Type(status5): ChannelStatus
+    let status5 = s2.trySend({id: 2, text: "via sender"})
+
+    // Compare trySend result with ChannelStatus variants
+    if status1 == ChannelStatus.Ok {
+        // sent successfully
+    }
+    if status1 == ChannelStatus.Full {
+        // channel is full, non-blocking
+    }
+    if status1 == ChannelStatus.Closed {
+        // channel was closed
+    }
+}

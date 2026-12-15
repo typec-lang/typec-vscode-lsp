@@ -1,0 +1,27 @@
+// ✅ Valid: lambda with do-expression and explicit return type - integer literal contextually typed
+
+let const a = fn (x: uint, y: uint) -> uint =
+    do {
+        return 0
+    }
+
+// ✅ Valid: lambda with do-expression, if/else branches contextually typed
+let const b = fn (x: uint) -> uint =
+    do {
+        return if x > 10 => 1 else 0
+    }
+
+// ✅ Valid: lambda with do-expression returning f32
+let const c = fn (x: f32) -> f32 =
+    do {
+        return 0.0
+    }
+
+// ✅ Valid: function returning result of lambda-with-do-expression
+fn testLambdaDo() -> uint {
+    let f = fn (x: uint) -> uint =
+        do {
+            return x
+        }
+    return f(42)
+}

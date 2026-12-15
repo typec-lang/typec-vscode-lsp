@@ -1,0 +1,29 @@
+// Test: Variant constructors cannot be stored in variables or passed as parameters
+
+type Option<T> = variant {
+    Some(value: T),
+    None
+}
+
+/// @Error(TCE131): Variant constructor 'Some' expects 1 argument(s), but got 0
+let z = Option.Some<uint>()// @error TCE135
+
+// ❌ ERROR: Cannot pass variant constructor as parameter
+fn testPassConstructor(f: fn(uint) -> Option<uint>) -> Option<uint> {
+    return f(42)
+}
+
+// ✅ OK: Calling variant constructor directly
+let validOption = Option.Some(42)
+
+// ✅ OK: Calling variant constructor in function
+fn createSome(x: uint) -> Option<uint> {
+    return Option.Some(x)
+}
+
+
+/// @Error(TCE135): Variant constructors must be called
+let zz = Option.Some
+
+/// @Error(TCE135): Variant constructors must be called
+let y: fn() -> Option.Some<uint> = fn() = Option.Some

@@ -1,0 +1,98 @@
+/// Exhaustive while loop narrowing tests
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+fn isDog(a: Animal) -> a is Dog {
+    return a is Dog
+}
+
+/// 1. While with != null
+fn testWhileNotNull(x: Box?) -> void {
+    while x != null {
+        /// @Type(x): Box
+        let const a = x
+        break
+    }
+}
+
+/// 2. While with is check
+fn testWhileIs(a: Animal) -> void {
+    while a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+        break
+    }
+}
+
+/// 3. While with type guard
+fn testWhileTypeGuard(a: Animal) -> void {
+    while isDog(a) {
+        /// @Type(a): Dog
+        let const d = a
+        break
+    }
+}
+
+/// 4. While with truthiness
+fn testWhileTruthiness(x: Box?) -> void {
+    while x {
+        /// @Type(x): Box
+        let const a = x
+        break
+    }
+}
+
+/// 5. While with && condition
+fn testWhileAnd(x: Box?, a: Animal) -> void {
+    while x != null && a is Dog {
+        /// @Type(x): Box
+        let const bx = x
+        /// @Type(a): Dog
+        let const d = a
+        break
+    }
+}
+
+/// 6. No narrowing outside while
+fn testNoNarrowingOutsideWhile(x: Box?) -> void {
+    while x != null {
+        /// @Type(x): Box
+        let const a = x
+        break
+    }
+    /// @Type(x): Box?
+    let const b = x
+}
+
+/// 7. While with negated null check
+fn testWhileNegatedNull(x: Box?) -> void {
+    while !(x == null) {
+        /// @Type(x): Box
+        let const a = x
+        break
+    }
+}
+
+/// 8. While preserves outer narrowing
+fn testWhilePreservesOuter(x: Box?, y: Box?) -> void {
+    if x != null {
+        while y != null {
+            /// @Type(x): Box
+            let const a = x
+            /// @Type(y): Box
+            let const b = y
+            break
+        }
+    }
+}

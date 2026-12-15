@@ -1,0 +1,7 @@
+fn pick(value: uint) -> uint = value
+fn pick(value: string) -> string = value
+
+fn size(value: int) -> int = value
+fn size(value: uint) -> uint = value
+
+fn keep(value: bool) -> bool = value

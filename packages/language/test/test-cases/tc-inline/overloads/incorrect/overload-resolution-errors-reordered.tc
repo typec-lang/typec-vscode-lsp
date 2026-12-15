@@ -1,0 +1,91 @@
+/**
+ * Overload resolution errors (3.9, 2.5.4, 2.9.9.1): ambiguity is never settled by
+ * declaration order or by the expected result type. This file is
+ * overloads/incorrect/overload-resolution-errors.tc with every overload set declared in
+ * the other order; both report the same errors. Nearest legal forms:
+ * overloads/correct/overload-choice.tc.
+ */
+
+fn h(x: uint) -> uint = 2u
+fn h(x: int) -> int = 1
+
+fn m(a: uint, b: int) -> int = 2
+fn m(a: int, b: uint) -> int = 1
+
+fn q(xs: uint[]) -> int = 2
+fn q(xs: int[]) -> int = 1
+
+fn e(xs: string[]) -> int = 2
+fn e(xs: int[]) -> int = 1
+
+fn t(a: int?, b: int, c: int) -> int = 2
+fn t(a: int, b: int?, c: int?) -> int = 1
+
+fn pb(x: byte) -> int = 2
+fn pb(x: int) -> int = 1
+
+type Cell = struct { v: int }
+fn fill(mut c: Cell, x: string) -> int = 2
+fn fill(mut c: Cell, x: int) -> int = 1
+// `c` may not be mutated here, so neither overload is suitable.
+fn fillFromConst(c: Cell) -> int = fill(c, 1i)
+
+fn ret(f: fn(x: int) -> bool) -> int = 2
+fn ret(f: fn(x: int) -> string) -> int = 1
+
+fn k(x: string) -> int = 2
+fn k(x: int) -> int = 1
+
+fn ap(f: fn(x: string) -> int) -> int = 2
+fn ap(f: fn(x: int) -> int) -> int = 1
+
+type SP = struct { x: int }
+type SQ = struct { x: uint }
+fn sv(q: SQ) -> int = 2
+fn sv(p: SP) -> int = 1
+
+fn name(x: string) -> string = x
+fn name(x: int) -> string = "int"
+
+type Box = class {
+    let v: int
+    mut fn init(x: uint) { this.v = 0 }
+    mut fn init(x: int) { this.v = x }
+}
+
+fn main() -> int {
+    /// @Error(TCE116)[12:16]: ambiguous literal - the argument could be int or uint
+    let a = h(7)
+    /// @Error(TCE116)[18:22]: ambiguous literal - the argument could be int or uint
+    let b: uint = h(7)
+    /// @Error(TCE116)[12:19]: ambiguous literal - the argument could be int or uint
+    let c = m(1, 2)
+    /// @Error(TCE116)[12:21]: ambiguous literal - the argument could be int[] or uint[]
+    let d = q([1, 2])
+    /// @Error(TCE116)[12:22]: ambiguous literal - the argument could be { x: int } or { x: uint }
+    let w = sv({x: 1})
+    /// @Error(TCE450)[12:17]: ambiguous call to 'e'
+    let f = e([])
+    /// @Error(TCE116)[13:18]: ambiguous literal - the argument could be int or byte
+    let pv = pb(3)
+    /// @Error(TCE451)[13:27]: no overload of 'ret' accepts these arguments
+    let rv = ret(fn(x) = x)
+    let i: int = 1
+    /// @Error(TCE450)[12:22]: ambiguous call to 't'
+    let g = t(i, i, i)
+    /// @Error(TCE451)[12:19]: no overload of 'k' accepts these arguments
+    let n = k(true)
+    /// @Error(TCE020)[12:15]: Function call argument count mismatch: Expected 1 argument(s), but got 0
+    let o = k()
+    /// @Error(TCE450)[12:25]: ambiguous call to 'ap'
+    let p = ap(fn(x) = 1)
+    /// @Error(TCE450)[12:16]: ambiguous function value 'name'
+    let u = name
+    /// @Error(TCE450)[35:39]: ambiguous function value 'name'
+    let v: fn(x: bool) -> string = name
+    /// @Error(TCE116)[14:24]: ambiguous literal - the argument could be int or uint
+    let box = new Box(1)
+    /// @Error(TCE451)[14:27]: No matching 'init' method found
+    let bad = new Box(true)
+    return 0
+}

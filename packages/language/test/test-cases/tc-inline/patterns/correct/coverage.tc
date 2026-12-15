@@ -1,0 +1,20 @@
+/**
+ * Arms that jointly cover every value (2.11.6).
+ */
+type Event = variant { Flag(enabled: bool), Done }
+type Tree = variant { Leaf, Node(left: Tree, right: Tree) }
+type Point = struct { x: int, y: bool }
+type Boxed<T> = variant { One(v: T), Zero }
+
+fn cases(e: Event, t: Tree, n: bool?, xs: int[], p: Point, g: Boxed<bool>) -> int {
+    let a = match e { Event.Flag(true) => 1, Event.Flag(false) => 2, Event.Done => 3 }
+    let b = match e { Event.Flag => 1, Event.Done() => 2 }
+    let c = match t { Tree.Leaf => 0, Tree.Node(Tree.Leaf, _) => 1, Tree.Node(Tree.Node(_, _), _) => 2 }
+    let d = match n { true => 1, false => 2, null => 3 }
+    let f = match xs { [...rest] => 1 }
+    let h = match p { { y: true } => 1, { y: false } => 2 }
+    let i = match g { Boxed.One(true) => 1, Boxed.One(false) => 2, Boxed.Zero => 3 }
+    return a + b + c + d + f + h + i
+}
+
+fn main() -> int = 0

@@ -1,0 +1,32 @@
+/**
+ * A narrowing made before a loop survives the loop when nothing in the loop can undo it:
+ * the loop does not assign the variable. The loop's own condition narrows on every iteration.
+ */
+type P = struct { f: int }
+type Node = class {
+    let v: int
+    let next: Node?
+    mut fn init(v: int) { this.v = v  this.next = null }
+}
+
+fn untouched(n: int) -> int {
+    let x: P? = {f: 7}
+    if x == null { return 0 }
+    let s = 0
+    for let i = 0; i < n; i = i + 1 {
+        for let j = 0; j < 2; j = j + 1 { s = s + x.f }
+    }
+    return s
+}
+
+fn walk(mut head: Node?) -> int {
+    let cur = head
+    let s = 0
+    while cur != null {
+        s = s + cur.v
+        cur = cur.next
+    }
+    return s
+}
+
+fn main() -> int = 0

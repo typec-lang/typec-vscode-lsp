@@ -1,0 +1,59 @@
+// Test coroutine call validation with correct arguments
+
+cfn loop(*x: uint[]) -> uint {
+    yield x[0]
+    yield x[1]
+    return x[1]
+}
+
+fn main() {
+    /// @Type(co): coro(*x: uint[]) -> uint
+    let co = coro loop
+    
+    /// @Type(x): uint
+    let x = co([1u, 2, 3])  // yields uint ✅
+
+    /// @Type(y): uint
+    let y = co([4u, 5, 6])  // yields uint ✅
+
+    /// @Type(z): uint
+    let z = co([7u, 8, 9])  // yields uint ✅
+    
+    // Verify return type is uint
+    let result: uint = co([10u, 11])
+}
+
+// Test with different parameter types
+/// @Type(stringGen): cfn(prefix: string, count: uint) -> string
+cfn stringGen(prefix: string, count: uint) -> string {
+    yield prefix
+    return prefix
+}
+
+fn testStrings() {
+    let co = coro stringGen
+    // Correct calls
+    let a = co("hello", 5)
+    let b = co("world", 10)
+    
+    // Verify return type is string
+    let result: string = co("test", 1)
+}
+
+// Test with no parameters
+/// @Type(simpleGen): cfn() -> uint
+cfn simpleGen() -> uint {
+    yield 1
+    yield 2
+    return 2
+}
+
+fn testNoParams() {
+    /// @Type(co): coro() -> uint
+    let co = coro simpleGen
+    // Correct call with no arguments
+    let x = co()
+    
+    // Verify return type is uint
+    let result: uint = co()
+}

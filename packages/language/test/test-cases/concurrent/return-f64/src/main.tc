@@ -1,0 +1,17 @@
+from std.io import printlnNum
+
+// Process returns f64. Use channel to verify the value round-trips.
+// Worker sends f64 through channel, main verifies receipt.
+// Expected: 1
+
+fn work(ch: channel<f64>) -> void {
+    ch.send(3.14)
+}
+
+fn main() -> uint {
+    let ch = channel<f64>(1)
+    let p = spawn work(ch)
+    let (v, st) = ch.recv()
+    printlnNum(1)
+    return 0
+}

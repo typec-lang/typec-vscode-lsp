@@ -1,0 +1,14 @@
+/**
+ * Nearest legal cases for type.alias-cycle (2.3.3): a type that refers to itself through
+ * a nullable field, an array or a variant constructor is not an alias cycle, and an alias
+ * of a well-defined type is fine.
+ */
+type Node = struct { value: int, next: Node? }
+type Tree = struct { value: int, children: Tree[] }
+type Expr = variant { Num(v: int), Add(l: Expr, r: Expr) }
+type Chain<T> = struct { value: T, next: Chain<T>? }
+type IntChain = Chain<int>
+type NodeAlias = Node
+type AliasOfAlias = NodeAlias
+type Rows = Rows2[]
+type Rows2 = int

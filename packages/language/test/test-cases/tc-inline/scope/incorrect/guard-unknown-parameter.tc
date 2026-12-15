@@ -1,0 +1,4 @@
+/** function.guard-unknown-parameter (2.5.6): a guard names a parameter of its own function. */
+type Point = struct { x: int }
+/// @Error(TCE456)
+type BadType = fn(p: int) -> other is int

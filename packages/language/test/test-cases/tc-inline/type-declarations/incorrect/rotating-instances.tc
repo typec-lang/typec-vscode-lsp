@@ -1,0 +1,9 @@
+// A type whose definition names an instance that can hold no first value (2.3.3): every
+// constructor of `Rotate<R, R>` needs an `R`, which is that instance again.
+type Rotate<P, Q> = variant { End(value: P), Next(value: Rotate<Q, P>) }
+type Box<T> = struct { value: T }
+/// @Error(TCE390)
+type ClosedRotation = Rotate<ClosedRotation, ClosedRotation>
+/// @Error(TCE390)
+type BoxedRotation = Rotate<BoxedRotation, Box<BoxedRotation>>
+fn main() -> int = 0

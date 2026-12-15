@@ -1,0 +1,37 @@
+/**
+ * Used by the following tests:
+ * - typing
+ */
+
+/// @Type(fib): fn(n: uint) -> uint
+fn fib(n: uint) -> uint =
+	match n {
+		0 => 0,
+		1 => 1,
+		_ => fib(n - 1) + fib(n - 2),
+	}
+
+
+fn main () -> void {
+	/// @Type(x): uint
+	let x = fib(10)
+	test(null)
+	let y: {x: uint}? = {x: 5}
+	let z = test(y)
+	let a = test({x: 10})
+
+	let const w = new Whatever()
+	let b = w.test(null)
+	let c = w.test(y)
+	let d = w.test({x: 15})
+}
+
+fn test(param: {x: uint}?) -> bool {
+	return false
+}
+
+type Whatever = class {
+	fn test(param: {x: uint}?) -> bool {
+		return false
+	}
+}

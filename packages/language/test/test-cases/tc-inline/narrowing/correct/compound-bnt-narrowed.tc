@@ -1,0 +1,21 @@
+/// Regression guard: compound assignment on a nullable basic type must remain
+/// valid inside a null-check that narrows the type. The TCE177 BNT operator
+/// gate must continue to fire on the *narrowed* leftType (not on the declared
+/// slot type), so `x += 1` inside `if x != null` is accepted.
+
+fn testCompoundAssignInNarrow() -> void {
+    let x: int? = 5
+    if x != null {
+        /// @Type(x): int
+        x += 1
+        x -= 2
+        x *= 3
+    }
+}
+
+fn testCompoundAssignNullableUint() -> void {
+    let n: uint? = 10
+    if n != null {
+        n += 5
+    }
+}

@@ -1,0 +1,33 @@
+/// Test logical operator narrowing with reference types
+
+type Item = class {
+    let name: string = ""
+}
+
+fn testAndNarrowing(x: Item?, y: Item?) -> void {
+    if x != null && y != null {
+        /// @Type(x): Item
+        let const a = x
+        /// @Type(y): Item
+        let const b = y
+    }
+}
+
+fn testNotNarrowing(x: Item?) -> void {
+    if !(x == null) {
+        /// @Type(x): Item
+        let const a = x
+    }
+}
+
+fn testOrFalseNarrowing(x: Item?, y: Item?) -> void {
+    if x == null || y == null {
+        // At least one is null - no narrowing (conservative)
+    } else {
+        // Both are non-null
+        /// @Type(x): Item
+        let const a = x
+        /// @Type(y): Item
+        let const b = y
+    }
+}

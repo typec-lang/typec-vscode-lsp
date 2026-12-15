@@ -1,0 +1,64 @@
+/**
+ * Operator method headers (2.9.13), checked at the declaration in classes and prototypes
+ * [operator.invalid-signature]: binary operators take one operand, unary ones none;
+ * ordering comparisons return bool, # returns string, ++/-- return the declaring type;
+ * [] takes at least one index, []= returns void; [-] takes one uint distance and [-]= a
+ * uint distance and the value, returning void. Nearest legal headers:
+ * operator-overload/correct/operator-signatures.tc.
+ */
+type Grid = class {
+    let cells: int[]
+
+    mut fn init() {
+        this.cells = [0, 0, 0, 0]
+    }
+
+    /// @Error(TCE350)[7:8]: operator '*' takes exactly one operand, found 2
+    fn *(a: Grid, b: Grid) -> Grid = this
+
+    /// @Error(TCE350)[7:8]: operator '~' takes no operand, found 1
+    fn ~(other: Grid) -> Grid = this
+
+    /// @Error(TCE350)[7:8]: operator '+' takes one operand (binary) or none (unary), found 2
+    fn +(a: Grid, b: Grid) -> Grid = this
+
+    /// @Error(TCE350)[25:28]: operator '<' returns bool, not 'int'
+    fn <(other: Grid) -> int = 0
+
+    /// @Error(TCE350)[31:35]: operator '>=' returns bool, not 'Grid'
+    fn >= | ge(other: Grid) -> Grid = this
+
+    /// @Error(TCE350)[14:17]: operator '#' returns string, not 'int'
+    fn #() -> int = 1
+
+    /// @Error(TCE350)[15:18]: operator '++' returns the type it is declared on, 'Grid', not 'int'
+    fn ++() -> int = 1
+
+    /// @Error(TCE350)[7:9]: operator '[]' takes at least one index
+    fn []() -> int = 0
+
+    /// @Error(TCE350)[31:34]: operator '[]=' returns void, not 'int'
+    fn []=(i: uint, v: int) -> int = v
+
+    /// @Error(TCE350)[14:17]: operator '[-]' takes a 'uint' distance, not 'int'
+    fn [-](i: int) -> int = 0
+
+    /// @Error(TCE350)[7:11]: operator '[-]=' takes a 'uint' distance and the assigned value, found 1 parameter
+    fn [-]=(i: uint) -> void { }
+}
+
+type Cell = struct { v: int }
+
+prototype Cell {
+    /// @Error(TCE350)[7:8]: operator '/' takes exactly one operand, found 0
+    fn /() -> Cell = this
+
+    /// @Error(TCE350)[26:30]: operator '<=' returns bool, not 'Cell'
+    fn <=(other: Cell) -> Cell = this
+
+    /// @Error(TCE350)[15:18]: operator '--' returns the type it is declared on, 'Cell', not 'int'
+    fn --() -> int = 0
+
+    /// @Error(TCE350)[7:11]: operator '[-]=' takes a 'uint' distance and the assigned value, found 3 parameters
+    fn [-]=(i: uint, v: int, w: int) -> void { }
+}

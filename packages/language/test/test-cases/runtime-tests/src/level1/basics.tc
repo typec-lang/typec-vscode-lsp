@@ -1,0 +1,219 @@
+
+from std.io import println
+from std.unit.test import TestUnit, UnitSet
+
+fn swap(mut arr: int[], i: uint, j: uint) {
+    let temp: int = arr[i]
+    arr[i] = arr[j]
+    arr[j] = temp
+    return
+}
+
+// Partition function for the quicksort
+fn partition(mut arr: int[], low: uint, high: uint) -> uint {
+    let pivot: int = arr[high]
+    let i: uint = low
+    // i = low - 1 results in an MAX_U64,
+    // hence we just postpone incrementing i
+
+    for let j = low; j < high; j = j + 1 {
+        
+        if arr[j] < pivot {
+            swap(arr, i, j)
+            i = i + 1
+        }
+    }
+    swap(arr, i , high)
+    return (i)
+}
+
+// The main quicksort function
+fn quickSort(mut arr: int[], low: uint, high: uint) -> void {
+    
+    if low < high {
+        let pi: uint = partition(arr, low, high)
+        if(pi > 0) {
+            quickSort(arr, low, pi - 1)
+        }
+        if((pi) < high) {
+            quickSort(arr, pi + 1, high)
+        }
+    }
+}
+
+
+// A function to print the array
+fn serializeArray(arr: int[]) {
+    let str: string = "Array: "
+    for let i: uint = 0; i < arr.length; i += 1 {
+        let element  = arr[i]
+        //str.cat(element).cat(", ")
+        str = str + element + ", "
+    }
+
+    return str
+}
+
+type Array = class {
+    let data: int[]
+    let length: uint
+    let capacity: uint
+
+    fn init() {
+        this.data = []
+        this.length = 0
+        this.capacity = 0
+    }
+
+    fn init(capacity: uint) {
+        this.data = []
+        this.length = 0
+        this.capacity = capacity
+        this.data.resize(capacity)
+    }
+
+    fn push(element: int) {
+        if(this.length == this.capacity) {
+            this.capacity = this.capacity * 2 + 1
+            this.data.resize(this.capacity)
+        }
+        this.data[this.length] = element
+        this.length = this.length + 1
+        return
+    }
+
+    fn pop() -> int {
+        if(this.length == 0) {
+            return 0
+        }
+        this.length = this.length - 1
+        return this.data[this.length]
+    }
+
+    fn print() {
+        let str = "vector<"
+        for let i: uint = 0; i < this.length; i = i + 1 {
+            str = str + this.data[i]
+            if(i < this.length - 1) {
+                str = str + ", "
+            }
+        }
+
+        println(str+">")
+    }
+
+    fn __index__(index: uint) -> int {
+        return this.data[index]
+    }
+
+    fn __index_set__(i1: uint, i2: uint, value: int) {
+        this.data[i1+i2] = value
+    }
+}
+
+fn test_case_1(mut runner: TestUnit) {
+    let arr1: Array = new Array(10)
+    arr1.push(1)
+    arr1.push(2)
+    arr1.push(3)
+    arr1.push(4)
+    arr1.push(5)
+
+    runner.assert_eq<int>(arr1.data[0], 1)
+    runner.assert_eq<int>(arr1.data[1], 2)
+    runner.assert_eq<int>(arr1.data[2], 3)
+    runner.assert_eq<int>(arr1.data[3], 4)
+    runner.assert_eq<int>(arr1.data[4], 5)
+
+    arr1[1, 1] = 100
+    
+    runner.assert_eq<int>(arr1.data[2], 100)
+}
+
+type BasicArray = class {
+    let data: int[]
+    
+    fn init(mut data: int[]) {
+        this.data = data
+    }
+
+    fn eq(other: BasicArray) -> bool {
+        if(this.data.length != other.data.length) {
+            return false
+        }
+
+        for let i: uint = 0; i < this.data.length; i = i + 1 {
+            if(this.data[i] != other.data[i]) {
+                return false
+            }
+        }
+
+        return true
+    }
+
+    fn toString() {
+        let str = "["
+        for let i: uint = 0; i < this.data.length; i = i + 1 {
+            str = str + this.data[i]
+            if(i < this.data.length - 1) {
+                str = str + ", "
+            }
+        }
+
+        return str + "]"
+    }
+}
+
+fn test_case_2(mut runner: TestUnit) {
+    let arr: int[] = [1, 10, 7, 8, 9, 1, 5]
+
+    runner.assert_eq<uint>(arr.length, 7)
+
+    let n: uint = arr.length 
+    quickSort(arr, 0, n-1)
+    
+    let gt_arr: int[] = [1, 1, 5, 7, 8, 9, 10]
+
+    println(serializeArray(arr))
+    println(serializeArray(gt_arr))
+
+    let expectedArray = new BasicArray(gt_arr)
+    let actualArray = new BasicArray(arr)
+
+    runner.assert_obj_eq<BasicArray>(actualArray, expectedArray)
+}
+
+fn fib(x: int) -> int {
+    if x == 0 {
+        return 0
+    } else if x == 1 {
+        return 1
+    } else {
+        return fib(x - 1) + fib(x - 2)
+    }
+}
+
+let const x: fn(y: int) -> int = fib
+let const z = x(5)
+
+fn test_case_3(mut runner: TestUnit) {
+    let xx = fib(10)
+    let y = x(10)
+    let a = fib(5)
+
+    runner.assert_eq<int>(xx, y)
+    runner.assert_eq<int>(y, 55)
+    runner.assert_eq<int>(xx, 55)
+    runner.assert_eq<int>(a, 5)
+    runner.assert_eq<int>(a, 5)
+}
+
+
+fn basics() {
+    let test_1 = new TestUnit("test 1", "Random Array", test_case_1)
+    let test_2 = new TestUnit("test 2", "Quick sort", test_case_2)
+    let test_3 = new TestUnit("test 3", "Fib-recursive", test_case_3)
+    let set = new UnitSet("STD Test 3", "Tests random stuff", [test_1, test_2, test_3])
+
+    return set.run()
+}

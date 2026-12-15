@@ -1,0 +1,36 @@
+/// Select expression (expression form):
+/// - Uses => with expression bodies
+/// - Must have a default case (_ => expr)
+/// - recv: variable << channel => expr
+/// - send: channel >> value => expr
+
+fn main() {
+    let ch1 = channel<uint>(1)
+    let ch2 = channel<string>(1)
+
+    ch1.send(42)
+
+    // Select expression with recv and default
+    let result = select {
+        x << ch1 => x + 1u,
+        _ => 0u
+    }
+
+    // Select expression with multiple recv cases
+    ch1.send(10)
+    ch2.send("hello")
+
+    let val = select {
+        n << ch1 => n * 2,
+        s << ch2 => 99u,
+        _ => 0u
+    }
+
+    // Select with send case
+    let ch3 = channel<uint>(1)
+    let sendResult = select {
+        x << ch1 => x,
+        ch3 >> 42 => 0u,
+        _ => 100u
+    }
+}

@@ -1,0 +1,59 @@
+/// BNT v2: type checker guards for invalid nullable basic type usage
+
+/// A nullable basic global may start as null.
+let const g: int? = null
+
+/// TCE174: BNT in FFI parameters and return types
+extern bad_ffi from "libtest" {
+    /// @Error(TCE174): FFI method parameter 'x' cannot have nullable basic type
+    fn ffi_fn(x: int?) -> void
+
+    /// @Error(TCE174): FFI method return type cannot be nullable basic type
+    fn ffi_ret() -> bool?
+}
+
+/// TCE177: binary operators on unnarrowed BNT
+fn test_unnarrowed_ops(x: int?, y: int?) {
+    /// @Error(TCE177): Operator '<' cannot be applied to unnarrowed nullable basic type
+    let a = x < y
+
+    /// @Error(TCE177): Operator '+' cannot be applied to unnarrowed nullable basic type
+    let b = x + 1
+
+    /// @Error(TCE177): Operator '-' cannot be applied to unnarrowed nullable basic type
+    let c = x - y
+}
+
+/// TCE177: unary operators on unnarrowed BNT
+fn test_unary_bnt(x: int?) {
+    /// @Error(TCE177): Unary operator '-' cannot be applied to unnarrowed nullable basic type
+    let a = -x
+
+    /// @Error(TCE177): Unary operator '~' cannot be applied to unnarrowed nullable basic type
+    let b = ~x
+}
+
+/// TCE177: postfix operators on unnarrowed BNT
+fn test_postfix_bnt() {
+    let x: int? = maybeInt()
+    /// @Error(TCE177): Postfix operator '++' cannot be applied to unnarrowed nullable basic type
+    x++
+}
+
+/// TCE177: compound assignment on unnarrowed BNT
+fn test_compound_assign_bnt() {
+    let x: int? = maybeInt()
+    /// @Error(TCE177): Compound assignment '+=' cannot be applied to nullable basic type
+    x += 1
+}
+
+/// TCE176 was lifted in Phase 7: closures may now capture nullable basic types.
+/// The runtime threads the captured null bit through closure->upbm.
+/// (Positive runtime test lives at typev/test/closures-nullable/.)
+
+/// TCE170: double-nullable
+type NullableInt = int?
+/// @Error(TCE170): Double-nullable type is not allowed
+type DoubleNull = NullableInt?
+
+fn maybeInt() -> int? = 5

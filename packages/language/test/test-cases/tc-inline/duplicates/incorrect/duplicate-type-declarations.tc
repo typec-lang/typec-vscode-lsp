@@ -1,0 +1,64 @@
+// Test duplicate type declarations - should report errors
+
+// Duplicate types in module
+type Point = uint
+/// @Error(TCE088): Duplicate type 'Point'
+type Point = f32
+
+// Multiple duplicates
+type Vec2 = struct { x: uint, y: uint }
+type Vec3 = struct { x: uint, y: uint, z: uint }
+/// @Error(TCE088): Duplicate type 'Vec2'
+type Vec2 = struct { x: f32, y: f32 }
+/// @Error(TCE088): Duplicate type 'Vec3'
+type Vec3 = uint
+
+// Duplicate type with three declarations
+type Counter = uint
+/// @Error(TCE088): Duplicate type 'Counter'
+type Counter = uint
+/// @Error(TCE088): Duplicate type 'Counter'
+type Counter = int
+
+// Duplicate types in namespace
+namespace Math {
+    type Vector = struct { x: f32, y: f32 }
+    /// @Error(TCE088): Duplicate type 'Vector'
+    type Vector = struct { x: f64, y: f64 }
+}
+
+// Multiple duplicates in namespace
+namespace Graphics {
+    type Color = uint
+    type Size = struct { width: uint, height: uint }
+    /// @Error(TCE088): Duplicate type 'Color'
+    type Color = struct { r: uint, g: uint, b: uint }
+    /// @Error(TCE088): Duplicate type 'Size'
+    type Size = uint
+}
+
+// Nested namespace with duplicates
+namespace Outer {
+    type Data = uint
+    /// @Error(TCE088): Duplicate type 'Data'
+    type Data = f32
+    
+    namespace Inner {
+        type Info = string
+        /// @Error(TCE088): Duplicate type 'Info'
+        type Info = uint
+    }
+}
+
+// Different types of type declarations
+type BasicType = uint
+/// @Error(TCE088): Duplicate type 'BasicType'
+type BasicType = struct { value: uint }
+
+type FuncType = fn(uint) -> uint
+/// @Error(TCE088): Duplicate type 'FuncType'
+type FuncType = fn(f32) -> f32
+
+type UnionType = uint | f32
+/// @Error(TCE088): Duplicate type 'UnionType'
+type UnionType = uint | f64

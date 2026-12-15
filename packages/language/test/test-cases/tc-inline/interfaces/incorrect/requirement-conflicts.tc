@@ -1,0 +1,51 @@
+// Requirements with the same name and parameter types must agree on result type,
+// parameter mutability and purity; otherwise combining them is an error (3.1.16).
+type NumberSource = interface { fn read() -> int }
+type TextSource = interface { fn read() -> string }
+
+/// @Error(TCE008)[41:51]: Inherited requirements 'read() -> int' and 'read() -> string' differ in result type
+type BadResult = interface NumberSource, TextSource {}
+
+/// @Error(TCE005)[21:46]: has conflicting result type
+type BadResultJoin = NumberSource & TextSource
+
+// A child cannot redeclare an inherited requirement with a different result, even one
+// that would fit the inherited result.
+type Shape = interface { fn area() -> f64 }
+type Square = interface Shape {
+    /// @Error(TCE008)[4:21]: cannot redeclare inherited requirement 'area() -> f64' with a different result type
+    fn area() -> f64?
+}
+
+type MutFill = interface { fn fill(mut xs: int[]) -> void }
+type ConstFill = interface { fn fill(xs: int[]) -> void }
+
+/// @Error(TCE008)[33:42]: differ in parameter mutability
+type BadMut = interface MutFill, ConstFill {}
+
+/// @Error(TCE005)[18:37]: has conflicting parameter mutability
+type BadMutJoin = MutFill & ConstFill
+
+type ChildMut = interface MutFill {
+    /// @Error(TCE008)[4:30]: with a different parameter mutability
+    fn fill(xs: int[]) -> void
+}
+
+type PureSize = interface { fn size() -> uint }
+type PlainSize = interface { mut fn size() -> uint }
+
+/// @Error(TCE008)[35:44]: method 'size' of 'PureSize' and 'size' of 'PlainSize' combine with different receiver mutability: one requirement cannot have both
+type BadPure = interface PureSize, PlainSize {}
+
+/// @Error(TCE005)[19:39]: method 'size' of 'PureSize' and 'size' of 'PlainSize' combine with different receiver mutability: one requirement cannot have both
+type BadPureJoin = PureSize & PlainSize
+
+// Several differences at once are one conflict naming each of them.
+type Everything = interface { fn put(mut xs: int[]) -> int }
+type Nothing = interface { mut fn put(xs: int[]) -> string }
+
+/// @Error(TCE008)[36:43]: differ in parameter mutability, purity, result type
+type BadAll = interface Everything, Nothing {}
+
+// A conflict inside one parent is reported on that parent only.
+type UsesBad = interface BadResult { fn other() -> int }

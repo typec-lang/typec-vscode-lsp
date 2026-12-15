@@ -1,0 +1,8 @@
+fn getValues() -> (string, uint[], uint, uint, {x: f32, y: f32}) {
+    return ("hello", [1, 2, 3], 1, 42, {x: 1.0f, y: 2.0f})
+}
+
+fn main() {
+    /// @Type(getValues): fn() -> (string, uint[], uint, uint, { x: f32, y: f32 })
+    let (a, b, _, d, e) = getValues()
+}

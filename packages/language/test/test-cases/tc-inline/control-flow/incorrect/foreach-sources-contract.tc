@@ -1,0 +1,37 @@
+/**
+ * foreach.not-iterable (2.10.7): a nullable source, a number, a coroutine instance that is
+ * not called, a void coroutine, an object without hasNext() -> bool and next() -> (K, V);
+ * foreach.zero-step (2.10.7.2); for.invalid-initializer (2.10.6); literal.out-of-range for
+ * a bound that does not fit the iterator's annotation.
+ */
+cfn one(a: int) -> int { yield a  return a }
+cfn none(a: int) -> void {
+    yield
+    return
+}
+type NoHasNext = class { mut fn init() {}  fn next() -> (int, int) = (0, 1) }
+fn maybe() -> int[]? = null
+fn main(b: bool) -> int {
+    let n = 0
+    /// @Error(TCE530)
+    foreach x in maybe() { n += x }
+    /// @Error(TCE530)
+    foreach x in 5 { n += 1 }
+    let a = coro one
+    /// @Error(TCE530)
+    foreach v in a { }
+    let c = coro none
+    /// @Error(TCE530)
+    foreach v in c(1) { }
+    /// @Error(TCE530)
+    foreach v in new NoHasNext() { }
+    /// @Error(TCE531)
+    foreach i in 0, 5, 0 { n += 1 }
+    /// @Error(TCE531)
+    foreach i in 0, 5, -0 { n += 1 }
+    /// @Error(TCE115)
+    foreach i: byte in 0, 300 { n += 1 }
+    /// @Error(TCE532)
+    for while b { }; b; { break }
+    return n
+}

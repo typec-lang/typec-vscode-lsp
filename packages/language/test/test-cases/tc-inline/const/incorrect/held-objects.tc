@@ -1,0 +1,281 @@
+/**
+ * Const group 17 (spec 3.7, 3.1.15.1, 3.1.17.1; design section 5e): what an object holds.
+ * A store written from outside the object (a field, an element, a push, through an alias or
+ * through a holder) is seen by every later check; an object that gives what a method without
+ * a body returned to a function value it holds keeps the two apart where it is given what it
+ * holds and at every later store; a `let const` pointer handle keeps its read-only access
+ * through copies; a read through a const attribute is read-only.
+ */
+type P = struct { x: int }
+type K = class {
+    let ps: P[]
+    let p: P
+    mut fn init(*q: P) { this.ps = []  this.p = q }
+    mut fn bump() { this.p.x = 1 }
+    mut fn bumpFirst() { this.ps[0u].x = 1 }
+    fn *first() -> P = this.ps[0u]
+}
+type Outer = class {
+    let k: K
+    mut fn init(*k: K) { this.k = k }
+    mut fn go() { this.k.bumpFirst() }
+}
+fn copyInto(mut a: K, b: P) { a.ps[0u].x = b.x }
+fn filled(*p: P) -> K {
+    let k = new K({ x: 0 })
+    k.ps.push(p)
+    return k
+}
+
+// a direct store, then a method that writes what the object holds
+fn storePush(p: P) {
+    let k = new K({ x: 0 })
+    k.ps.push(p)
+    k.bumpFirst()
+}
+fn storeAliases(p: P) {
+    let k = new K({ x: 0 })
+    let a = k.ps
+    a.push(p)
+    let k2 = k
+    k2.bumpFirst()
+}
+fn storeElement(p: P) {
+    let q: P = { x: 0 }
+    let k = new K(q)
+    k.ps.push(q)
+    k.ps[0u] = p
+    k.bumpFirst()
+}
+fn storeField(p: P) {
+    let k = new K({ x: 0 })
+    k.p = p
+    k.bump()
+}
+fn storeBesideAHolder(p: P) {
+    let k = new K({ x: 0 })
+    let o = new Outer(k)
+    k.ps.push(p)
+    o.go()
+}
+fn storeThroughAHolder(p: P) {
+    let o = new Outer(new K({ x: 0 }))
+    o.k.ps.push(p)
+    o.go()
+}
+fn storeReadBack(p: P) {
+    let k = new K({ x: 0 })
+    k.ps.push(p)
+    let e = k.first()
+    e.x = 1
+}
+fn storeInAResult(p: P) {
+    let k = filled(p)
+    k.bumpFirst()
+}
+fn storeThenSeparation() {
+    let x: P = { x: 0 }
+    let k = new K({ x: 0 })
+    k.ps.push(x)
+    copyInto(k, x)
+}
+fn storeInAParameter(mut k: K, *p: P) {
+    let k2 = k
+    k.ps.push(p)
+    k2.bumpFirst()
+}
+
+// an object that gives what a method without a body returned to a function value it holds
+type St = struct { n: int }
+type Src = interface {
+    fn *next() -> St
+    fn *mapper() -> fn(v: St) -> int
+}
+type Arr = class Src {
+    let items: St[]
+    mut fn init(mut *items: St[]) { this.items = items }
+    fn *next() -> St = this.items[0u]
+    fn mapper() -> fn(v: St) -> int = fn(v: St) -> int = v.n
+    mut fn add(mut *s: St) { this.items.push(s) }
+}
+type Gen = class Src {
+    let g: fn() -> St
+    mut fn init(mut *g: fn() -> St) { this.g = g }
+    fn next() -> St = this.g()
+    fn mapper() -> fn(v: St) -> int = fn(v: St) -> int = v.n
+}
+// a class whose `mapper` gives back a function value it was given: `mapper` may give back one that writes
+type Handed = class Src {
+    let m: fn(v: St) -> int
+    mut fn init(mut *m: fn(v: St) -> int) { this.m = m }
+    fn next() -> St = {n: 0}
+    fn *mapper() -> fn(v: St) -> int = this.m
+}
+type Map = class {
+    let source: Src
+    let fn_: fn(v: St) -> int
+    mut fn init(mut *source: Src, mut *fn_: fn(v: St) -> int) { this.source = source  this.fn_ = fn_ }
+    fn next() -> int = this.fn_(this.source.next())
+    mut fn setFn(mut *g: fn(v: St) -> int) { this.fn_ = g }
+    mut fn setSource(mut *s: Src) { this.source = s }
+    mut fn ownMapper() { this.fn_ = this.source.mapper() }
+}
+type Fns = class {
+    let source: Src
+    let fns: (fn(v: St) -> int)[]
+    mut fn init(mut *source: Src) { this.source = source  this.fns = [] }
+    mut fn add(mut *g: fn(v: St) -> int) { this.fns.push(g) }
+    fn run() -> int {
+        let v = this.source.next()
+        return this.fns[0u](v)
+    }
+}
+fn build(mut *src: Src, mut *g: fn(v: St) -> int) -> Map = new Map(src, g)
+fn fill(mut m: Map, mut *g: fn(v: St) -> int) { m.fn_ = g }
+fn passedOn(mut *src: Src, mut *g: fn(v: St) -> int) -> Map = build(src, g)
+
+fn useBuilt() -> Map {
+    let a: St = { n: 0 }
+    let src = new Arr([a])
+    return new Map(src, fn(v: St) -> int { a.n = a.n + 1  return v.n })
+}
+fn useSourceGivesBack() -> Map {
+    let both: St = { n: 0 }
+    return new Map(new Gen(fn() -> St = both), fn(v: St) -> int { both.n = both.n + 1  return v.n })
+}
+fn useLaterStoreIntoTheSource() -> Map {
+    let a: St = { n: 0 }
+    let b: St = { n: 0 }
+    let src = new Arr([a])
+    let m = new Map(src, fn(v: St) -> int { b.n = b.n + 1  return v.n })
+    src.add(b)
+    return m
+}
+fn useLaterFunction() -> Map {
+    let a: St = { n: 0 }
+    let m = new Map(new Arr([a]), fn(v: St) -> int = v.n)
+    m.setFn(fn(v: St) -> int { a.n = a.n + 1  return v.n })
+    return m
+}
+fn useLaterSource() -> Map {
+    let a: St = { n: 0 }
+    let b: St = { n: 0 }
+    let m = new Map(new Gen(fn() -> St = a), fn(v: St) -> int { b.n = b.n + 1  return v.n })
+    m.setSource(new Arr([b]))
+    return m
+}
+fn useDirectStore() -> Map {
+    let a: St = { n: 0 }
+    let m = new Map(new Arr([a]), fn(v: St) -> int = v.n)
+    m.fn_ = fn(v: St) -> int { a.n = a.n + 1  return v.n }
+    return m
+}
+fn useThroughAnAlias() -> Map {
+    let a: St = { n: 0 }
+    let m = new Map(new Arr([a]), fn(v: St) -> int = v.n)
+    let other = m
+    other.fn_ = fn(v: St) -> int { a.n = a.n + 1  return v.n }
+    return m
+}
+fn useMethodPush() -> Fns {
+    let a: St = { n: 0 }
+    let fs = new Fns(new Arr([a]))
+    fs.add(fn(v: St) -> int { a.n = a.n + 1  return v.n })
+    return fs
+}
+fn useDirectPush() -> Fns {
+    let a: St = { n: 0 }
+    let fs = new Fns(new Arr([a]))
+    fs.fns.push(fn(v: St) -> int { a.n = a.n + 1  return v.n })
+    return fs
+}
+fn useBuilder() -> Map {
+    let a: St = { n: 0 }
+    return build(new Arr([a]), fn(v: St) -> int { a.n = a.n + 1  return v.n })
+}
+fn useTwoBuilders() -> Map {
+    let a: St = { n: 0 }
+    return passedOn(new Arr([a]), fn(v: St) -> int { a.n = a.n + 1  return v.n })
+}
+fn useHelper() -> Map {
+    let a: St = { n: 0 }
+    let m = new Map(new Arr([a]), fn(v: St) -> int = v.n)
+    fill(m, fn(v: St) -> int { a.n = a.n + 1  return v.n })
+    return m
+}
+fn useInsideALambda() -> Map {
+    let a: St = { n: 0 }
+    let mk = fn(mut *s: Src, mut *g: fn(v: St) -> int) -> Map = new Map(s, g)
+    return mk(new Arr([a]), fn(v: St) -> int = v.n)
+}
+
+// a `let const` pointer handle keeps its read-only access through every copy
+type H = opaque<ptr>
+type Box = struct { h: H }
+extern hl from "hl" = {
+    fn open() -> H
+    fn same(h: H) -> H
+    fn touch(mut h: H) -> void
+    fn look(h: H) -> int
+}
+type Keep = class {
+    let h: H
+    mut fn init(*h: H) { this.h = h }
+    mut fn poke() { hl.touch(this.h) }
+    fn peek() -> int = hl.look(this.h)
+}
+fn handleCopies() {
+    let const k = hl.open()
+    let j: H = k
+    /// @Error(TCE481)
+    hl.touch(j)
+    let b: Box = { h: k }
+    /// @Error(TCE481)
+    hl.touch(b.h)
+    let hs: H[] = []
+    hs.push(k)
+    /// @Error(TCE481)
+    hl.touch(hs[0u])
+}
+fn handleReturned() -> H {
+    let const k = hl.open()
+    return k
+}
+fn handleOfAResult() {
+    /// @Error(TCE481)
+    hl.touch(handleReturned())
+}
+fn handleKept() -> int {
+    let const k = hl.open()
+    let c = new Keep(k)
+    /// @Error(TCE481)
+    c.poke()
+    return c.peek()
+}
+
+// a read through a const attribute is read-only, inside the class too
+fn change(mut s: St) { s.n = 1 }
+type Conn = class {
+    let const h: H
+    let const p: St
+    mut fn init() { this.h = hl.open()  this.p = { n: 0 } }
+    /// @Error(TCE481)
+    mut fn poke() { hl.touch(this.h) }
+    /// @Error(TCE195)
+    fn *get() -> St = this.p
+    mut fn alias() {
+        let j = this.p
+        /// @Error(TCE481)
+        j.n = 1
+    }
+    /// @Error(TCE480)
+    mut fn pass() { change(this.p) }
+}
+fn attributeFromOutside() {
+    let c = new Conn()
+    let q = c.p
+    /// @Error(TCE481)
+    q.n = 3
+}
+
+fn main() -> int { return 0 }

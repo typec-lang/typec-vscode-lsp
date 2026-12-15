@@ -1,0 +1,97 @@
+/**
+ * TCE294: a non-nullable attribute left unassigned on some path through `init` (reported on
+ * that `init`), or in a class that declares no `init` at all (reported on the class).
+ */
+fn note() -> int = 1
+
+type NeverAssigned = class {
+    let name: string
+    let tag: int
+    /// @Error(TCE294)
+    mut fn init() { this.tag = 1 }
+}
+
+type OnlyOneBranch = class {
+    let s: string
+    /// @Error(TCE294)
+    mut fn init(flag: bool) { if flag { this.s = "x" } }
+}
+
+type EarlyReturn = class {
+    let s: string
+    /// @Error(TCE294)
+    mut fn init(flag: bool) {
+        if flag { return }
+        this.s = "late"
+    }
+}
+
+type OnlyInLoop = class {
+    let data: int[]
+    /// @Error(TCE294)
+    mut fn init(n: int) {
+        foreach i in 0, n { this.data = [i] }
+    }
+}
+
+/// @Error(TCE294)
+type NoInit = class {
+    let items: string[]
+    fn go() -> uint = this.items.length
+}
+
+type OneOverloadForgets = class {
+    let s: string
+    /// @Error(TCE294)
+    mut fn init() { }
+    mut fn init(v: string) { this.s = v }
+}
+
+// a call assigns nothing
+type UnrelatedCall = class {
+    let s: string
+    /// @Error(TCE294)
+    mut fn init() { let n = note() }
+}
+
+// numbers, bool and enums are assigned too (3.1.17.1)
+type Scalars = class {
+    let n: int
+    let f: f64
+    let b: bool
+    /// @Error(TCE294)
+    mut fn init() { }
+}
+
+/// @Error(TCE294)
+type ScalarNoInit = class {
+    let n: int
+    fn go() -> int = this.n
+}
+
+// a method of the instance assigns nothing either
+type ViaMethod = class {
+    let s: string
+    fn setup() { this.s = "set" }
+    /// @Error(TCE294)
+    mut fn init() { this.setup() }
+}
+
+// the arguments of an optional call may not run
+type Getter = class { mut fn init() {} fn take(s: string) -> void {} }
+type OptionalCall = class {
+    let text: string
+    /// @Error(TCE294)
+    mut fn init(g: Getter?) { g?.take(this.text = "ready") }
+}
+
+// a select without a default may run no arm
+type SelectNoDefault = class {
+    let text: string
+    /// @Error(TCE294)
+    mut fn init(ch: channel<uint>) {
+        select { value << ch { this.text = "ready" } }
+    }
+}
+
+fn main() -> int = 0

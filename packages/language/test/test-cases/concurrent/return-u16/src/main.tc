@@ -1,0 +1,16 @@
+from std.io import printlnNum
+
+// Process returns uint. Spawn, await, widen to uint, print.
+// Expected: 1000
+
+fn work() -> uint {
+    return 1000
+}
+
+fn main() -> uint {
+    let p = spawn work()
+    let (r, s) = p.await()
+    let v: uint = r
+    printlnNum(v)
+    return 0
+}

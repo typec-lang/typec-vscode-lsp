@@ -1,0 +1,11 @@
+
+fn overloadedFn(a: uint) -> f32 {}
+fn overloadedFn(a: f32) -> uint{}
+
+fn map<U, V>(xs: U[], f: fn(a: U) -> V) -> V[] {
+}
+
+fn main() {
+    let c: uint[] = [1,2,3]
+    let e = map(c, fn (x: uint) = overloadedFn(x)) // <- The issue is here
+}

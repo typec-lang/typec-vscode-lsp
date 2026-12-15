@@ -1,0 +1,34 @@
+// A guard result names a parameter of its own header (spec 2.5.6), whatever the header form:
+// a function, a function type, a named or operator method of an interface or a class.
+
+type Point = struct { x: int }
+
+/// @NoError
+fn isPoint(p: Point?) -> p is Point = p != null
+
+/// @NoError
+type GuardFn = fn(p: Point?) -> p is Point
+
+/// @NoError
+type GuardCall = interface { fn ()(p: Point?) -> p is Point }
+
+/// @NoError
+type GuardMethod = interface { fn test(p: Point?) -> p is Point }
+
+type Checker = class GuardCall, GuardMethod {
+    mut fn init() {}
+    /// @NoError
+    fn ()(p: Point?) -> p is Point = p != null
+    /// @NoError
+    fn test(p: Point?) -> p is Point = p != null
+}
+
+/// @NoError
+fn callGuard<T: GuardCall>(f: T, p: Point?) -> bool = f(p)
+
+/// @NoError
+fn useAll(c: Checker, p: Point?) -> int {
+    let g: GuardFn = isPoint
+    if c(p) && c.test(p) && g(p) { return p.x }
+    return 0
+}

@@ -1,0 +1,34 @@
+from std.io import printlnNum
+
+// Large struct with 8 uint fields through channel.
+// 100 structs where f1=i, f8=i. Sum of (f1 + f8) for i=0..99.
+// Expected: 2 * sum(0..99) = 2 * 4950 = 9900.
+
+fn producer(ch: channel<{f1: uint, f2: uint, f3: uint, f4: uint, f5: uint, f6: uint, f7: uint, f8: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({f1: i, f2: 0, f3: 0, f4: 0, f5: 0, f6: 0, f7: 0, f8: i})
+    }
+}
+
+fn consumer(ch: channel<{f1: uint, f2: uint, f3: uint, f4: uint, f5: uint, f6: uint, f7: uint, f8: uint}>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val.f1 + val.f8
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<{f1: uint, f2: uint, f3: uint, f4: uint, f5: uint, f6: uint, f7: uint, f8: uint}>(64)
+    let count: uint = 100
+
+    spawn producer(ch, count)
+    let p = spawn consumer(ch, count)
+    let (result, status) = p.await()
+
+    // Expected: 9900
+    printlnNum(result)
+
+    return 0
+}

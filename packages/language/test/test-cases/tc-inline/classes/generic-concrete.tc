@@ -1,0 +1,13 @@
+type Collectible<T> = interface {
+    fn collect() -> T
+}
+
+type Pokemon = class {
+    fn collect() -> {x: uint, y: uint} {
+        return {x: 1, y: 2}
+    }
+}
+
+fn main() {
+    let p: Collectible<{x: uint, y: uint}> = new Pokemon()
+}

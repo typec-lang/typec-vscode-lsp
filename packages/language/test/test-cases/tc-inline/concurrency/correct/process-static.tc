@@ -1,0 +1,5 @@
+/// Test process.yield()
+
+fn main() {
+    process.yield()
+}

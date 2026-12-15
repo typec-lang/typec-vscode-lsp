@@ -1,0 +1,74 @@
+// A method parameter or result naming the interface itself is not an inheritance edge
+// (3.1.16, 2.3.3): it type-checks and its comparisons terminate.
+type Node = interface {
+    fn *next() -> Node?
+    fn attach(*other: Node) -> Node
+}
+
+type ListNode = class Node {
+    let succ: Node?
+    mut fn init() {
+        this.succ = null
+    }
+    fn *next() -> Node? = this.succ
+    fn attach(*other: Node) -> Node = other
+}
+
+fn walk(*n: Node) -> Node? = n.attach(n).next()
+
+// Interfaces match their normalized requirements, independent of declaration order (3.2).
+type NodeAgain = interface {
+    fn attach(*other: NodeAgain) -> NodeAgain
+    fn *next() -> NodeAgain?
+}
+
+fn sameNodes(*xs: Node[]) -> NodeAgain[] = xs
+
+type XY = interface { fn x() -> int  fn y() -> string }
+type YX = interface { fn y() -> string  fn x() -> int }
+fn sameOrder(*xs: XY[]) -> YX[] = xs
+
+// Inherited and merged requirements count, not where they were declared.
+type HasX = interface { fn x() -> int }
+type HasY = interface { fn y() -> string }
+type XThenY = interface HasX, HasY {}
+type YWithX = interface HasY { fn x() -> int }
+fn sameInherited(*xs: XThenY[]) -> YWithX[] = xs
+fn sameJoin(*xs: (HasX & HasY)[]) -> XY[] = xs
+
+// Alias groups count as sets of names.
+type AliasAB = interface { fn a | b() -> int }
+type AliasBA = interface { fn b | a() -> int }
+fn sameAliases(*xs: AliasAB[]) -> AliasBA[] = xs
+
+// Growing generic instances: the result type names a larger instance at every level;
+// a finite proof relates the two templates.
+type GrowA<T> = interface { fn *get() -> T  fn deeper() -> GrowA<T[]>? }
+type GrowB<T> = interface { fn deeper() -> GrowB<T[]>?  fn *get() -> T }
+fn sameGrowing(*xs: GrowA<int>[]) -> GrowB<int>[] = xs
+
+fn walkGrowing(g: GrowA<int>) -> int[]? {
+    let d = g.deeper()
+    return d?.get()
+}
+
+// Overloads whose parameters are growing instances of the interface itself, declared in
+// different orders: each overload is matched with the one of the same shape.
+type OverW<T> = interface { fn f(x: OverW<T[]>) -> int  fn f(x: OverW<T>) -> int }
+type OverV<T> = interface { fn f(x: OverV<T>) -> int  fn f(x: OverV<T[]>) -> int }
+fn sameGrowingOverloads(*xs: OverW<int>[]) -> OverV<int>[] = xs
+
+// A class whose method result is a growing instance of the interface it implements. The
+// method may not create that larger instance of its own class (2.6.3): see
+// generics/incorrect/expanding-class-instance.tc.
+type Grower<T> = interface { fn grow() -> Grower<T[]>  fn *get() -> T }
+type Cell<T> = class Grower<T> {
+    let v: T
+    mut fn init(mut *v: T) {
+        this.v = v
+    }
+    fn grow() -> Grower<T[]> = throw "no larger cell"
+    fn *get() -> T = this.v
+}
+
+fn useGrower(g: Grower<int>) -> int[] = g.grow().get()

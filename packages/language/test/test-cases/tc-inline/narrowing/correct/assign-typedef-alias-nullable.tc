@@ -1,0 +1,14 @@
+/// Typedef-aliased nullable LHS: covers the case where `inferLHSType`
+/// returns a wrapped type (`NullableType<ReferenceType<uint>>`) instead of
+/// a resolved base type. The contextual-RHS path must unwrap nullable and
+/// resolve the alias so the literal `7` is inferred as `uint`, not `int`.
+
+type MyNum = uint
+
+fn testTypedefAliasedNullable() -> void {
+    let x: MyNum? = 0u
+    if x != null {
+        x = 7
+        x = null
+    }
+}

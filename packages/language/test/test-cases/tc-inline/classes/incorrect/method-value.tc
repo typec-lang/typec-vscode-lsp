@@ -1,0 +1,45 @@
+/**
+ * Methods are called, not taken (2.9.13) [member.method-value]: a class method, a
+ * prototype method or an interface method used as a value is an error at the member name,
+ * as a builtin method already is. Calling it, a static method call, and a lambda wrapping
+ * the call are the nearest legal forms.
+ */
+type Getter = interface {
+    fn get() -> int
+}
+
+type Box = class Getter {
+    let v: int
+
+    mut fn init(v: int) {
+        this.v = v
+    }
+
+    fn get() -> int = this.v
+
+    static fn make() -> Box = new Box(1)
+}
+
+type Vec2 = struct { x: f32, y: f32 }
+
+prototype Vec2 {
+    fn lengthSq() -> f32 = this.x * this.x + this.y * this.y
+}
+
+fn main() -> int {
+    let b = new Box(2)
+    /// @Error(TCE016)[14:17]: 'get' is a method, not a value - call it, 'b.get(…)', or wrap the call in a lambda
+    let g = b.get
+    let i: Getter = b
+    /// @Error(TCE016)[14:17]: 'get' is a method, not a value - call it, 'i.get(…)', or wrap the call in a lambda
+    let h = i.get
+    let p: Vec2 = { x: 1.0f, y: 2.0f }
+    /// @Error(TCE016)[14:22]: 'lengthSq' is a method, not a value - call it, 'p.lengthSq(…)', or wrap the call in a lambda
+    let l = p.lengthSq
+
+    let n = b.get()
+    let m = Box.make()
+    let k = p.lengthSq()
+    let f = fn() = b.get()
+    return n
+}

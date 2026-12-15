@@ -1,0 +1,65 @@
+// Test valid struct field names - no duplicates
+
+// Valid struct type definition
+/// @NoError
+type Point = struct {
+    x: uint,
+    y: uint,
+    z: uint
+}
+
+// Valid struct with multiple fields
+/// @NoError
+type Rectangle = struct {
+    width: uint,
+    height: uint,
+    x: uint,
+    y: uint
+}
+
+// Valid struct construction
+/// @NoError
+let const p1 = {x: 1, y: 2, z: 3}
+
+// Valid construction with spread (no duplicates)
+let const base = {x: 1, y: 2}
+/// @NoError
+let const p2 = {...base, z: 3, w: 4}
+
+// Valid construction with spread overriding (allowed)
+/// @NoError
+let const p3 = {...base, x: 10}
+
+// Complex struct with many unique fields
+/// @NoError
+type User = struct {
+    id: uint,
+    name: string,
+    email: string,
+    age: uint,
+    active: bool
+}
+
+// Nested struct construction (all unique)
+/// @NoError
+let const nested = {
+    point: {x: 1, y: 2},
+    label: "test",
+    value: 42
+}
+
+// Multiple spreads with unique additions
+let const p = {x: 1}
+let const q = {y: 2}
+/// @NoError
+let const combined = {...p, ...q, z: 3}
+
+
+// Single field struct
+/// @NoError
+type Single = struct {
+    value: uint
+}
+
+/// @NoError
+let const single = {value: 42}

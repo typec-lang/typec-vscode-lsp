@@ -1,0 +1,42 @@
+/**
+ * Identical basic membership warns that it succeeds. Different numeric types,
+ * impossible concrete pairs and unsupported array views remain TCE160.
+ * A number to an enum checks its value (enum-coercion/correct/enum-to-integer.tc).
+ */
+type P = struct { x: int }
+type I = interface { fn go() -> int }
+type C = class I { mut fn init() {} fn go() -> int = 7 }
+type V = variant { A(x: int), B(y: int) }
+type E = enum { A, B }
+
+fn main() -> int {
+    let n: int = 42
+    let e = E.A
+    let p: P = {x: 1}
+    let c = new C()
+    let v: V = V.A(1)
+    let bytes: byte[] = [1]
+    let ints: int[] = [1]
+
+    /// @Error(TCE160)
+    let a = 1 as? uint
+    /// @Error(TCE160)
+    let b = (n as? f64)!
+    /// @Warning(TCW010)[17:18]: Cast is guaranteed to succeed
+    let d = e as? E
+    /// @Error(TCE160)
+    let f = (n as? P)!
+    /// @Error(TCE160)
+    let g = (p as? int)!
+    /// @Error(TCE160)
+    let h = (n as? C)!
+    /// @Error(TCE160)
+    let i = (c as? int[])!
+    /// @Error(TCE160)
+    let j = v as? int[]
+    /// @Error(TCE160)
+    let k = (bytes as? string[])!
+    /// @Error(TCE160)
+    let l = (bytes as? int[])!
+    return 0
+}

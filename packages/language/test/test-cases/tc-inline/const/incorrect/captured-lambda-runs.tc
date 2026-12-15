@@ -1,0 +1,123 @@
+// Check capture writes at definition, including closures never called, stored for later, or run by a coroutine. Read-only closures are controls.
+type St = struct { n: int }
+type Box = class {
+    let f: fn() -> void
+    mut fn init(mut *f: fn() -> void) { this.f = f }
+    mut fn set(mut *f: fn() -> void) -> void { this.f = f }
+    mut fn run() -> void { this.f() }
+}
+type Pair = struct { f: fn() -> void }
+type Cell = class {
+    let n: int
+    mut fn init() { this.n = 0 }
+    /// @Error(TCE481)
+    mut fn unused() -> void { let _a = fn() -> void { this.n = 1 } }
+    /// @Error(TCE481)
+    mut fn named() -> void { fn inner() -> void { this.n = 1 } }
+}
+fn use(n: int) -> void { }
+fn swap(mut a: St, b: St) -> void { a.n = b.n }
+fn hold(mut f: fn() -> void) -> void { }
+fn keepIn(mut b: Box, mut *f: fn() -> void) -> void { b.set(f) }
+/// @Error(TCE481)
+fn later(mut *p: St, q: St) -> fn() -> void { return fn() -> void { p.n = 1 } }
+fn bind(mut *k: fn(mut St[], *St) -> void, *p: St) -> fn(mut St[]) -> void = fn(mut dest: St[]) -> void { k(dest, p) }
+
+/// @Error(TCE481)
+fn made(mut p: St, q: St) -> void { let _a = fn() -> void { p.n = 1 } }
+/// @Error(TCE481)
+fn named(mut p: St, q: St) -> void { fn inner() -> void { p.n = 1 } }
+/// @Error(TCE481)
+fn boxed(mut p: St, q: St) -> void { let _b = new Box(fn() -> void { p.n = 1 }) }
+/// @Error(TCE481)
+fn kept(mut *p: St, q: St, mut b: Box) -> void { keepIn(b, fn() -> void { p.n = 1 }) }
+/// @Error(TCE481)
+fn inStruct(mut p: St, q: St) -> void { let _x: Pair = {f: fn() -> void { p.n = 1 }} }
+/// @Error(TCE481)
+fn inArray(mut p: St, q: St) -> void { let _xs = [fn() -> void { p.n = 1 }] }
+fn captured(mut p: St, q: St) -> void {
+    /// @Error(TCE481)
+    let a = fn() -> void { p.n = 1 }
+    /// @Error(TCE481)
+    let _b = fn() -> void { a() }
+}
+/// @Error(TCE481)
+fn callsSwap(mut p: St, q: St) -> void { let _a = fn() -> void { swap(p, q) } }
+/// @Error(TCE481)
+fn held(mut p: St, q: St) -> void { hold(fn() -> void { swap(p, q) }) }
+/// @Error(TCE481)
+fn coroutineMade(mut p: St, q: St) -> void { let _c = coro cfn() -> uint { p.n = 1  yield 1u  return 2u } }
+/// @Error(TCE481)
+fn boxedRun(mut p: St, q: St) -> void { let b = new Box(fn() -> void { p.n = 1 })  b.run() }
+fn readsRun(mut p: St, q: St) -> void { let b = new Box(fn() -> void { use(p.n) })  b.run() }
+/// @Error(TCE481)
+fn localRun(mut p: St, q: St) -> void { let t: St = {n: 0}  let b = new Box(fn() -> void { t.n = 1 })  b.run() }
+fn unseenReads(mut p: St, q: St, mut g: fn(mut Box) -> void) -> void { let b = new Box(fn() -> void { use(p.n) })  g(b) }
+fn readOut(mut p: St, q: St) -> void { let b = new Box(fn() -> void { use(q.n) })  let g = b.f  g() }
+/// @Error(TCE481)
+fn localHolder(mut p: St, q: St) -> void { let b = new Box(fn() -> void { })  b.f = fn() -> void { p.n = 1 } }
+fn unknownHolderReads(mut p: St, q: St, mut g: fn() -> new Box) -> void { let b = g()  b.f = fn() -> void { use(p.n) } }
+fn mine(q: St) -> void {
+    let s: St = {n: 0}
+    let _k = later(q, q)
+    let k2 = later(s, s)
+    k2()
+}
+fn bound(p: St) -> void {
+    let xs: St[] = []
+    let add = fn(mut dest: St[], *x: St) -> void { dest.push(x) }
+    let h = bind(add, p)
+    h(xs)
+}
+type Holder = class {
+    let item: St
+    let f: fn() -> void
+    mut fn init() { this.item = {n: 0}  this.f = fn() -> void { } }
+    mut fn run() -> void { this.f() }
+}
+fn runBeside(mut h: Holder, x: St) -> int { h.run()  return x.n }
+fn holderOther() -> int {
+    let h = new Holder()
+    let o: St = {n: 0}
+    /// @Error(TCE481)
+    h.f = fn() -> void { h.item.n = 1 }
+    return runBeside(h, o)
+}
+fn callMarked(mut f: fn() -> void) -> void { f() }
+fn throughHolderMarked(mut p: St) -> void {
+    /// @Error(TCE481)
+    let b = new Box(fn() -> void { p.n = 1 })
+    /// @Error(TCE481)
+    callMarked(fn() -> void { b.run() })
+}
+fn throughConst(c: const Cell) -> void {
+    c.unused()
+    c.named()
+}
+
+fn main() -> int {
+    let s: St = {n: 0}
+    let t: St = {n: 0}
+    let b = new Box(fn() -> void { })
+    made(s, s)
+    named(s, s)
+    boxed(s, s)
+    kept(s, s, b)
+    inStruct(s, s)
+    inArray(s, s)
+    captured(s, s)
+    callsSwap(s, s)
+    held(s, s)
+    coroutineMade(s, s)
+    boxedRun(s, t)
+    readsRun(s, s)
+    localRun(s, s)
+    unseenReads(s, s, fn(mut x: Box) -> void { })
+    readOut(s, s)
+    localHolder(s, s)
+    unknownHolderReads(s, s, fn() -> new Box = new Box(fn() -> void { }))
+    let k = later(s, s)
+    k()
+    b.run()
+    return 0
+}

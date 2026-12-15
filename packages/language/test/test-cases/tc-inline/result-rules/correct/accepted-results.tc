@@ -1,0 +1,68 @@
+// Spec 2.5.1, 2.5.8, 2.6.4, 3.4.4: code the result and operator rules accept.
+
+type Neg = interface { fn -() -> int }
+type Sub = interface { fn -(o: Sub) -> int }
+type Cl = interface { fn clone() -> Self  fn maybe() -> Self? }
+type D = class { mut fn init() {}  fn -() -> int = 1 }
+type E = class { mut fn init() {}  fn -() -> int = 2 }
+type Color = enum { Red, Green, Blue }
+type Explicit = enum { Red = 0, Green = 1, Blue = 2 }
+type Two<A, B> = struct { a: A, b: B }
+
+fn die() -> never { throw "x" }
+
+// a bound's operator takes the declared result of its method
+fn viaBound<T: Neg>(x: T) -> int = -x
+fn viaSub<T: Sub>(a: T, b: T) -> int = a - b
+fn viaUnion<T: D | E>(mut *x: T) -> int = -x
+// Self in a bound's result is the type parameter
+fn cloned<T: Cl>(x: T) -> T = x.clone()
+fn maybe<T: Cl>(x: T) -> T? = x.maybe()
+// an unsuffixed literal adapts to every number of the bound
+fn plusOne<T: int | f64>(a: T) -> T = a + 1
+fn leftConst<T: int | f64>(a: T) -> T = 1 + a
+
+// never functions end in throw, a never call or a loop without break
+fn neverCall() -> never { die() }
+fn neverLoop() -> never { while true { } }
+fn endsInCall(c: bool) -> int {
+    if c { return 1 }
+    die()
+}
+
+// a do expression that only throws gives never
+fn deadThrow(c: bool) -> int {
+    if c { return 1 }
+    let y: int = do { throw "no" }
+    return y
+}
+
+// text joins with `+=`
+fn append(mut s: string) -> string {
+    s += "x"
+    s += 1
+    return s
+}
+
+// enums with the same cases and values are one type
+fn enums() -> int {
+    let c: Color[] = [Color.Red]
+    let e: Explicit[] = c
+    return 0
+}
+
+// instances with different arguments share their structure
+fn sameShape(c: bool) -> int {
+    let tp: Two<int, string> = { a: 1, b: "s" }
+    let tq: Two<int, bool> = { a: 1, b: true }
+    let g = if c => tp else tq
+    let h: { a: int } = g
+    return h.a
+}
+
+// a lambda takes the context's result type when its values fit it
+fn lambdas() -> f64 {
+    let blk: fn() -> f64 = fn() { return 3 }
+    let lit: fn() -> f64 = fn() = 2
+    return blk() + lit()
+}

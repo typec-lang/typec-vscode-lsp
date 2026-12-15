@@ -1,0 +1,34 @@
+type vec3 = struct {
+    x: f32, y: f32, z: f32
+}
+
+type Object3D  = interface {
+    fn *getPos() -> vec3
+    fn *getScale() -> vec3
+    fn *getRotation() -> vec3
+}
+
+type Default3DImpl<T> = impl Object3D (
+    position: T,
+    scale: T,
+    rot: T
+) {
+    fn *getPos() = this.position
+    fn *getScale() = this.scale
+    fn *getRotation() = this.rot
+}
+
+type Mesh = class {
+    let pos: vec3 = {x: 0.0f, y: 0.0f, z: 0.0f}
+    let scale: vec3 = {x: 1.0f, y: 1.0f, z: 1.0f}
+    let rot: vec3 = {x: 0.0f, y: 0.0f, z: 0.0f}
+
+    impl Default3DImpl<vec3>(pos, scale, rot)
+
+    override fn *getPos() -> vec3 = this.pos
+}
+
+fn main() {
+    let m: Mesh = new Mesh()
+    let z = m.getPos()
+}

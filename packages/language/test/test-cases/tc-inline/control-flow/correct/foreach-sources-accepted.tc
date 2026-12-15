@@ -1,0 +1,24 @@
+/**
+ * foreach sources 2.10.7 accepts: strings (code points, uint index), both bindings
+ * discarded, a called coroutine instance, an object that is its own iterator or gives one
+ * through getIterator(), and a negative int range step.
+ */
+cfn one(a: int) -> int { yield a  return a }
+type Good = class {
+    mut fn init() {}
+    fn hasNext() -> bool = false
+    fn next() -> (int, int) = (0, 1)
+}
+type GoodSource = class { mut fn init() {}  fn getIterator() -> Good = new Good() }
+fn main() -> int {
+    let n = 0
+    foreach c in "ab" { n += c.length() as int }
+    foreach i, c in "ab" { if i == 0u && c == "a" { n += 1 } }
+    foreach _, _ in [1, 2] { n += 1 }
+    let a = coro one
+    foreach v in a(1) { n += v }
+    foreach k, v in new Good() { n += k + v }
+    foreach v in new GoodSource() { n += v }
+    foreach i in 5, 0, -1 { n += i }
+    return n
+}

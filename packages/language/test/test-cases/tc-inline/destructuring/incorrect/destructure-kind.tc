@@ -1,0 +1,37 @@
+/**
+ * A destructuring takes apart a value of its own kind, not nullable, with one spread at most,
+ * last (2.10.2); a tuple result is taken apart at once (2.5.7).
+ */
+type Point = struct { x: int, y: int }
+fn opt() -> Point? = null
+fn one() -> int = 1
+fn pair() -> (int, int) = (1, 2)
+type K = class { mut fn init() {} fn pair() -> (int, int) = (1, 2) }
+
+fn takes(p: Point, xs: int[], k: K?) -> int {
+    /// @Error(TCE04007)
+    let [...c, d] = xs
+    /// @Error(TCE04008)
+    let [m, n] = p
+    /// @Error(TCE04008)
+    let { g } = xs
+    /// @Error(TCE04008)
+    let { h } = opt()
+    /// @Error(TCE04008)
+    let (a, b) = one()
+    /// @Error(TCE499)
+    let (e, f) = k?.pair()
+    return d + m + n + h + a + b + e + f
+}
+
+fn uses(c: bool) -> int {
+    /// @Error(TCE05020)
+    let s = pair() == pair()
+    /// @Error(TCE05020)
+    let t = match pair() { _ => 1 }
+    /// @Error(TCE501)
+    let (u, v) = if c => pair() else pair()
+    return t + u + v
+}
+
+fn main() -> int = 0

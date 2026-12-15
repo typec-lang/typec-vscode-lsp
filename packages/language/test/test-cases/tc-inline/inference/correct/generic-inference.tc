@@ -1,0 +1,66 @@
+/**
+ * Generic argument inference (3.4.3, 2.5.5): every argument gives evidence before a type
+ * is chosen, an unsuffixed literal adapts to the other candidates and then takes the
+ * chosen type, a parameter no argument determines takes its type from the result
+ * context, and the instance is the same whichever order the evidence-bearing arguments
+ * are written in.
+ */
+type Animal = interface { fn name() -> string }
+type Dog = class Animal { fn name() -> string = "dog" }
+
+fn first<T>(a: T, b: T) -> T = a
+fn empty<T>() -> T[] = []
+fn keep<T>(value: T?) -> T? = value
+fn feed<T>(x: T, f: fn(a: T) -> string) -> string = f(x)
+fn feedFirst<T>(f: fn(a: T) -> string, x: T) -> string = f(x)
+fn both<T>(*xs: T[], ys: T[]) -> T[] = xs
+fn mapv<T>(x: T, y: T, f: fn(a: T) -> T) -> T = f(x)
+
+type MaybeInt = int?
+type AlsoMaybeInt = MaybeInt
+
+fn main() -> int {
+    let b: byte = 1
+    let i: int = 1
+    let n: int? = null
+    /// @Type(x1): byte
+    let x1 = first(b, 2)
+    /// @Type(_x2): byte
+    let _x2 = first(2, b)
+    /// @Type(_x3): f64
+    let _x3 = first(1, 2.5)
+    /// @Type(_x4): f64
+    let _x4 = first(2.5, 1)
+    /// @Type(_x5): int?
+    let _x5 = first(i, n)
+    /// @Type(_x6): int?
+    let _x6 = first(n, i)
+    /// @Type(_x7): uint
+    let _x7 = first(3u, 4)
+    /// @Type(_x8): uint
+    let _x8 = first(4, 3u)
+    let _back: byte = x1
+    /// @Type(_z1): byte
+    let _z1 = mapv(b, 2, fn(a) = a)
+    /// @Type(_z2): byte
+    let _z2 = mapv(2, b, fn(a) = a)
+    let _xs: int[] = empty()
+    let _explicit = first<int>(1, 2)
+    let d = new Dog()
+    let _s1 = feed(d, fn(a: Animal) -> string = a.name())
+    let _s2 = feedFirst(fn(a: Animal) -> string = a.name(), d)
+    let ints: int[] = [1]
+    /// @Type(_y1): int[]
+    let _y1 = both(ints, [2])
+    /// @Type(_y2): int[]
+    let _y2 = both([2], ints)
+    /// @Type(_k1): int?
+    let _k1 = keep<int?>(n)
+    /// @Type(_k2): int?
+    let _k2 = keep(n)
+    /// @Type(_k3): int?
+    let _k3 = keep(5)
+    let m: MaybeInt = null
+    let _k4 = keep<AlsoMaybeInt>(m)
+    return 0
+}

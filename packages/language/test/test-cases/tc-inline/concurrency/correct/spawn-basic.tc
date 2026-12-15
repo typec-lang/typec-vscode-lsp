@@ -1,0 +1,10 @@
+/// Test basic spawn expression and process type inference
+
+fn worker(x: uint) -> uint {
+    return x * 2
+}
+
+fn main() {
+    /// @Type(p): process<uint>
+    let p = spawn worker(42)
+}

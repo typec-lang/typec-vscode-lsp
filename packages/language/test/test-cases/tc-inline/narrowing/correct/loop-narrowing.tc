@@ -1,0 +1,13 @@
+/// Test while loop narrowing with reference types
+
+type Node = class {
+    let value: uint = 0
+}
+
+fn testWhileNotNull(x: Node?) -> void {
+    while x != null {
+        /// @Type(x): Node
+        let const y = x
+        break
+    }
+}

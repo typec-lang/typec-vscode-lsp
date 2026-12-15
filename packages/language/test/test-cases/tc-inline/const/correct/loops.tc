@@ -1,0 +1,41 @@
+/**
+ * Const group 8, legal counterparts: a loop that only binds fresh or mutable objects keeps
+ * its variables mutable on every iteration; elements of a `mut` array are mutable; a
+ * read-only cursor is a plain `let` with a `const` type, moved by `=`, and each node it
+ * reaches is bound `let const`.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+type Chain = class { let v: int  let next: Chain?  mut fn init(v: int) { this.v = v  this.next = null } }
+fn coin() -> bool = true
+
+fn freshEachTime() -> void {
+    let x = new Leaf(0)
+    while coin() {
+        x.v = 1
+        x = new Leaf(2)
+    }
+    x.v = 3
+}
+
+fn mutableElements(mut ls: Leaf[]) -> void {
+    foreach l in ls {
+        l.v = 4
+    }
+    for let i = 0u; i < ls.length; i++ {
+        let cur = ls[i]
+        cur.v = 5
+    }
+}
+
+fn walk(c: Chain) -> int {
+    let s = 0
+    let cur: const Chain? = c.next
+    while cur != null {
+        let const e = cur
+        s = s + e.v
+        cur = e.next
+    }
+    return s
+}
+
+fn main() -> int { return 0 }

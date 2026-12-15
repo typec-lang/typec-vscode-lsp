@@ -1,0 +1,85 @@
+/**
+ * Extern (FFI) calls are opaque calls (verified const core sections 2, 4 and 7). Spec 3.7.1:
+ * "The result of an extern call has the permission its declaration states: a result type
+ * that is not const may be written, a const result type may not. The declaration does not
+ * make the result fresh. It may be any reference argument of the call, and a write through
+ * it is a write to that argument." A read-only argument may not reach a `mut` extern
+ * parameter. A call through a function value, even one holding an extern function, is
+ * opaque too.
+ */
+type St = struct { n: int }
+type Bag = struct { s: St }
+
+extern bytesLib from "bytes" = {
+    fn random_bytes(n: uint) -> byte[]
+    fn same(*buf: byte[]) -> byte[]
+    fn fill(mut buffer: byte[], n: uint) -> int
+    fn view() -> const St
+    fn pick(*b: Bag) -> St
+}
+
+// A const result type is read-only for every caller.
+fn writeConstTypedResult() -> void {
+    let r = bytesLib.view()
+    /// @Error(TCE481)[4:7]: Cannot write through the const-qualified reference 'r'.
+    r.n = 1
+}
+
+fn bindConstTypedResult() -> void {
+    /// @Error(TCE195)[+1:17:32]: Cannot assign the const-qualified reference 'bytesLib.view()' to variable '_r' of type 'St'
+    let _r: St = bytesLib.view()
+}
+
+// The result may be the argument: a write through it is a write to a parameter without `mut`.
+fn writeResultOfUnmarked(b: Bag) -> void {
+    let r = bytesLib.pick(b)
+    r.n = 1
+}
+
+fn bindResultOfConstTyped(b: const Bag) -> void {
+    /// @Error(TCE195)[17:33]: to variable '_r' of type 'St'
+    let _r: St = bytesLib.pick(b)
+}
+
+fn writeConstExternResult() -> void {
+    let const b = bytesLib.random_bytes(16u)
+    /// @Error(TCE481)[4:5]: Where it comes from: 'b' is declared 'let const'
+    b[0u] = 1
+    /// @Error(TCE481)
+    b.push(2)
+}
+
+// An identity-shaped extern handed a `let const` array may return that very array: a
+// write through its result is refused, bound or not.
+fn writeThroughIdentityExtern() -> void {
+    let const key: byte[] = [1, 2, 3]
+    /// @Error(TCE481)
+    bytesLib.same(key)[0u] = 9
+    let const r = bytesLib.same(key)
+    /// @Error(TCE481)[4:5]: Where it comes from: 'r' is declared 'let const'
+    r[0u] = 9
+}
+
+fn bindIdentityExtern() -> void {
+    let const key: byte[] = [1, 2, 3]
+    let _r = bytesLib.same(key)
+}
+
+// MutArg against the extern's signature.
+fn constToMutExternParameter() -> void {
+    let const buf: byte[] = [0, 0]
+    /// @Error(TCE480)[18:21]: Cannot pass const variable 'buf' to the mutable parameter 'buffer'
+    bytesLib.fill(buf, 2u)
+}
+
+fn writeOpaqueResult(make: fn(n: uint) -> byte[]) -> void {
+    let b = make(16u)
+    b[0u] = 1
+}
+
+fn writeThroughExternValue() -> void {
+    let make = bytesLib.random_bytes
+    let _b = make(16u)
+}
+
+fn main() -> int { return 0 }

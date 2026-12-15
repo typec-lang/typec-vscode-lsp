@@ -1,0 +1,26 @@
+// Test: transitive mutation — method calls this.mutatingMethod()
+
+type PureGetter = interface {
+    fn safeGet() -> int
+}
+
+/// @Error(TCE007)
+type TransitiveMutator = class PureGetter {
+    let value: int
+
+    mut fn init(v: int) {
+        this.value = v
+    }
+
+    mut fn applyMutation() -> void {
+        this.value = this.value + 1
+    }
+
+    // safeGet calls this.mutate() which mutates this — so safeGet is not pure
+    mut fn safeGet() -> int {
+        this.applyMutation()
+        return this.value
+    }
+}
+
+let const x: PureGetter = new TransitiveMutator(10)

@@ -1,0 +1,206 @@
+// ============================================================
+// COMPREHENSIVE STATIC CONTEXT VALIDATION TESTS
+// ============================================================
+
+// Test 1: Basic static method accessing instance members
+type TestClass1<T> = class {
+    let instanceAttr: T
+    let static const staticAttr: uint
+    
+    static fn badStaticMethod1() {
+        /// @Error(TCE373): A bare name does not reach class members: 'instanceAttr' is an instance field of class 'TestClass1', and static code has no current instance. Access it through an explicit instance receiver.
+        let x = instanceAttr
+        
+        /// @NoError
+        let _y = TestClass1.staticAttr
+    }
+}
+
+// Test 2: Using 'this' in static method
+type TestClass2 = class {
+    let value: uint
+    
+    static fn badStaticMethod2() {
+        /// @Error(TCE222): Cannot use 'this' in static method
+        let x = this.value
+        
+        /// @Error(TCE222): Cannot use 'this' in static method
+        let y = this
+    }
+}
+
+// Test 3: Static block accessing instance members
+type TestClass3<T> = class {
+    let property: T
+    let static const instance: TestClass3<uint>
+    
+    static {
+        let made = new TestClass3<uint>()
+        TestClass3.instance = made
+        
+        /// @Error(TCE223): Cannot use 'this' in static block
+        this.property = this.property
+        
+        /// @NoError
+        made.property = TestClass3.instance.property
+    }
+}
+
+// Test 4: Static block with direct instance member access
+type TestClass4 = class {
+    let value: uint
+    let static const count: uint = 0
+    
+    static {
+        /// @Error(TCE373): A bare name does not reach class members: 'value' is an instance field of class 'TestClass4', and static code has no current instance. Access it through an explicit instance receiver.
+        let x = value
+        
+        /// @NoError
+        let y = TestClass4.count
+    }
+}
+
+// Test 5: Mixed static and instance methods
+type TestClass5 = class {
+    let instanceData: uint
+    let static const staticData: uint
+    
+    fn instanceMethod() -> uint {
+        /// @NoError
+        return this.instanceData
+    }
+    
+    static fn staticMethod() -> uint {
+        /// @NoError
+        return TestClass5.staticData
+    }
+    
+    static fn badStaticMethod() -> uint {
+        /// @Error(TCE373): A bare name does not reach class members: 'instanceData' is an instance field of class 'TestClass5', and static code has no current instance. Access it through an explicit instance receiver.
+        return instanceData
+    }
+}
+
+// Test 6: Nested functions in static methods
+type TestClass6 = class {
+    let value: uint
+    
+    static fn outer() {
+        fn nested() {
+            /// @Error(TCE373): A bare name does not reach class members: 'value' is an instance field of class 'TestClass6', and static code has no current instance. Access it through an explicit instance receiver.
+            let x = value
+        }
+        nested()
+    }
+}
+
+// Test 7: Lambdas in static methods  
+type TestClass7 = class {
+    let data: uint
+    
+    static fn withLambda() {
+        let f = fn() {
+            /// @Error(TCE373): A bare name does not reach class members: 'data' is an instance field of class 'TestClass7', and static code has no current instance. Access it through an explicit instance receiver.
+            return data
+        }
+        f()
+    }
+}
+
+// Test 8: Accessing instance members through an instance (should be OK)
+type TestClass8<T> = class {
+    let property: T
+    let static const singleton: TestClass8<uint>
+    
+    static fn goodAccess() {
+        /// @NoError
+        let inst = TestClass8.singleton
+        
+        /// @NoError
+        let _value = inst.property
+    }
+}
+
+// Test 9: Complex member access chains
+type TestClass9 = class {
+    let nested: { value: uint }
+    
+    static fn badChain() {
+        /// @Error(TCE222): Cannot use 'this' in static method
+        let x = this.nested.value
+    }
+}
+
+// Test 10: Calling instance methods from static methods
+type TestClass10 = class {
+    fn instanceMethod() -> uint = 42
+    
+    static fn staticMethod() {
+        /// @Error(TCE373): A bare name does not reach class members: 'instanceMethod' is an instance method of class 'TestClass10', and static code has no current instance. Access it through an explicit instance receiver.
+        let x = instanceMethod()
+    }
+}
+
+// Test 11: Static method calling other static methods (should be OK)
+type TestClass11 = class {
+    static fn helper() -> uint = 42
+    
+    static fn caller() {
+        /// @NoError
+        let _x = TestClass11.helper()
+    }
+}
+
+// Test 12: Static block with complex expressions
+type TestClass12 = class {
+    let count: uint
+    let static const total: uint
+    
+    static {
+        /// @Error(TCE373): A bare name does not reach class members: 'count' is an instance field of class 'TestClass12', and static code has no current instance. Access it through an explicit instance receiver.
+        TestClass12.total = count + 1
+        
+        /// @NoError
+        let again = TestClass12.total + 1
+    }
+}
+
+// Test 13: this in assignment position in static block
+type TestClass13<T> = class {
+    let property: T
+    
+    static {
+        /// @Error(TCE223): Cannot use 'this' in static block
+        this.property = this.property
+    }
+}
+
+// Test 14: Static method with instance member in complex expression
+type TestClass14 = class {
+    let x: uint
+    let y: uint
+    let static const result: uint = 0
+    
+    static fn compute() {
+        /// @Error(TCE373)[+2:29:30]: A bare name does not reach class members: 'x' is an instance field of class 'TestClass14', and static code has no current instance. Access it through an explicit instance receiver.
+        /// @Error(TCE373)[33:34]: A bare name does not reach class members: 'y' is an instance field of class 'TestClass14', and static code has no current instance. Access it through an explicit instance receiver.
+        let computedResult = x + y
+    }
+}
+
+// Test 15: Instance method can access both static and instance members (baseline)
+type TestClass15 = class {
+    let instanceVal: uint
+    let static const staticVal: uint
+    
+    fn canAccessBoth() {
+        /// @NoError
+        let _a = this.instanceVal
+        
+        /// @NoError
+        let _b = TestClass15.staticVal
+        
+        /// @Error(TCE373): A bare name does not reach class members: 'instanceVal' is an instance field of class 'TestClass15'. Write 'this.instanceVal'.
+        let c = instanceVal
+    }
+}

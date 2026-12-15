@@ -1,0 +1,15 @@
+/**
+ * Unterminated strings (2.9.9.4), TCE117: a string literal ends on the line it starts; a
+ * line break before the closing quote is reported once, at the opening quote. Nearest legal
+ * forms: literals/correct/string-escapes.tc.
+ */
+fn main() -> int {
+    /// @Error(TCE117)[12:13]: unterminated string - a string literal ends on the line it starts
+    let a = "abc
+    let b = 1
+    /// @Error(TCE117)[12:13]: unterminated string
+    let c = "escaped quote at the end \"
+    /// @Error(TCE117)[13:14]: unterminated string
+    let d = b"bytes
+    return b
+}

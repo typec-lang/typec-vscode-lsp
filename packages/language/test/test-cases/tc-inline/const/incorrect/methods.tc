@@ -1,0 +1,138 @@
+/**
+ * Const: mutating methods (spec 3.7: a const reference cannot be "used to call a method that
+ * may mutate the referenced value"; 3.1.17). A class or prototype method is mutating when its
+ * body may write to `this`: a field or element write, a built-in array writer or a mutating
+ * method call on a value reached through `this`, or an effect that can not be established (a
+ * call through a function value) (docs/design/const-flow-analysis.md, section 5c). Calling
+ * one through a receiver the const origins analysis finds may be read-only is TCE481
+ * (mutability.const-write), with the receiver's provenance.
+ */
+type Box=class { let v:int=0  mut fn init(){}  mut fn bump(){this.v=this.v+1} }
+fn id(*x:Box)->Box=x
+/// @Error(TCE481)
+fn use(b:Box){id(b).bump()}
+
+type Holder = class {
+    let items: int[] = []
+    let inner: Box = new Box()
+    let cb: fn() -> void = fn() {}
+    mut fn init() {}
+    mut fn add(x: int) -> void { this.items.push(x) }
+    mut fn poke() -> void { this.inner.bump() }
+    fn call() -> void { this.cb() }
+    mut fn ping(n: int) -> void { if n > 0 { this.pong(n - 1) } }
+    mut fn pong(n: int) -> void { this.ping(n)  this.add(n) }
+}
+fn same(*h: Holder) -> Holder = h
+
+fn throughResults(h: Holder) -> void {
+    /// @Error(TCE481)
+    same(h).add(1)
+    /// @Error(TCE481)
+    same(h).poke()
+    same(h).call()
+    /// @Error(TCE481)
+    same(h).ping(1)
+}
+
+fn throughIteration(boxes: Box[]) -> void {
+    foreach b in boxes {
+        /// @Error(TCE481)
+        b.bump()
+    }
+}
+
+type Updatable = interface { mut fn step(dt: f32) -> void }
+type Motion = impl Updatable (pos: f32, vel: f32) {
+    mut fn step(dt: f32) -> void { this.pos = this.pos + this.vel * dt }
+}
+type Particle = class Updatable {
+    let pos: f32 = 0.0f
+    let vel: f32 = 1.0f
+    impl Motion(pos, vel)
+    mut fn init() {}
+}
+fn sameParticle(*p: Particle) -> Particle = p
+
+fn adoptedImplMethod(p: Particle) -> void {
+    /// @Error(TCE481)
+    sameParticle(p).step(1.0f)
+}
+
+type Vec = struct { x: f32, y: f32 }
+prototype Vec {
+    mut fn scale(s: f32) -> void { this.x = this.x * s }
+}
+fn sameVec(*v: Vec) -> Vec = v
+
+fn prototypeMethod(v: Vec) -> void {
+    /// @Error(TCE481)
+    sameVec(v).scale(2.0f)
+}
+
+// Effects that can not be established count as mutating: a receiver's part handed to a
+// `mut` parameter, a lambda that captures the receiver and writes through it.
+fn keep(mut b: Box) -> void { b.bump() }
+type Keeper = class {
+    let box: Box = new Box()
+    mut fn init() {}
+    mut fn hand() -> void { keep(this.box) }
+    mut fn *later() -> fn() -> void = fn() { this.box.bump() }
+}
+fn sameKeeper(*k: Keeper) -> Keeper = k
+
+fn mayMutate(k: Keeper) -> void {
+    /// @Error(TCE481)
+    sameKeeper(k).hand()
+    let _run = sameKeeper(k).later()
+}
+
+// A receiver that starts at a const binding stays TCE261, now with the reason.
+fn constBinding() -> void {
+    let const h = new Holder()
+    /// @Error(TCE481)
+    h.add(1)
+}
+
+// An impl method called on a `Self` value runs in every class that adopts the impl.
+type Ticking = interface { mut fn tick() -> void }
+type Ticks = impl Ticking {
+    mut fn twice() -> void { this.tick()  this.tick() }
+    fn other(peer: Self) -> void {
+        /// @Error(TCE481)
+        peer.twice()
+    }
+}
+type Clock = class Ticking {
+    let n: int = 0
+    mut fn init() {}
+    mut fn tick() -> void { this.n = this.n + 1 }
+    impl Ticks
+}
+
+// A fresh object keeps a protected input: a method writing what the object holds writes
+// the input (spec 3.7: a retained input stays protected), through an alias or a helper too.
+type Held = class {
+    let p: Box
+    mut fn init(*p: Box) { this.p = p }
+    mut fn bump() -> void { this.p.v = 1 }
+}
+fn bumpHeld(mut k: Held) -> void { k.p.v = 2 }
+fn makeHeld(*p: Box) -> Held { let k = new Held(p)  return k }
+fn keptWritten(p: Box) -> void {
+    let k = new Held(p)
+    k.bump()
+}
+fn keptAlias(p: Box) -> void {
+    let k = new Held(p)
+    let j = k
+    j.bump()
+}
+fn keptReturned(p: Box) -> void {
+    let k = makeHeld(p)
+    k.bump()
+}
+fn keptArgument(p: Box) -> void {
+    let k = new Held(p)
+    bumpHeld(k)
+}

@@ -1,0 +1,140 @@
+/// Negative tests: verify narrowing does NOT happen where it shouldn't
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Item = class {
+    let name: string = ""
+}
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+}
+
+/// 1. Non-nullable type: no narrowing for non-null check
+fn testNonNullableNoNarrowing(x: Box) -> void {
+    /// @Type(x): Box
+    let const a = x
+}
+
+/// 2. After if without else: no narrowing
+fn testAfterIfNoNarrowing(x: Box?) -> void {
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+    }
+    /// @Type(x): Box?
+    let const b = x
+}
+
+/// 3. || true branch: no narrowing (conservative)
+fn testOrTrueNoNarrowing(x: Box?, y: Box?) -> void {
+    if x != null || y != null {
+        /// @Type(x): Box?
+        let const a = x
+        /// @Type(y): Box?
+        let const b = y
+    }
+}
+
+/// 4. && false branch: no narrowing for right operand
+fn testAndFalseNoNarrowRight(x: Box?, y: Box?) -> void {
+    if x != null && y != null {
+        // narrowed
+    } else {
+        // y is not narrowed (conservative)
+        /// @Type(y): Box?
+        let const b = y
+    }
+}
+
+/// 5. Is check on wrong variable: no narrowing
+fn testIsOnWrongVar(a: Animal, b: Animal) -> void {
+    if a is Dog {
+        /// @Type(b): Animal
+        let const x = b
+    }
+}
+
+/// 6. After while: no narrowing
+fn testAfterWhileNoNarrowing(x: Box?) -> void {
+    while x != null {
+        break
+    }
+    /// @Type(x): Box?
+    let const a = x
+}
+
+/// 7. After match: no narrowing
+fn testAfterMatchNoNarrowing(a: Animal) -> void {
+    match a {
+        Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+    }
+    /// @Type(a): Animal
+    let const o = a
+}
+
+/// 8. After else-if: no narrowing
+fn testAfterElseIfNoNarrowing(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    } else if a is Cat {
+        /// @Type(a): Cat
+        let const c = a
+    }
+    /// @Type(a): Animal
+    let const o = a
+}
+
+/// 9. Unrelated condition: no narrowing
+fn testUnrelatedCondition(x: Box?, flag: bool) -> void {
+    if flag {
+        /// @Type(x): Box?
+        let const a = x
+    }
+}
+
+/// 10. No narrowing if condition doesn't involve the variable
+fn testConditionOnDifferentVar(x: Box?, y: Box?) -> void {
+    if y != null {
+        // Only y is narrowed, not x
+        /// @Type(x): Box?
+        let const a = x
+    }
+}
+
+/// 11. If with else is not early exit
+fn testIfWithElseNotEarlyExit(x: Box?) -> void {
+    if x == null {
+        let const y = 1
+    } else {
+        let const z = 2
+    }
+    // If has else, so it's NOT an early exit — no narrowing here
+    /// @Type(x): Box?
+    let const a = x
+}
+
+/// 12. If without terminating body is not early exit
+fn testIfWithoutTerminatingBody(x: Box?) -> void {
+    if x == null {
+        let const y = 1
+        // No return/throw/break — body doesn't terminate
+    }
+    // Not an early exit — no narrowing
+    /// @Type(x): Box?
+    let const a = x
+}

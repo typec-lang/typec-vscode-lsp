@@ -1,0 +1,32 @@
+/**
+ * An opaque type is only the complete definition of a named type (3.1.15)
+ * [opaque.anonymous], reported at the `opaque` written elsewhere: a parameter, a field, an
+ * array element, a nullable type, a variable annotation. A named opaque type, an alias of
+ * it, and the name used in those positions are the nearest legal forms.
+ */
+type Handle = opaque
+type Pointer = opaque<ptr>
+type HandleAlias = Handle
+
+/// @Error(TCE355)[12:18]: an opaque type is only the complete definition of a named type, as in 'type Handle = opaque'; name it and use the name here
+fn close(h: opaque) -> void { }
+
+type Holder = struct {
+    /// @Error(TCE355)[9:15]: an opaque type is only the complete definition of a named type, as in 'type Handle = opaque'; name it and use the name here
+    raw: opaque,
+    named: Handle
+}
+
+/// @Error(TCE355)[13:19]: an opaque type is only the complete definition of a named type, as in 'type Handle = opaque'; name it and use the name here
+type Weird = opaque?
+
+/// @Error(TCE355)[+2:17:23]: an opaque type is only the complete definition of a named type, as in 'type Handle = opaque'; name it and use the name here
+/// @Error(TCE355)[+1:34:45]: an opaque type is only the complete definition of a named type, as in 'type Handle = opaque'; name it and use the name here
+fn keep(handles: opaque[], maybe: opaque<ptr>?, named: Handle[], alias: HandleAlias?) -> void { }
+
+fn main() -> int {
+    /// @Error(TCE355)[11:17]: an opaque type is only the complete definition of a named type, as in 'type Handle = opaque'; name it and use the name here
+    let x: opaque? = null
+    let y: Pointer? = null
+    return 0
+}

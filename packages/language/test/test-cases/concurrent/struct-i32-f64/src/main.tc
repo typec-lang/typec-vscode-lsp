@@ -1,0 +1,29 @@
+from std.io import printlnNum
+
+// Struct with uint and uint fields through channel.
+// Producer sends 100 structs. Consumer sums payload field.
+
+fn producer(ch: channel<{id: uint, payload: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({id: i, payload: 7})
+    }
+}
+
+fn consumer(ch: channel<{id: uint, payload: uint}>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val.payload
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<{id: uint, payload: uint}>(64)
+    spawn producer(ch, 100)
+    let p = spawn consumer(ch, 100)
+    let (result, status) = p.await()
+    // 100 * 7 = 700
+    printlnNum(result)
+    return 0
+}

@@ -1,0 +1,41 @@
+// Adoption merging and overrides (spec 3.1.18.4): methods merge by parameter signature;
+// a shared name alone is not a collision; `override` replaces the adopted method with its
+// name and parameter signature, reducing but never increasing mut demands.
+
+type ValueReader = impl (value: int) {
+    fn read() -> int = this.value
+}
+type Counter = class {
+    let value: int = 0
+    impl ValueReader(value)
+    override fn read() -> int = this.value + 1
+    fn read(offset: int) -> int = this.value + offset
+}
+
+type Point = struct { x: int }
+type Writer = impl (point: Point) {
+    fn write(mut p: Point) -> void { this.point = p }
+    fn describe() -> string = "writer"
+}
+type Logger = impl () {
+    fn describe() -> string = "logger"
+    fn describe(prefix: string) -> string = prefix
+}
+type Both = class {
+    let point: Point = { x: 0 }
+    impl Writer(point)
+    impl Logger
+    override fn describe() -> string = "both"
+    override fn write(p: Point) -> void { }
+}
+
+fn main() -> void {
+    let counter = new Counter()
+    /// @Type(_a): int
+    let _a = counter.read()
+    /// @Type(_b): int
+    let _b = counter.read(2)
+    let both = new Both()
+    /// @Type(_d): string
+    let _d = both.describe("x")
+}

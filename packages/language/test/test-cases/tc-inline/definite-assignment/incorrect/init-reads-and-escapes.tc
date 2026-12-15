@@ -1,0 +1,107 @@
+/**
+ * Before every field is assigned, `init` reads none of them, calls no method of the
+ * instance and lets `this` go nowhere (3.1.17.1). A declaration initializer uses neither
+ * `this` nor another instance field.
+ */
+fn note() -> void {}
+
+type Bad = class {
+    let count: int
+    mut fn init() {
+        /// @Error(TCE33002)
+        let previous = this.count
+        this.count = 0
+    }
+}
+
+type InCondition = class {
+    let a: bool
+    mut fn init() {
+        /// @Error(TCE33002)
+        if this.a { note() }
+        this.a = true
+    }
+}
+
+type Compound = class {
+    let a: int
+    mut fn init() {
+        /// @Error(TCE33002)
+        this.a += 1
+    }
+}
+
+type OnOnePath = class {
+    let a: int
+    mut fn init(f: bool) {
+        if f { this.a = 1 }
+        /// @Error(TCE33002)
+        let x = this.a
+        this.a = x
+    }
+}
+
+type Helper = class {
+    let a: int
+    mut fn init() {
+        /// @Error(TCE33002)
+        this.helper()
+        this.a = 1
+    }
+    fn helper() -> void {}
+}
+
+type CaptureRead = class {
+    let a: int
+    mut fn init() {
+        /// @Error(TCE33002)
+        let f = fn() -> int = this.a
+        this.a = f()
+    }
+}
+
+type Published = class {
+    let count: int
+    mut fn init() {
+        /// @Error(TCE33003)
+        publish(this)
+        this.count = 0
+    }
+}
+fn publish(value: Published) -> void {}
+
+type Alias = class {
+    let count: int
+    mut fn init() {
+        /// @Error(TCE33003)
+        let other = this
+        this.count = 0
+    }
+}
+
+type CaptureThis = class {
+    let a: int
+    mut fn init() {
+        /// @Error(TCE33003)
+        let f = fn() -> CaptureThis = this
+        this.a = 1
+    }
+}
+
+type WriteInClosure = class {
+    let a: int
+    mut fn init() {
+        /// @Error(TCE33003)
+        let f = fn() -> void { this.a = 1 }
+        f()
+        this.a = 2
+    }
+}
+
+type UsesThis = class {
+    let a: int = 1
+    /// @Error(TCE33004)
+    let b: int = this.a
+}
+
+fn main() -> int = 0

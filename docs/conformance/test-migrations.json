@@ -1,0 +1,144 @@
+{
+  "completedSyntaxMigrations": [
+    {
+      "successor": {
+        "path": "packages/language/stdlib/testing/test.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/aaa-contextual/correct/object-update.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/aaa-contextual/incorrect/object-update-errors.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/bare-generic-names/correct/generic-names-with-arguments.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/const-escape/incorrect/const-escape-routes.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/definite-assignment/correct/attributes-assigned.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/forced-casts/correct/related-forced-casts.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/forced-casts/incorrect/tagless-and-impossible-casts.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/generics/correct/operator-constraint-inference-stress.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/generics/correct/self-type-interface-constraint-stress.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/generics/correct/self-type-interface-constraint.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/generics/incorrect/self-type-interface-constraint-errors.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/interfaces/correct/inheritance.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/literals/correct/contextual-complex-types.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/lvalue/incorrect/file1.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/misc/correct/null-cast-to-nullable.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/misc/correct/test-match-ns-type-pattern.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/misc/correct/test-match-scoping.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/misc/correct/test-match-uppercase-type-pattern.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/misc/incorrect/null-cast-to-nullable-errors.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/mutable-position-invariance/correct/mutable-position-invariance.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/overloads/incorrect/class-method-duplicate-overloads.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/self-type/correct/self-impl-chain.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/self-type/correct/self-impl-object-update.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/self-type/correct/self-impl-operator-overload.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/self-type/correct/self-in-impl.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/self-type/correct/self-operator-chain.tc"
+      }
+    },
+    {
+      "successor": {
+        "path": "packages/language/test/test-cases/tc-inline/type-declarations/correct/type-finite.tc"
+      }
+    }
+  ]
+}

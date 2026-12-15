@@ -1,0 +1,53 @@
+// Spec 2.9.24, 3.5.4: the value of an assignment has the declared type of its target, and
+// what is known about it is what the assignment leaves known about the target.
+
+type B = class {
+    let v: int
+    mut fn init(v: int) { this.v = v }
+    fn +(o: int) -> B = new B(this.v + o)
+}
+
+fn numbers(mut x: int?) -> int {
+    if x != null {
+        /// @Type(k): int?
+        let k = x += 1
+        let fine: int? = x += 1
+        return k + fine
+    }
+    return 0
+}
+
+fn strings(mut s: string?) -> string {
+    if s != null {
+        let t = s += "b"
+        return s + t
+    }
+    return ""
+}
+
+fn objects(mut b: B?) -> int {
+    if b != null {
+        let c = b += 3
+        return c.v
+    }
+    return 0
+}
+
+fn plain(mut x: int?) -> int {
+    let k = x = 5
+    return k + 1
+}
+
+fn chained(mut x: int?, mut y: int?) -> int {
+    let k = y = x = 5
+    return k + y
+}
+
+fn stored(mut x: int?) -> int {
+    if x != null {
+        let k: int? = null
+        k = x += 1
+        return k + 1
+    }
+    return 0
+}

@@ -1,0 +1,81 @@
+/**
+ * Warnings that follow the paths through a body (3.1.17.2, 3.5.3, 3.6, 2.9.24, 2.10.3, 2.11.6).
+ */
+fn die() -> never { throw "dead" }
+fn value() -> int = 7
+let const READY = true
+
+fn loops(c: bool) -> void {
+    /// @Warning(TCW30801)
+    while true { }
+}
+
+fn constLoop() -> void {
+    let const T = true
+    /// @Warning(TCW30801)
+    while T { }
+}
+
+fn returnStays() -> void {
+    /// @Warning(TCW30801)
+    while true { let x = do { return 1 } }
+}
+
+fn afterNever() -> int {
+    die()
+    /// @Warning(TCW050)
+    return 1
+}
+
+fn deadBranch() -> int {
+    if false {
+        /// @Warning(TCW050)
+        return 1
+    }
+    return 0
+}
+
+fn unused(x: int, c: bool, p: int?) -> void {
+    /// @Warning(TCW09810)
+    x == 1
+    /// @Warning(TCW09810)
+    p!
+    /// @Warning(TCW09810)
+    (if c => value() else x)
+    value()
+}
+
+fn assigns(mut ok: bool) -> int {
+    let k = 0
+    /// @Warning(TCW09809)
+    if ok = true { }
+    /// @Warning(TCW09809)
+    while ok = READY { ok = false }
+    return k
+}
+
+fn arms(n: int, b: bool, xs: int[]) -> int {
+    let a = match n {
+        0x10 => 1,
+        /// @Warning(TCW052)
+        16 => 2,
+        _ => 3
+    }
+    let d = match xs {
+        [_, ...r] => 1,
+        /// @Warning(TCW052)
+        [a1, a2] => 2,
+        _ => 3
+    }
+    /// @Warning(TCW053)
+    match b { true { } }
+    return a + d
+}
+
+type Forever = class {
+    let c: Forever
+    /// @Warning(TCW33800)
+    mut fn init() { this.c = new Forever() }
+}
+
+fn main() -> int = 0

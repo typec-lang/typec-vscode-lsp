@@ -1,0 +1,63 @@
+/**
+ * Tests for implicit type coercion
+ * 
+ * Safe conversions that should work:
+ * - Integer literals → any numeric type
+ * - Smaller integers → larger integers (widening)
+ * - Integers → floats (no precision loss for small values)
+ * - f32 → f64 (widening)
+ */
+
+// Integer literals should coerce to any numeric type
+/// @Type(takesF32): fn(x: f32) -> f32
+fn takesF32(x: f32) -> f32 { return x }
+/// @Type(takesF64): fn(x: f64) -> f64
+fn takesF64(x: f64) -> f64 { return x }
+/// @Type(takesI32): fn(x: int) -> int
+fn takesI32(x: int) -> int { return x }
+/// @Type(takesU64): fn(x: uint) -> uint
+fn takesU64(x: uint) -> uint { return x }
+
+fn testLiteralCoercion() -> void {
+    // Integer literals should work with any numeric type
+    let a = takesF32(0)      // int literal → f32
+    let b = takesF64(42)     // int literal → f64
+    let c = takesI32(100)    // int literal → int (exact match)
+    let d = takesU64(255)    // int literal → uint
+}
+
+// Widening integer conversions (safe)
+fn testIntegerWidening() -> void {
+    let x8: uint = 10
+    let x16: uint = x8        // uint → uint ✅
+    
+    let y32: int = -42
+    let y64: int = y32       // int → int ✅
+}
+
+// Numbers convert with `as` (3.3.6)
+fn testIntToFloat() -> void {
+    let i: int = 100
+    let f: f32 = i as f32
+
+    let j: uint = 1000
+    let g: f64 = j as f64
+}
+
+fn testFloatWidening() -> void {
+    let small: f32 = 3.14
+    let large: f64 = small as f64
+}
+
+// Function call coercion
+/// @Type(multiply): fn(a: f64, b: f64) -> f64
+fn multiply(a: f64, b: f64) -> f64 {
+    return a * b
+}
+
+fn testFunctionCallCoercion() -> void {
+    /// @Type(area): f64
+    let area = multiply(5, 10)       // Both int literals → f64
+    let mixed = multiply(5, 3.14)    // int literal + f64 literal
+}
+

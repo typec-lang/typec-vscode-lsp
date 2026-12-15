@@ -1,0 +1,33 @@
+from std.io import printlnNum
+
+// Process that calls process.yield() between operations.
+// Worker yields between each send. 50 sends, consumer sums.
+// Expected: sum(0..49) = 1225
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i)
+        process.yield()
+    }
+}
+
+fn consumer(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(10)
+    let count: uint = 50
+
+    spawn producer(ch, count)
+    let p = spawn consumer(ch, count)
+    let (result, status) = p.await()
+
+    printlnNum(result)
+    return 0
+}

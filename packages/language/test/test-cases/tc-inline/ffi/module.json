@@ -1,0 +1,6 @@
+{
+    "name": "ffi-test",
+    "version": "0.1.0",
+    "entry": "main.tc",
+    "dependencies": []
+}

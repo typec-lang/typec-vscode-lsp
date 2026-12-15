@@ -1,0 +1,13 @@
+/// Test do-expressions with incomplete return paths
+
+/// Do-expression has some returns but not all paths
+fn testDoExprMissingReturn(x: int) -> int {
+    /// @Error(TCE293): Not all code paths in do-expression return a value
+    let const result = do {
+        if x > 0 {
+            return x
+        }
+        // missing return on else path
+    }
+    return result
+}

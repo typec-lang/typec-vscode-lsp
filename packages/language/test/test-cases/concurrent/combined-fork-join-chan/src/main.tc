@@ -1,0 +1,36 @@
+from std.io import printlnNum
+
+// Fork-join with channel result gathering.
+// Spawn 10 workers, each computes partial sum and sends to results channel.
+// Worker i computes sum(i*100 .. (i+1)*100-1).
+// Main reads all 10 results and sums.
+// Total = sum(0..999) = 999*1000/2 = 499500.
+
+fn worker(results: channel<uint>, start: uint, count: uint) -> void {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        sum = sum + start + i
+    }
+    results.send(sum)
+}
+
+fn main() -> uint {
+    let results = channel<uint>(16)
+    let num_workers: uint = 10
+    let chunk: uint = 100
+
+    foreach i in 0, num_workers, 1 {
+        spawn worker(results, i * chunk, chunk)
+    }
+
+    let total: uint = 0
+    foreach i in 0, num_workers, 1 {
+        let (val, status) = results.recv()
+        total = total + val
+    }
+
+    // Expected: 499500
+    printlnNum(total)
+
+    return 0
+}

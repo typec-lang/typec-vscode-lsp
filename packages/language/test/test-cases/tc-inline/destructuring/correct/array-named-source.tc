@@ -1,0 +1,13 @@
+// Companion to `struct-named-source.tc` — the same Reference-unwrap fix
+// also benefits array destructuring of a named array alias. Pre-fix,
+// `let arr: IntPair = ...; let [a, b] = arr` produced the same bogus
+// "Invalid destructuring element" error.
+
+type IntPair = uint[]
+
+fn singleAliasArrayDestr() -> uint {
+    let arr: IntPair = [13u, 29u]
+    /// @NoError
+    let [a, b] = arr
+    return a + b
+}

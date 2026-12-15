@@ -1,0 +1,1102 @@
+{
+  "entries": [
+    {
+      "legacyValue": "TCE001",
+      "specCounterpartAndNote": "decl.used-before-declaration"
+    },
+    {
+      "legacyValue": "TCE080",
+      "specCounterpartAndNote": "variable.missing-initializer"
+    },
+    {
+      "legacyValue": "TCE006",
+      "specCounterpartAndNote": "type.mismatch"
+    },
+    {
+      "legacyValue": "TCE007",
+      "specCounterpartAndNote": "type.mismatch"
+    },
+    {
+      "legacyValue": "TCE210",
+      "specCounterpartAndNote": "class.untyped-field"
+    },
+    {
+      "legacyValue": "TCE002",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE003",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE004",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE005",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE008",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE009",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE081",
+      "specCounterpartAndNote": "interface.invalid-supertype"
+    },
+    {
+      "legacyValue": "TCE082",
+      "specCounterpartAndNote": "interface.inheritance-cycle"
+    },
+    {
+      "legacyValue": "TCE130",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE010",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE011",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE012",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE013",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE013",
+      "specCounterpartAndNote": "expr.throw-not-string"
+    },
+    {
+      "legacyValue": "TCE014",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE015",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE016",
+      "specCounterpartAndNote": "member.method-value"
+    },
+    {
+      "legacyValue": "TCE016",
+      "specCounterpartAndNote": "member.unknown"
+    },
+    {
+      "legacyValue": "TCE020",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE021",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE022",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE023",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE024",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE025",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE026",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE027",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE028",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE028",
+      "specCounterpartAndNote": "call.not-callable"
+    },
+    {
+      "legacyValue": "TCE029",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE030",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE031",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE032",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE033",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE034",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE035",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE036",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE040",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE041",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE042",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE043",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE044",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE045",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE050",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE051",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE060",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE061",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE062",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE063",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE064",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE065",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE066",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE067",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE068",
+      "specCounterpartAndNote": "class.override-nothing class.override-mismatch"
+    },
+    {
+      "legacyValue": "TCE069",
+      "specCounterpartAndNote": "class.override-nothing class.override-mismatch"
+    },
+    {
+      "legacyValue": "TCE070",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE071",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE072",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE073",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE074",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE075",
+      "specCounterpartAndNote": "generic.shadowed-type-name"
+    },
+    {
+      "legacyValue": "TCE076",
+      "specCounterpartAndNote": "impl.generic-method"
+    },
+    {
+      "legacyValue": "TCE083",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE084",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE085",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE086",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE087",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE088",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE089",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE090",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE091",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE092",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE093",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE094",
+      "specCounterpartAndNote": "expr.number-condition"
+    },
+    {
+      "legacyValue": "TCE100",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE101",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE102",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE103",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE104",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE105",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE106",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE107",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE110",
+      "specCounterpartAndNote": "literal.bad-suffix literal.out-of-range literal.bad-digit"
+    },
+    {
+      "legacyValue": "TCE111",
+      "specCounterpartAndNote": "literal.bad-suffix literal.out-of-range literal.bad-digit"
+    },
+    {
+      "legacyValue": "TCE112",
+      "specCounterpartAndNote": "literal.bad-suffix literal.out-of-range literal.bad-digit"
+    },
+    {
+      "legacyValue": "TCE120",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE131",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE132",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE133",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE134",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE135",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE140",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE141",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE142",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE143",
+      "specCounterpartAndNote": "generic.bound-not-satisfied"
+    },
+    {
+      "legacyValue": "TCE150",
+      "specCounterpartAndNote": "literal.bad-spread"
+    },
+    {
+      "legacyValue": "TCE151",
+      "specCounterpartAndNote": "index.too-many"
+    },
+    {
+      "legacyValue": "TCE152",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE153",
+      "specCounterpartAndNote": "literal.unknown-field"
+    },
+    {
+      "legacyValue": "TCE154",
+      "specCounterpartAndNote": "index.not-uint"
+    },
+    {
+      "legacyValue": "TCE155",
+      "specCounterpartAndNote": "index.immutable-string"
+    },
+    {
+      "legacyValue": "TCE156",
+      "specCounterpartAndNote": "index.ambiguous-reverse"
+    },
+    {
+      "legacyValue": "TCE160",
+      "specCounterpartAndNote": "cast.impossible"
+    },
+    {
+      "legacyValue": "TCE161",
+      "specCounterpartAndNote": "cast.impossible"
+    },
+    {
+      "legacyValue": "TCE170",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE171",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE174",
+      "specCounterpartAndNote": "extern.nullable-basic"
+    },
+    {
+      "legacyValue": "TCE176",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE177",
+      "specCounterpartAndNote": "expr.nullable-operand"
+    },
+    {
+      "legacyValue": "TCE178",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE179",
+      "specCounterpartAndNote": "expr.nullable-basic-condition"
+    },
+    {
+      "legacyValue": "TCE180",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE190",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE191",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE192",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE193",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE194",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE195",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE196",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE197",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE198",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE199",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE200",
+      "specCounterpartAndNote": "class.local-member"
+    },
+    {
+      "legacyValue": "TCE201",
+      "specCounterpartAndNote": "class.local-member"
+    },
+    {
+      "legacyValue": "TCE220",
+      "specCounterpartAndNote": "class.static-type-parameter"
+    },
+    {
+      "legacyValue": "TCE221",
+      "specCounterpartAndNote": "class.static-type-parameter"
+    },
+    {
+      "legacyValue": "TCE222",
+      "specCounterpartAndNote": "class.static-instance-access"
+    },
+    {
+      "legacyValue": "TCE223",
+      "specCounterpartAndNote": "class.static-instance-access"
+    },
+    {
+      "legacyValue": "TCE230",
+      "specCounterpartAndNote": "main.duplicate"
+    },
+    {
+      "legacyValue": "TCE240",
+      "specCounterpartAndNote": "generic.operator-not-satisfied"
+    },
+    {
+      "legacyValue": "TCE250",
+      "specCounterpartAndNote": "type.self-outside"
+    },
+    {
+      "legacyValue": "TCE260",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE261",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE270",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE271",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE272",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE273",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE274",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE275",
+      "specCounterpartAndNote": "select.recv-not-receiver select.send-not-sender"
+    },
+    {
+      "legacyValue": "TCE276",
+      "specCounterpartAndNote": "select.recv-not-receiver select.send-not-sender"
+    },
+    {
+      "legacyValue": "TCE277",
+      "specCounterpartAndNote": "member.unknown"
+    },
+    {
+      "legacyValue": "TCE278",
+      "specCounterpartAndNote": "member.unknown"
+    },
+    {
+      "legacyValue": "TCE279",
+      "specCounterpartAndNote": "process.mut-parameter"
+    },
+    {
+      "legacyValue": "TCE280",
+      "specCounterpartAndNote": "process.mut-parameter"
+    },
+    {
+      "legacyValue": "TCE281",
+      "specCounterpartAndNote": "coroutine.not-a-coroutine"
+    },
+    {
+      "legacyValue": "TCE290",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE291",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE292",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE293",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE294",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE295",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE300",
+      "specCounterpartAndNote": "extern.parameter-type extern.result-type"
+    },
+    {
+      "legacyValue": "TCE301",
+      "specCounterpartAndNote": "extern.parameter-type extern.result-type"
+    },
+    {
+      "legacyValue": "TCE302",
+      "specCounterpartAndNote": "global.rebind"
+    },
+    {
+      "legacyValue": "TCE303",
+      "specCounterpartAndNote": "string.invalid-argument"
+    },
+    {
+      "legacyValue": "TCE304",
+      "specCounterpartAndNote": "expr.no-serialization"
+    },
+    {
+      "legacyValue": "TCE305",
+      "specCounterpartAndNote": "global.not-const"
+    },
+    {
+      "legacyValue": "TCE306",
+      "specCounterpartAndNote": "function.captured-assignment"
+    },
+    {
+      "legacyValue": "TCE307",
+      "specCounterpartAndNote": "class.invalid-supertype"
+    },
+    {
+      "legacyValue": "TCE310",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE311",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE312",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE313",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE320",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCE330",
+      "specCounterpartAndNote": "import.test-dependency"
+    },
+    {
+      "legacyValue": "TCE331",
+      "specCounterpartAndNote": "import.index-named"
+    },
+    {
+      "legacyValue": "TCE332",
+      "specCounterpartAndNote": "import.duplicate-name"
+    },
+    {
+      "legacyValue": "TCE333",
+      "specCounterpartAndNote": "import.unknown-name"
+    },
+    {
+      "legacyValue": "TCE334",
+      "specCounterpartAndNote": "expr.void-value"
+    },
+    {
+      "legacyValue": "TCE340",
+      "specCounterpartAndNote": "expr.brace-after-arrow"
+    },
+    {
+      "legacyValue": "CLASS_NAME_SHOULD_START_WITH_CAPITAL",
+      "specCounterpartAndNote": "type.lowercase-name"
+    },
+    {
+      "legacyValue": "TCW010",
+      "specCounterpartAndNote": "cast.decided"
+    },
+    {
+      "legacyValue": "TCW011",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCW012",
+      "specCounterpartAndNote": ""
+    },
+    {
+      "legacyValue": "TCW013",
+      "specCounterpartAndNote": "cast.decided"
+    },
+    {
+      "legacyValue": "TCW014",
+      "specCounterpartAndNote": "cast.decided"
+    },
+    {
+      "legacyValue": "TCW015",
+      "specCounterpartAndNote": "cast.impossible"
+    },
+    {
+      "legacyValue": "TCW021",
+      "specCounterpartAndNote": "expr.constant-condition expr.known-condition is.decided"
+    },
+    {
+      "legacyValue": "TCW050",
+      "specCounterpartAndNote": "flow.unreachable"
+    },
+    {
+      "legacyValue": "TCW051",
+      "specCounterpartAndNote": "flow.unreachable"
+    },
+    {
+      "legacyValue": "TCW052",
+      "specCounterpartAndNote": "match.unreachable-arm"
+    },
+    {
+      "legacyValue": "TCW053",
+      "specCounterpartAndNote": "match.statement-not-exhaustive"
+    },
+    {
+      "legacyValue": "TCI001",
+      "specCounterpartAndNote": "import.shadowed"
+    },
+    {
+      "legacyValue": "TCE335",
+      "specCounterpartAndNote": "import.local-name"
+    },
+    {
+      "legacyValue": "TCE336",
+      "specCounterpartAndNote": "import.shadowed"
+    },
+    {
+      "legacyValue": "TCE337",
+      "specCounterpartAndNote": "import.self"
+    },
+    {
+      "legacyValue": "TCW030",
+      "specCounterpartAndNote": "import.unused"
+    },
+    {
+      "legacyValue": "TCE338",
+      "specCounterpartAndNote": "namespace.not-a-value"
+    },
+    {
+      "legacyValue": "TCE144",
+      "specCounterpartAndNote": "type.alias-cycle"
+    },
+    {
+      "legacyValue": "TCE390",
+      "specCounterpartAndNote": "type.infinite"
+    },
+    {
+      "legacyValue": "TCE145",
+      "specCounterpartAndNote": "type.lowercase-name"
+    },
+    {
+      "legacyValue": "TCE308",
+      "specCounterpartAndNote": "class.anonymous"
+    },
+    {
+      "legacyValue": "TCE061",
+      "specCounterpartAndNote": "class.duplicate-member"
+    },
+    {
+      "legacyValue": "TCE113",
+      "specCounterpartAndNote": "literal.bad-separator"
+    },
+    {
+      "legacyValue": "TCE114",
+      "specCounterpartAndNote": "literal.bad-digit"
+    },
+    {
+      "legacyValue": "TCE115",
+      "specCounterpartAndNote": "literal.out-of-range"
+    },
+    {
+      "legacyValue": "TCE116",
+      "specCounterpartAndNote": "literal.ambiguous"
+    },
+    {
+      "legacyValue": "TCE117",
+      "specCounterpartAndNote": "literal.unterminated-string"
+    },
+    {
+      "legacyValue": "TCE118",
+      "specCounterpartAndNote": "literal.unknown-escape"
+    },
+    {
+      "legacyValue": "TCE119",
+      "specCounterpartAndNote": "literal.bad-unicode-escape"
+    },
+    {
+      "legacyValue": "TCE350",
+      "specCounterpartAndNote": "operator.invalid-signature"
+    },
+    {
+      "legacyValue": "TCE351",
+      "specCounterpartAndNote": "prototype.method-shadows-field"
+    },
+    {
+      "legacyValue": "TCE352",
+      "specCounterpartAndNote": "enum.duplicate-case"
+    },
+    {
+      "legacyValue": "TCE353",
+      "specCounterpartAndNote": "enum.decreasing-value"
+    },
+    {
+      "legacyValue": "TCE354",
+      "specCounterpartAndNote": "enum.value-out-of-range"
+    },
+    {
+      "legacyValue": "TCE355",
+      "specCounterpartAndNote": "opaque.anonymous"
+    },
+    {
+      "legacyValue": "TCE356",
+      "specCounterpartAndNote": "member.read-only"
+    },
+    {
+      "legacyValue": "TCE370",
+      "specCounterpartAndNote": "decl.duplicate-name"
+    },
+    {
+      "legacyValue": "TCE371",
+      "specCounterpartAndNote": "decl.used-before-declaration"
+    },
+    {
+      "legacyValue": "TCE372",
+      "specCounterpartAndNote": "class.instantiated-static"
+    },
+    {
+      "legacyValue": "TCE373",
+      "specCounterpartAndNote": "class.bare-member"
+    },
+    {
+      "legacyValue": "TCE360",
+      "specCounterpartAndNote": "expr.mixed-coalesce"
+    },
+    {
+      "legacyValue": "TCE361",
+      "specCounterpartAndNote": "call.nullable-callee"
+    },
+    {
+      "legacyValue": "TCW040",
+      "specCounterpartAndNote": "expr.known-condition"
+    },
+    {
+      "legacyValue": "TCW041",
+      "specCounterpartAndNote": "expr.unnecessary-coalesce"
+    },
+    {
+      "legacyValue": "TCW042",
+      "specCounterpartAndNote": "call.unnecessary-optional"
+    },
+    {
+      "legacyValue": "TCE380",
+      "specCounterpartAndNote": "expr.mixed-numeric-operands"
+    },
+    {
+      "legacyValue": "TCE381",
+      "specCounterpartAndNote": "expr.bitwise-float"
+    },
+    {
+      "legacyValue": "TCE382",
+      "specCounterpartAndNote": "expr.unsigned-negation"
+    },
+    {
+      "legacyValue": "TCE400",
+      "specCounterpartAndNote": "lex.invalid-utf8"
+    },
+    {
+      "legacyValue": "TCE401",
+      "specCounterpartAndNote": "syntax.split-operator"
+    },
+    {
+      "legacyValue": "TCE402",
+      "specCounterpartAndNote": "lex.unexpected-character"
+    },
+    {
+      "legacyValue": "TCE403",
+      "specCounterpartAndNote": "lex.unterminated-comment"
+    },
+    {
+      "legacyValue": "TCE410",
+      "specCounterpartAndNote": "import.unknown-module"
+    },
+    {
+      "legacyValue": "TCE411",
+      "specCounterpartAndNote": "import.ambiguous-path"
+    },
+    {
+      "legacyValue": "TCE412",
+      "specCounterpartAndNote": "import.ambiguous-module index.tc"
+    },
+    {
+      "legacyValue": "TCE413",
+      "specCounterpartAndNote": "import.undeclared-dependency module.json"
+    },
+    {
+      "legacyValue": "TCE414",
+      "specCounterpartAndNote": "module.reserved-std"
+    },
+    {
+      "legacyValue": "TCE420",
+      "specCounterpartAndNote": "syntax.semicolon"
+    },
+    {
+      "legacyValue": "TCE421",
+      "specCounterpartAndNote": "syntax.invalid-source"
+    },
+    {
+      "legacyValue": "TCE450",
+      "specCounterpartAndNote": "call.ambiguous"
+    },
+    {
+      "legacyValue": "TCE451",
+      "specCounterpartAndNote": "call.no-matching-overload"
+    },
+    {
+      "legacyValue": "TCE460",
+      "specCounterpartAndNote": "impl.const-binding"
+    },
+    {
+      "legacyValue": "TCE461",
+      "specCounterpartAndNote": "impl.storage-kind"
+    },
+    {
+      "legacyValue": "TCE462",
+      "specCounterpartAndNote": "impl.unknown-member"
+    },
+    {
+      "legacyValue": "TCE463",
+      "specCounterpartAndNote": "impl.not-a-type"
+    },
+    {
+      "legacyValue": "TCE464",
+      "specCounterpartAndNote": "impl.init"
+    },
+    {
+      "legacyValue": "TCE465",
+      "specCounterpartAndNote": "interface.self-call"
+    },
+    {
+      "legacyValue": "TCE466",
+      "specCounterpartAndNote": "member.static-through-value"
+    },
+    {
+      "legacyValue": "TCE467",
+      "specCounterpartAndNote": "member.instance-through-type"
+    },
+    {
+      "legacyValue": "TCE470",
+      "specCounterpartAndNote": "generic.cannot-infer"
+    },
+    {
+      "legacyValue": "TCE471",
+      "specCounterpartAndNote": "expr.no-common-type"
+    },
+    {
+      "legacyValue": "TCE472",
+      "specCounterpartAndNote": "literal.no-common-element-type"
+    },
+    {
+      "legacyValue": "TCE473",
+      "specCounterpartAndNote": "generic.unused-parameter"
+    },
+    {
+      "legacyValue": "TCE480",
+      "specCounterpartAndNote": "mutability.const-argument mutability.const-escape"
+    }
+  ],
+  "permissionRefresh": {
+    "newMappings": [
+      {
+        "symbol": "TC_CONST_BASIC",
+        "implementationCode": "TCE490",
+        "specCode": "TCE30016"
+      },
+      {
+        "symbol": "TC_REDUNDANT_CONST",
+        "implementationCode": "TCE491",
+        "specCode": "TCE30017"
+      },
+      {
+        "symbol": "TC_CONST_IN_TEST",
+        "implementationCode": "TCE492",
+        "specCode": "TCE30018"
+      },
+      {
+        "symbol": "TC_INCOMPLETE_RESULT_TYPE",
+        "implementationCode": "TCE493",
+        "specCode": "TCE05037"
+      },
+      {
+        "symbol": "TC_ARBITRARY_UNION",
+        "implementationCode": "TCE494",
+        "specCode": "TCE03007"
+      },
+      {
+        "symbol": "TC_CONST_WRITE",
+        "implementationCode": "TCE481",
+        "specCode": "TCE30002"
+      }
+    ],
+    "reservedSpecCodes": [
+      "TCE04003",
+      "TCE04009",
+      "TCE09042",
+      "TCE09043",
+      "TCE09044"
+    ],
+    "reservedLegacySymbols": [
+      "TC_REBIND_NON_CONST",
+      "TC_REBIND_NON_FLAT",
+      "TC_REBIND_IMMUTABLE_TARGET",
+      "TC_REBIND_GLOBAL_VARIABLE"
+    ],
+    "diagnosticContexts": [
+      {
+        "id": "binding-escape",
+        "implementationCode": "TCE195",
+        "provenance": [
+          "const source",
+          "access or return path",
+          "incompatible receiving binding"
+        ]
+      },
+      {
+        "id": "type-mismatch",
+        "implementationCode": "TCE006",
+        "provenance": [
+          "expected qualified type",
+          "actual qualified type"
+        ]
+      },
+      {
+        "id": "protected-input",
+        "implementationCode": "TCE481",
+        "provenance": [
+          "protected formal",
+          "alias/access path",
+          "write"
+        ]
+      },
+      {
+        "id": "conflicting-actuals",
+        "implementationCode": "TCE481",
+        "provenance": [
+          "callee obligation",
+          "protected actual",
+          "possibly overlapping written actual"
+        ]
+      },
+      {
+        "id": "missing-pure-contract",
+        "implementationCode": "TCE481",
+        "provenance": [
+          "const receiver",
+          "interface signature",
+          "missing declared pure contract"
+        ]
+      },
+      {
+        "id": "publication-chain",
+        "implementationCode": "TCE481",
+        "provenance": [
+          "publication attempt/path",
+          "published graph alias",
+          "forbidden write"
+        ]
+      }
+    ]
+  }
+}

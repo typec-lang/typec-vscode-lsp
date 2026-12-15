@@ -1,0 +1,40 @@
+// class.bare-member (3.1.17, 3.8): members are reached explicitly. `this.member` for
+// the current instance, `Class.member` for static members, and an explicit receiver
+// for another instance, including from static code.
+
+type Counter = class {
+    let count: int = 0
+    let static const total: int
+
+    mut fn init(start: int) {
+        this.count = start + Counter.total
+    }
+
+    fn bump() -> int = 1
+
+    fn read() -> int = this.count + this.bump()
+
+    mut fn write(n: int) {
+        this.count = n
+    }
+
+    fn readStatic() -> int = Counter.total + Counter.helper()
+
+    fn sum(other: Counter) -> int = this.count + other.count + other.bump()
+
+    static fn helper() -> int = 2
+
+    static fn fromStatic(c: Counter) -> int = c.count + c.bump() + Counter.total
+
+    static {
+        Counter.total = Counter.helper()
+        let c = new Counter(3)
+        let x: int = c.count
+    }
+}
+
+fn main() -> int {
+    let c = new Counter(1)
+    let d = new Counter(2)
+    return c.sum(d) + Counter.fromStatic(c)
+}

@@ -1,0 +1,77 @@
+// Variant membership preserves missing-argument errors, while concrete type-only
+// answers are is.decided warnings (specification 2.9.17).
+
+type Tree<T> = variant {
+    Leaf(value: T),
+    Binary(lhs: Tree<T>, rhs: Tree<T>),
+    Unary(uhs: Tree<T>)
+}
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+// Completely unrelated variant (no shared constructors with Tree)
+type Color = variant {
+    Red,
+    Green,
+    Blue
+}
+
+// ============================================================================
+// Error 1: `x is Variant` when x is already that variant type (always true)
+// ============================================================================
+
+fn testGuaranteedTrue() -> void {
+    let node: Tree<uint> = Tree.Leaf(1)
+
+    // A generic variant name still requires its arguments.
+    /// @Error(TCE140): expects 1 generic argument
+    let c = node is Tree
+    /// @Warning(TCW021): always true
+    let explicit = node is Tree<uint>
+}
+
+// ============================================================================
+// Error 2: `x is Constructor` when x is already that constructor (always true)
+// ============================================================================
+
+fn testConstructorAlwaysTrue() -> void {
+    let leaf = Tree.Leaf(1)
+
+    // leaf is Tree.Leaf<uint>, checking `is Tree.Leaf` is always true -> constant-condition warning
+    /// @Warning(TCW021): Constant 'is' check
+    let c = leaf is Tree.Leaf
+}
+
+// ============================================================================
+// Error 3: `x is VariantConstructor` on unrelated variant (always false)
+// ============================================================================
+
+fn testUnrelatedVariants() -> void {
+    let r: Result<uint, string> = Result.Ok(42)
+
+    // Result and Color share no constructors, so membership is always false.
+    /// @Warning(TCW021): always false
+    let c = r is Color.Red
+}
+
+// ============================================================================
+// Error 4: Constructor `is` different constructor of same variant (always false)
+// ============================================================================
+
+fn testConstructorAlwaysFalse() -> void {
+    let leaf = Tree.Leaf(1)
+
+    // leaf is Tree.Leaf, can never be Tree.Binary -> constant-condition warning
+    /// @Warning(TCW021): Constant 'is' check
+    let c = leaf is Tree.Binary
+}
+
+fn main() -> void {
+    testGuaranteedTrue()
+    testConstructorAlwaysTrue()
+    testUnrelatedVariants()
+    testConstructorAlwaysFalse()
+}

@@ -1,0 +1,16 @@
+/**
+ * String and binary literal escapes (2.9.9.4, 2.9.9.5): \" \\ \n \r \t and \u{…} in both,
+ * \xNN in binary literals. Controls for literals/incorrect/string-escapes.tc.
+ */
+fn main() -> int {
+    let ok = "tab\there, party \u{1F389}"
+    let quotes = "say \"hi\" \\ done\r\n"
+    let maxScalar = "\u{10FFFF}"
+    let beforeSurrogates = "\u{D7FF}\u{E000}"
+    let sixDigits = "\u{000041}"
+    let png = b"\x89PNG\r\n\x1A\n"
+    let cafe = b"caf\u{E9}"
+    let bytes = b"\"\\\t\x00\xff"
+    let backslashLast = "ends with \\"
+    return 0
+}

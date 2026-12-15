@@ -1,0 +1,38 @@
+/**
+ * TCE013: a non-string throw message. TCE016: a builtin method used as a value.
+ * TCE112: a malformed numeric literal. TCE120: a zero range step. TCE475: a cyclic constraint.
+ * TCE075: a method type parameter shadowing the class's. TCE076: a generic impl method.
+ */
+type Helper = impl {
+    /// @Error(TCE076)
+    fn twice<T>(x: T) -> T = x
+}
+
+type Box<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+    /// @Error(TCE075)
+    fn m<T>(x: T) -> T = x
+}
+
+/// @Error(TCE475)
+fn cyclic<T: T>(x: T) -> int = 1
+
+fn bad(n: int) -> int {
+    /// @Error(TCE013)
+    if n > 0 { throw n }
+    return 0
+}
+
+fn main() -> int {
+    let s = "hello"
+    /// @Error(TCE016)
+    let f = s.length
+    /// @Error(TCE112)
+    let a = 42u32
+    /// @Error(TCE112)
+    let d = 1.5f32
+    /// @Error(TCE531)
+    foreach i in 0, 10, 0 { }
+    return 0
+}

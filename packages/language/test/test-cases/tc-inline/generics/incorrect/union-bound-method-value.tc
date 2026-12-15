@@ -1,0 +1,13 @@
+// A member that is a method in any alternative of a union bound is a method: it has no
+// value (2.9.13), whichever alternative is written first.
+type MethodProvider = class { mut fn init() {} fn get() -> int = 1 }
+type FieldProvider = class { mut fn init() {} let get: fn() -> int = fn() -> int = 2 }
+fn methodFirst<T: MethodProvider | FieldProvider>(value: T) -> void {
+    /// @Error(TCE016)
+    let method = value.get
+}
+fn fieldFirst<T: FieldProvider | MethodProvider>(value: T) -> void {
+    /// @Error(TCE016)
+    let method = value.get
+}
+fn main() -> int = 0

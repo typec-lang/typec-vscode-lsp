@@ -1,0 +1,139 @@
+/**
+ * Const flow, slice e: indirect calls and lambda values (spec 3.7.1; verified const core
+ * cases 20, 22, 36, 38, 54, 55, 57, 59, 62, 63, 65, 67, 81, 84, 88; case 83 as the spec reads it). A call through a
+ * local bound only to lambda literals has a known target set and combines every target's
+ * summary. Any other call through a function value (a function-typed parameter, field or
+ * result) is opaque: its result is possibly const, and its arguments are checked
+ * against the signature's `mut` flags. A variable captured while it may be read-only is
+ * const in the lambda body.
+ */
+type Obj = struct { r: Obj?, n: int }
+type Holder = struct { f: fn() -> Obj }
+type Runner = struct { f: fn() -> void }
+fn coin() -> bool = true
+
+// Known target sets: every lambda the local is bound to.
+fn c20_main(p: Obj) -> void {
+    let h = fn(a: Obj) -> Obj = a
+    if coin() { h = fn(a: Obj) -> Obj = {r: null, n: 0} }
+    let _x = h(p)
+}
+
+fn c22_main() -> void {
+    let h = fn() -> Obj {
+        let const a: Obj = {r: null, n: 0}
+        /// @Error(TCE195)
+        return a
+    }
+    if coin() { h = fn() -> Obj = {r: null, n: 0} }
+    let _x = h()
+}
+
+// Opaque calls: through a parameter, a field, a call result.
+fn c36_main(mut q: Obj, f: fn(a: Obj) -> Obj) -> void {
+    let _x = f(q)
+}
+
+fn c38_main(p: Obj, f: fn(mut m: Obj) -> Obj) -> void {
+    let const _x = f(p)
+}
+
+fn c62_main(p: Obj) -> void {
+    let k = fn() -> Obj = p
+    let o: Holder = {f: k}
+    let k2 = o.f
+    let _x = k2()
+}
+
+fn c67_make() -> fn(m: Obj) -> Obj = fn(m: Obj) -> Obj = m
+fn c67_main(mut q: Obj) -> void {
+    let k = c67_make()
+    let _x = k(q)
+}
+
+// A direct call whose callee returns an opaque call's result: its summary has Const
+// (successors of aaa-contextual/correct/struct-contextual.tc and literals/correct/contextual-advanced.tc).
+fn makeVia(factory: fn() -> Obj) -> Obj {
+    return factory()
+}
+fn viaFactory() -> void {
+    let _point = makeVia(fn() -> Obj = {r: null, n: 0})
+}
+
+// A call through a function-typed field (successor of optional-chaining/correct/optional-chaining.tc).
+fn viaField(h: Holder) -> void {
+    let _z = h.f()
+}
+
+fn writeThroughOpaque(f: fn() -> Obj) -> void {
+    f().n = 1
+}
+
+// Captures.
+fn c54_main() -> void {
+    let const a: Obj = {r: null, n: 0}
+    /// @Error(TCE481)[+1:27:30]: Cannot assign to member of const variabl
+    let k = fn() -> void { a.r = a }
+    k()
+}
+
+fn c55_main(p: Obj) -> void {
+    let _k = fn() -> void { p.r = p }
+}
+
+fn c57_main(p: Obj) -> void {
+    let k = fn() -> Obj = p
+    let _x = k()
+}
+
+fn c59_main(mut q: Obj) -> void {
+    /// @Error(TCE306)[28:29]: Cannot assign to captured parameter 'q'.
+    let _k = fn() -> void { q = {r: null, n: 0} }
+}
+
+fn c63_main() -> void {
+    let const a: Obj = {r: null, n: 0}
+    /// @Error(TCE195)
+    let k = fn() -> Obj = a
+    let _h = fn() -> void {
+        let _x = k()
+    }
+}
+
+fn c65_main(p: Obj) -> void {
+    let k = fn(m: Obj) -> Obj = m
+    let _x = k(p)
+}
+
+fn c81_main() -> void {
+    let const a: Obj = {r: null, n: 0}
+    /// @Error(TCE481)[+1:27:30]: Cannot assign to member of const variabl
+    let k = fn() -> void { a.r = a }
+    k()
+}
+
+// Spec 3.7: a closure read through const data keeps read-only access to what it captured.
+fn c83_main(mut q: Obj) -> void {
+    let k = fn() -> void { q.r = q }
+    let o: Runner = {f: k}
+    let const h = o
+    let k2 = h.f
+    k2()
+}
+
+fn c84_main(mut q: Obj) -> void {
+    let o: Obj = {r: null, n: 0}
+    o.r = q
+    let const h = o
+    let const e = h.r
+    /// @Error(TCE481)[+1:4:8]: Cannot assign to member of const variabl
+    e!.r = e
+}
+
+fn c88_mk(x: Obj) -> fn() -> void = fn() -> void { x.r = x }
+fn c88_main(mut q: Obj) -> void {
+    let k = c88_mk(q)
+    k()
+}
+
+fn main() -> int { return 0 }

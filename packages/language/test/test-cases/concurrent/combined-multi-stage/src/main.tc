@@ -1,0 +1,57 @@
+from std.io import printlnNum
+
+// 4 independent pipelines running in parallel.
+// Each pipeline: producer(100 values) -> doubler -> consumer(sums).
+// Main spawns 4 pipeline managers, awaits all, sums results.
+// Each pipeline sum = sum(2*i for i=0..99) = 2*4950 = 9900.
+// Total = 4 * 9900 = 39600.
+
+fn producer(out: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        out.send(i)
+    }
+}
+
+fn doubler(input: channel<uint>, output: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let (val, status) = input.recv()
+        output.send(val * 2)
+    }
+}
+
+fn pipeline_manager(count: uint) -> uint {
+    let ch1 = channel<uint>(64)
+    let ch2 = channel<uint>(64)
+
+    spawn producer(ch1, count)
+    spawn doubler(ch1, ch2, count)
+
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch2.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let count: uint = 100
+    let num_pipelines: uint = 4
+
+    let p0 = spawn pipeline_manager(count)
+    let p1 = spawn pipeline_manager(count)
+    let p2 = spawn pipeline_manager(count)
+    let p3 = spawn pipeline_manager(count)
+
+    let (r0, s0) = p0.await()
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+    let (r3, s3) = p3.await()
+
+    let total: uint = r0 + r1 + r2 + r3
+
+    // Expected: 39600
+    printlnNum(total)
+
+    return 0
+}

@@ -1,0 +1,76 @@
+from std.unit.test import TestUnit
+
+fn test_u64_operations(mut runner: TestUnit) {
+    // Declare variables for all types
+    let v_u64: uint = 4
+    let v_u8: uint = 1
+    let v_u16: uint = 2
+    let v_u32: uint = 3
+    let v_i8: int = 5
+    let v_i16: int = 6
+    let v_i32: int = 7
+    let v_i64: int = 8
+    let v_f32: f32 = 9.0f
+    let v_f64: f64 = 10.0
+
+    // Arithmetic Operations: Addition
+    runner.assert_eq<uint>(v_u64 + v_u64, 8)           // uint + uint
+    runner.assert_eq<uint>(v_u64 + v_u8 as uint, 5)     // uint + uint
+    runner.assert_eq<uint>(v_u64 + v_u16 as uint, 6)    // uint + uint
+    runner.assert_eq<uint>(v_u64 + v_u32 as uint, 7)    // uint + uint
+    runner.assert_eq<uint>(v_u64 + v_i8 as uint, 9)     // uint + int
+    runner.assert_eq<uint>(v_u64 + v_i16 as uint, 10)   // uint + int
+    runner.assert_eq<uint>(v_u64 + v_i32 as uint, 11)   // uint + int
+    runner.assert_eq<uint>(v_u64 + v_i64 as uint, 12)   // uint + int
+    runner.assert_f64_eq_pre(v_u64 + v_f32, 13.0f, 0.00001f)        // uint + f32
+    runner.assert_eq<f64>(v_u64 + v_f64, 14.0)        // uint + f64
+
+    // Arithmetic Operations: Subtraction
+    runner.assert_eq<uint>(v_u64 - v_u64, 0)           // uint - uint
+    runner.assert_eq<uint>(v_u64 - v_u8 as uint, 3)     // uint - uint
+    runner.assert_eq<uint>(v_u64 - v_u16 as uint, 2)    // uint - uint
+    runner.assert_eq<uint>(v_u64 - v_u32 as uint, 1)    // uint - uint
+    runner.assert_eq<uint>((v_i8 - v_u64) as uint, 1 as uint) // Wrap-around
+    runner.assert_eq<uint>((v_i16 - v_u64) as uint, 2 as uint) // Wrap-around
+    runner.assert_eq<uint>((v_i32 - v_u64) as uint, 3 as uint) // Wrap-around
+    runner.assert_eq<uint>((v_i64 - v_u64) as uint, 4 as uint) // Wrap-around
+    runner.assert_f64_eq_pre(v_u64 - v_f32, -5.0f, 0.00001f)        // uint - f32
+    runner.assert_eq<f64>(v_u64 - v_f64, -6.0)        // uint - f64
+
+    // Arithmetic Operations: Multiplication
+    runner.assert_eq<uint>(v_u64 * v_u64, 16)          // uint * uint
+    runner.assert_eq<uint>(v_u64 * v_u8 as uint, 4)     // uint * uint
+    runner.assert_eq<uint>(v_u64 * v_u16 as uint, 8)    // uint * uint
+    runner.assert_eq<uint>(v_u64 * v_u32 as uint, 12)   // uint * uint
+    runner.assert_eq<uint>(v_u64 * v_i8 as uint, 20)    // uint * int
+    runner.assert_eq<uint>(v_u64 * v_i16 as uint, 24)   // uint * int
+    runner.assert_eq<uint>(v_u64 * v_i32 as uint, 28)   // uint * int
+    runner.assert_eq<uint>(v_u64 * v_i64 as uint, 32)   // uint * int
+    runner.assert_f64_eq_pre(v_u64 * v_f32, 36.0f, 0.00001f)        // uint * f32
+    runner.assert_eq<f64>(v_u64 * v_f64, 40.0)        // uint * f64
+
+    // Arithmetic Operations: Division
+    runner.assert_eq<uint>(v_u64 / v_u64, 1)           // uint / uint
+    runner.assert_eq<uint>(v_u64 / v_u8 as uint, 4)     // uint / uint
+    runner.assert_eq<uint>(v_u64 / v_u16 as uint, 2)    // uint / uint
+    runner.assert_eq<uint>(v_u64 / v_u32 as uint, 1)    // uint / uint
+    runner.assert_eq<uint>(v_u64 / v_i8 as uint, 0)     // uint / int
+    runner.assert_eq<uint>(v_u64 / v_i16 as uint, 0)    // uint / int
+    runner.assert_eq<uint>(v_u64 / v_i32 as uint, 0)    // uint / int
+    runner.assert_eq<uint>(v_u64 / v_i64 as uint, 0)    // uint / int
+    runner.assert_f64_eq_pre(v_u64 / v_f32, 0.444444f, 0.00001f)    // uint / f32
+    runner.assert_eq<f64>(v_u64 / v_f64, 0.4)         // uint / f64
+
+    // Comparison Operations
+    runner.assert_eq<bool>(v_u64 == v_u64, true)      // uint == uint
+    runner.assert_eq<bool>(v_u64 != v_u64, false)     // uint != uint
+    runner.assert_eq<bool>(v_u64 < v_i8 as uint, true) // uint < int
+    runner.assert_eq<bool>(v_u64 > v_u16 as uint, true) // uint > uint
+    runner.assert_eq<bool>(v_u64 <= v_u32 as uint, false) // uint <= uint
+    runner.assert_eq<bool>(v_u64 >= v_f64 as uint, false) // uint >= f64
+
+    // Logical Operations
+    runner.assert_eq<bool>((v_u64 > 0) && (v_u64 < 10), true)  // Logical AND
+    runner.assert_eq<bool>((v_u64 > 10) || (v_u64 > 0), true)  // Logical OR
+    runner.assert_eq<bool>(!(v_u64 > 10), true)                // Logical NOT
+}

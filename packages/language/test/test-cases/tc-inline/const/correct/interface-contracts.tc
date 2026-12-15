@@ -1,0 +1,95 @@
+// Spec 3.7.2: "Covering the implementations settles what a contract leaves open"; spec 3.7: "A new
+// allocation has distinct identity". The accepted counterparts of `incorrect/interface-contracts.tc`:
+// a class that keeps nothing, a new object each round, one single call, a `mut` parameter, the
+// concrete class, a result every class makes itself.
+type St = struct { n: int }
+type Ev = class { let n: int  mut fn init(n: int) { this.n = n } }
+type Keeps = interface { fn keep(e: Ev) -> void }
+type Counts = interface { mut fn count(e: Ev) -> void }
+type Counter = class Counts {
+    let n: int
+    mut fn init() { this.n = 0 }
+    mut fn count(e: Ev) -> void { this.n = this.n + 1 }
+}
+fn countTwice(mut c: Counts) {
+    let e = new Ev(0)
+    c.count(e)
+    c.count(e)
+}
+fn newEachRound(mut k: Keeps) {
+    let events: Ev[] = []
+    foreach i: uint in 0u, 4u {
+        let e = new Ev(i as int)
+        events.push(e)
+        k.keep(e)
+    }
+}
+fn literalEachRound(mut k: Keeps) {
+    foreach i: uint in 0u, 4u {
+        let e: Ev = new Ev(1)
+        k.keep(e)
+    }
+}
+fn keptOnce(mut k: Keeps) {
+    let e = new Ev(0)
+    k.keep(e)
+}
+type Coll = interface { mut fn take(*x: St) -> void }
+type CollM = interface { mut fn takeM(mut *x: St) -> void }
+type Bin = class Coll {
+    let items: St[]
+    mut fn init() { this.items = [] }
+    mut fn take(*x: St) -> void { this.items.push(x) }
+}
+type BinM = class CollM {
+    let items: St[]
+    mut fn init() { this.items = [] }
+    mut fn takeM(mut *x: St) -> void { this.items.push(x) }
+}
+fn mkAll() -> St[] = [{n: 1}, {n: 2}]
+fn elementsConcrete() {
+    let xs = mkAll()
+    let c = new Bin()
+    foreach x in xs { c.take(x) }
+}
+fn elementsMut() {
+    let xs = mkAll()
+    let c: CollM = new BinM()
+    foreach x in xs { c.takeM(x) }
+}
+fn elementOnce() {
+    let xs = mkAll()
+    let c: Coll = new Bin()
+    c.take(xs[0u])
+}
+type Filler = interface { fn fill(mut xs: St[]) -> void }
+type Keeper = class Filler {
+    let items: St[]
+    mut fn init() { this.items = [] }
+    fn fill(mut xs: St[]) -> void { xs.push({n: 4}) }
+}
+fn fillOther(mut k: Keeper) {
+    let f: Filler = k
+    f.fill([])
+}
+type Fresh = interface { fn make() -> St }
+type Fr = class Fresh { mut fn init() {}  fn make() -> St = {n: 1} }
+fn freshWrite(mut q: Fresh, p: St) {
+    let r = q.make()
+    r.n = 1
+}
+type Wraps = interface { fn wrap(*x: St) -> St[] }
+type Wr = class Wraps { mut fn init() {}  fn wrap(*x: St) -> St[] = [x] }
+fn wrapResize(mut w: Wraps, p: St) {
+    let r = w.wrap(p)
+    r.push({n: 2})
+}
+// every class that answers gives back a function it made, which writes nothing
+type Src = interface { fn mapper() -> fn(v: St) -> int }
+type Arr = class Src { mut fn init() {}  fn mapper() -> fn(v: St) -> int = fn(v: St) -> int = v.n }
+type Map = class {
+    let source: Src
+    let fn_: fn(v: St) -> int
+    mut fn init(mut *source: Src, mut *fn_: fn(v: St) -> int) { this.source = source  this.fn_ = fn_ }
+    mut fn ownMapper() { this.fn_ = this.source.mapper() }
+}

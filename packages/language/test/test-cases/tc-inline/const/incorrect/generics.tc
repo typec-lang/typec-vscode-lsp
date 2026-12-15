@@ -1,0 +1,91 @@
+/**
+ * Const group 15, values typed by a type parameter (spec 3.7: the rules "apply through
+ * function values, interface calls and generic instances too"; 3.7.1: a reference that
+ * cannot be established is possibly const). A type-parameter value is a reference unless
+ * its constraint proves it basic, so a generic body follows the ordinary rules: a parameter
+ * without `mut` may be retained (3.7), a `mut` parameter refuses a read-only argument at
+ * the instantiated call (MutArg), a generic identity returns its caller's provenance, and
+ * an operator through an interface constraint is opaque.
+ */
+
+// The audit reproducer, as written: the literal retains the parameter `x`, and the new
+// object keeps the const data it holds (3.7.1: a fresh container does not imply fresh contents).
+type Box=struct {v:int}
+fn wrap<T>(*x:T)->{value:T}={value:x}
+/// @Error(TCE481)
+fn use() { let const b:Box={v:1}  let w=wrap<Box>(b)  w.value.v=3 }
+
+// Declared `mut`, the refusal is at the call (MutArg).
+fn wrapMut<T>(mut *x: T) -> {value: T} = {value: x}
+fn useMut() -> void {
+    let const b: Box = {v: 1}
+    /// @Error(TCE480)[26:27]: Cannot pass const variable 'b' to the mutable parameter 'x'
+    let _w = wrapMut<Box>(b)
+}
+
+// A generic identity returns its argument: the caller's provenance comes back.
+fn same<T>(*x: T) -> T = x
+fn sameConst() -> void {
+    let const b: Box = {v: 1}
+    let _r = same<Box>(b)
+}
+
+// A generic container retains what it is given.
+type Bag<T> = class {
+    let items: T[]
+    mut fn init() { this.items = [] }
+    fn put(*x: T) -> void { this.items.push(x) }
+}
+
+// A write through a read-only value of a struct-bounded type parameter.
+fn poke<T: Box>(x: T) -> void {
+    /// @Error(TCE481)
+    x.v = 1
+}
+
+// A read-only type-parameter value cannot reach a `mut` parameter the callee writes through
+// (a callee that only keeps or returns it may take it, 3.7).
+fn take<T: Box>(mut x: T) -> void { x.v = 1 }
+fn give<T: Box>(x: T) -> void {
+    /// @Error(TCE481)
+    take<T>(x)
+}
+
+// A cast to the interface bound keeps the read-only permission.
+type Shape = interface { fn area() -> f64 }
+fn shapes<T: Shape>(x: T) -> void {
+    let _s: Shape = x as Shape
+}
+
+// An operator through an interface constraint is an interface method: the opaque form
+// (verified const core section 4), never Unknown.
+type Addable = interface { fn +(o: Addable) -> Addable }
+fn add<T: Addable>(mut a: T, mut b: T) -> void {
+    let _c = a + b
+}
+
+// Const data is read-only whatever the type argument is: a `let const` value, or what is read
+// through one, stored where the slot has that same type parameter (3.7).
+fn keepConst<U>(mut out: U[], v: U) -> void {
+    let const c = v
+    /// @Error(TCE195)
+    out.push(c)
+}
+fn keepConstPart<U>(mut out: U[], v: U) -> void {
+    let const c: U[] = [v]
+    /// @Error(TCE195)
+    out.push(c[0])
+}
+fn flatConst<T, U>(xs: T[], f: fn(T) -> U[]) -> U[] {
+    let out: U[] = []
+    foreach x in xs {
+        let const part = f(x)
+        foreach inner in part {
+            /// @Error(TCE195)
+            out.push(inner)
+        }
+    }
+    return out
+}
+
+fn main() -> int { return 0 }

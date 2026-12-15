@@ -1,0 +1,28 @@
+/**
+ * 2.9.3: the operands of an arithmetic, bitwise, shift or comparison operator have the same
+ * numeric type; numbers never convert implicitly [expr.mixed-numeric-operands, TCE380]. A
+ * suffixed literal keeps its type. Nearest legal forms: operators/correct/operand-typing.tc.
+ */
+fn check(i: int, u: uint, x: f64, g: f32, b: byte) -> int {
+    /// @Error(TCE380)[12:17]: Operator '+' mixes the numeric types 'int' and 'f64'
+    let a = i + x
+    /// @Error(TCE380)[12:17]: Operator '+' mixes the numeric types 'int' and 'uint'
+    let c = i + u
+    /// @Error(TCE380)[12:17]: Operator '<' mixes the numeric types 'int' and 'uint'
+    let d = i < u
+    /// @Error(TCE380)[12:17]: Operator '&' mixes the numeric types 'int' and 'uint'
+    let e = i & u
+    /// @Error(TCE380)[12:18]: Operator '<<' mixes the numeric types 'int' and 'uint'
+    let f = i << u
+    /// @Error(TCE380)[12:18]: Operator '==' mixes the numeric types 'int' and 'uint'
+    let h = i == u
+    /// @Error(TCE380)[12:20]: Operator '==' mixes the numeric types 'int' and 'f64'
+    let j = i == 1.0
+    /// @Error(TCE380)[12:18]: Operator '+' mixes the numeric types 'uint' and 'int'
+    let k = u + 1i
+    /// @Error(TCE380)[12:17]: Operator '+' mixes the numeric types 'f32' and 'f64'
+    let m = g + x
+    /// @Error(TCE380)[12:17]: Operator '*' mixes the numeric types 'byte' and 'int'
+    let n = b * i
+    return 0
+}

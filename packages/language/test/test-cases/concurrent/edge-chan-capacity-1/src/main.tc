@@ -1,0 +1,32 @@
+from std.io import printlnNum
+
+// Channel with capacity exactly 1. Forces almost-rendezvous.
+// Producer sends 200 values, consumer receives 200. Sum 0..199 = 19900.
+// Expected: 19900
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i)
+    }
+}
+
+fn consumer(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(1)
+    let count: uint = 200
+
+    spawn producer(ch, count)
+    let p = spawn consumer(ch, count)
+    let (result, status) = p.await()
+
+    printlnNum(result)
+    return 0
+}

@@ -1,0 +1,156 @@
+// Spec 3.7: "Separation is established by evidence and is never assumed. An object is not taken to
+// be apart from the objects reachable through its fields, and an object reached that way is not taken
+// to be unable to reach back". "A propagated obligation is not evidence: it must in the end be
+// discharged at a call by evidence, and is a rejection where it cannot be." A write of a node beside a
+// part read out of it, where something leads back. The accepted counterparts are in
+// `correct/separation-evidence.tc`.
+type Node = class {
+    let n: int
+    let kids: Node?[]
+    let up: Node?
+    let spare: Node?
+    mut fn init() { this.n = 0  this.kids = []  this.up = null  this.spare = null }
+}
+fn setN(mut a: Node, b: Node) -> void { a.n = b.n }
+// a part of a parameter taken without `mut` is protected with it
+fn partOfProtected(n: Node) {
+    /// @Error(TCE481)
+    n.kids[0u]!.n = 1
+}
+// stored back here
+fn builtBack() {
+    let n = new Node()
+    let c = new Node()
+    n.kids.push(c)
+    c.kids.push(n)
+    setN(n, n.kids[0u]!)
+}
+// stored back through another name of a part
+fn backThroughAPart() {
+    let n = new Node()
+    n.kids.push(new Node())
+    let k = n.kids[0u]!
+    k.up = n
+    setN(n, n.kids[0u]!.up!)
+}
+// a callee that stores its argument into itself, by a push and by an index store
+fn loop(mut a: Node) { a.kids.push(a) }
+fn loopAt(mut a: Node) { a.kids[0u] = a }
+fn keptInItself() {
+    let n = new Node()
+    loop(n)
+    setN(n, n.kids[0u]!)
+}
+fn keptInItselfAt() {
+    let n = new Node()
+    n.kids.push(new Node())
+    loopAt(n)
+    setN(n, n.kids[0u]!)
+}
+// a result whose child points back to it
+fn mkBack() -> Node { let r = new Node()  let c = new Node()  r.kids.push(c)  c.kids.push(r)  return r }
+fn resultBack() {
+    let r = mkBack()
+    setN(r, r.kids[0u]!)
+}
+// a need inside one argument that the caller can not discharge
+fn received(mut n: Node) { setN(n, n.kids[0u]!) }
+fn receivedBack() {
+    let n = new Node()
+    let c = new Node()
+    n.kids.push(c)
+    c.up = n
+    received(n)
+}
+fn receivedChild(mut n: Node) {
+    received(n.kids[0u]!)
+}
+// the body itself makes the parameter point back: no caller can discharge it
+fn loopThenSet(mut n: Node) {
+    loop(n)
+    setN(n, n.kids[0u]!)
+}
+fn storeThenSet(mut n: Node) {
+    n.kids.push(n)
+    setN(n, n.kids[0u]!)
+}
+// the other way round: the parent reaches the child, whatever the evidence
+fn childWritten() {
+    let n = new Node()
+    let c = new Node()
+    n.kids.push(c)
+    setN(c, n)
+}
+// code this body does not see may make the node point back to itself
+fn heldByAParameter(mut p: Holder, mut g: fn() -> void) {
+    let n = new Node()
+    n.kids.push(new Node())
+    p.node = n
+    g()
+    setN(n, n.kids[0u]!)
+}
+type Holder = class { let node: Node?  mut fn init() { this.node = null } }
+fn givenToACallback(mut g: fn(mut x: Node) -> void) {
+    let n = new Node()
+    n.kids.push(new Node())
+    g(n)
+    setN(n, n.kids[0u]!)
+}
+// a class that answers an interface method stores its argument into itself
+type Fill = interface { fn fill(mut n: Node) -> void }
+type Quiet = class Fill { mut fn init() {}  fn fill(mut n: Node) -> void { n.n = 2 } }
+type Loops = class Fill { mut fn init() {}  fn fill(mut n: Node) -> void { n.kids.push(n) } }
+fn filledIntoItself(mut f: Fill) {
+    let t = new Node()
+    t.kids.push(new Node())
+    f.fill(t)
+    setN(t, t.kids[0u]!)
+}
+// a new object made of a part, with a back reference
+type Wrap = class { let k: Node  mut fn init(*k: Node) { this.k = k } }
+fn touch(mut a: Node, w: Wrap) -> void { a.n = w.k.n }
+fn wraps(mut n: Node) { touch(n, new Wrap(n.kids[0u]!)) }
+fn wrapsBack() {
+    let n = new Node()
+    let c = new Node()
+    c.kids.push(n)
+    n.kids.push(c)
+    wraps(n)
+}
+// a type parameter: the type argument's objects may hold the object
+type Slot<T> = class {
+    let item: T?
+    let n: int
+    mut fn init() { this.item = null  this.n = 0 }
+    fn bumpSelf() -> void { bumpC<T>(this, this.item!) }
+}
+fn bumpC<T>(mut a: Slot<T>, b: T) -> void { a.n = 1 }
+fn bumpGen<T>(mut c: Slot<T>) -> void { bumpC<T>(c, c.item!) }
+type Rec = class { let k: Slot<Rec>?  mut fn init() { this.k = null } }
+fn genBack() {
+    let c = new Slot<Rec>()
+    let r = new Rec()
+    r.k = c
+    c.item = r
+    bumpGen<Rec>(c)
+    c.bumpSelf()
+}
+// code this body does not see may make a parameter point back to itself
+type Mixer = interface { fn mix(mut n: Node) -> void }
+fn mixedThenSet(mut n: Node, mut m: Mixer) {
+    m.mix(n)
+    setN(n, n.kids[0u]!)
+}
+// a write of the object a field holds, beside another part: the field may hold that part
+fn bumpSpare(mut a: Node, b: Node) -> void { a.spare!.n = b.n }
+fn spareApart(mut n: Node) { bumpSpare(n, n.kids[0u]!) }
+fn spareIsAKid() {
+    let n = new Node()
+    let c = new Node()
+    n.kids.push(c)
+    n.spare = c
+    spareApart(n)
+}
+fn spareItself(mut n: Node) {
+    bumpSpare(n, n.spare!)
+}

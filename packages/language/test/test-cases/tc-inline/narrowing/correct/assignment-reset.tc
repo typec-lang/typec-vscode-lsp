@@ -1,0 +1,21 @@
+/// Test that assignment resets narrowing
+
+type Box = class {
+    let value: uint = 0
+}
+
+fn getBox() -> Box? {
+    return new Box()
+}
+
+fn testAssignmentReset() -> void {
+    let x: Box? = getBox()
+    if x != null {
+        // x is narrowed to Box here
+        /// @Type(x): Box
+        let const y = x
+    }
+    // After the if, x is back to Box? (no narrowing)
+    /// @Type(x): Box?
+    let const z = x
+}

@@ -1,0 +1,37 @@
+from std.io import printlnNum
+
+// Mix of scalar and struct channels. Data channel carries structs {x,y},
+// control channel carries uint count. Producer sends 100 structs, then
+// sends count to control. Consumer reads control to learn count, then
+// reads that many data messages. Sum of (x+y) = 100 * 2 = 200.
+
+fn producer(data_ch: channel<{x: uint, y: uint}>, ctrl_ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        data_ch.send({x: 1, y: 1})
+    }
+    ctrl_ch.send(count)
+}
+
+fn consumer(data_ch: channel<{x: uint, y: uint}>, ctrl_ch: channel<uint>) -> uint {
+    let (count, cs) = ctrl_ch.recv()
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = data_ch.recv()
+        sum = sum + val.x + val.y
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let data_ch = channel<{x: uint, y: uint}>(128)
+    let ctrl_ch = channel<uint>(1)
+
+    spawn producer(data_ch, ctrl_ch, 100)
+    let p = spawn consumer(data_ch, ctrl_ch)
+    let (result, status) = p.await()
+
+    // Expected: 200
+    printlnNum(result)
+
+    return 0
+}

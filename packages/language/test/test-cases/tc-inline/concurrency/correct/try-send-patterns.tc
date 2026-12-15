@@ -1,0 +1,43 @@
+/// trySend usage patterns:
+/// - Non-blocking send with status checking
+/// - Loop until sent
+/// - Combined with tryRecv for non-blocking relay
+
+from std.concurrent.primitives import ChannelStatus
+
+fn main() {
+    let ch = channel<uint>(2)
+
+    // Fill the channel
+    ch.trySend(1)
+    ch.trySend(2)
+
+    // Third trySend should return Full (non-blocking)
+    let status = ch.trySend(3)
+    if status == ChannelStatus.Full {
+        // channel is full — expected
+    }
+
+    // Drain one and retry
+    let (val, recvSt) = ch.recv()
+    let retryStatus = ch.trySend(3)
+
+    // trySend via sender view
+    let s: sender<uint> = ch
+    let sStatus = s.trySend(4)
+
+    // Non-blocking relay pattern
+    let input = channel<uint>(4)
+    let output = channel<uint>(4)
+    input.send(10)
+    input.send(20)
+
+    let (v, rs) = input.tryRecv()
+    if rs == ChannelStatus.Ok {
+        output.trySend(v)
+    }
+
+    // Close and trySend — should return Closed
+    ch.close()
+    let closedStatus = ch.trySend(99)
+}

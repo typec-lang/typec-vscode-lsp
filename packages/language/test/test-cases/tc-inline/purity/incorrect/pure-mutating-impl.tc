@@ -1,0 +1,21 @@
+// Test: class method implementing pure interface method must not mutate this
+
+type Immutable = interface {
+    fn getValue() -> int
+}
+
+type MutatingClass = class Immutable {
+    let value: int
+
+    mut fn init(v: int) {
+        this.value = v
+    }
+
+    // This method mutates this.value, but Immutable requires getValue to be pure
+    fn getValue() -> int {
+        this.value = this.value + 1
+        return this.value
+    }
+}
+
+let const x: Immutable = new MutatingClass(10)

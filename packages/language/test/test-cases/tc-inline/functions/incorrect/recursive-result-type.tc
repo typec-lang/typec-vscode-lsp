@@ -1,0 +1,25 @@
+/**
+ * A function that calls itself, through functions whose results are inferred, declares its
+ * result type (2.5.1); `-> const` alone is not one.
+ */
+/// @Error(TCE05017)
+fn countdown(n: int) = if n == 0 => 0 else countdown(n - 1)
+
+/// @Error(TCE05017)
+fn even(n: int) = if n == 0 => true else odd(n - 1)
+/// @Error(TCE05017)
+fn odd(n: int) = if n == 0 => false else even(n - 1)
+
+/// @Error(TCE05017)
+fn walk(n: int) { if n > 0 { walk(n - 1) } }
+
+/// @NoError
+fn down(n: int) -> int = if n == 0 => 0 else down(n - 1)
+
+type C = class {
+    mut fn init() {}
+    /// @Error(TCE05017)
+    fn m(n: int) = if n == 0 => 0 else this.m(n - 1)
+}
+
+fn main() -> int = 0

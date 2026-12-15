@@ -1,0 +1,62 @@
+// Type-only membership tests are valid under specification 2.9.17.
+// Their statically decided answers produce is.decided warnings.
+
+type Animal = class {}
+
+fn testPrimitiveTypes() {
+    let n: uint = 42
+    
+    /// @Warning(TCW021): always true
+    if n is uint {
+    }
+    
+    let s: string = "hello"
+    
+    /// @Warning(TCW021): always true
+    if s is string {
+    }
+    
+    let b: bool = true
+    
+    /// @Warning(TCW021): always true
+    if b is bool {
+    }
+    
+    let f: f64 = 3.14
+    
+    /// @Warning(TCW021): always true
+    if f is f64 {
+    }
+}
+
+fn testArrayType() {
+    let arr: uint[] = [1, 2, 3]
+    
+    /// @Warning(TCW021): always true
+    if arr is uint[] {
+    }
+}
+
+fn testStructType() {
+    let point = {x: 10, y: 20}
+    
+    /// @Warning(TCW021): always false
+    if point is {x: uint, y: uint} {
+    }
+}
+
+fn testNullableType() {
+    let maybeAnimal: Animal? = new Animal()
+    
+    /// @Warning(TCW021): always true
+    if maybeAnimal is Animal? {
+    }
+}
+
+fn testFunctionType() {
+    let func = fn(x: uint) -> uint = x * 2
+    
+    /// @Warning(TCW021): always true
+    if func is fn(uint) -> uint {
+    }
+}

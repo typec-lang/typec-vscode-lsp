@@ -1,0 +1,296 @@
+// Spec 3.7: "Storing a reference into a field or into a collection makes it reachable through that
+// storage and through every object that reaches that storage"; "Distinct argument variables or
+// distinct root objects alone do not establish disjointness"; "Unknown callback effects cannot be
+// assumed harmless". Spec 2.7.1: native code "may perform type-permitted mutation" through a `mut`
+// parameter. The accepted forms are in const/correct/argument-stores.tc.
+type St = struct { n: int }
+type Node = struct { n: int, kids: Node[] }
+type Pair = struct { a: St[], b: St[] }
+type Two = class {
+    let a: St[]
+    let b: St[]
+    mut fn init(mut *a: St[], mut *b: St[]) { this.a = a  this.b = b }
+    fn swap() -> void { let t = this.a  this.a = this.b  this.b = t }
+}
+type Sink = interface { fn add(p: St) -> void  fn first() -> St }
+type Putter = interface { fn put(mut xs: St[], p: St) -> void  fn touch(mut xs: St[]) -> void }
+type Runner = interface { fn run(mut g: fn(mut St[]) -> void) -> void  fn call(mut g: fn() -> void) -> void }
+extern lib from "lib" = {
+    fn intoList(mut xs: St[], p: St) -> void
+    fn touch(mut xs: St[]) -> void
+    fn link(mut a: Node, b: Node) -> void
+    fn overlap(mut a: St, b: St) -> void
+}
+fn use(n: int) -> void {}
+fn bump(mut a: St, b: St[]) -> void { a.n = b.length as int }
+fn one(mut xs: St[], a: St) -> void { lib.intoList(xs, a) }
+fn pusher(mut *xs: St[]) -> fn(St) -> void = fn(x: St) -> void { xs.push(x) }
+fn reader(mut *xs: St[]) -> fn(St) -> void = fn(x: St) -> void { use(xs.length as int) }
+fn pick(c: bool, mut *xs: St[], mut *f: fn(St) -> void) -> fn(St) -> void {
+    if c { return fn(x: St) -> void { xs.push(x) } }
+    return f
+}
+fn same(mut *f: fn(St) -> void) -> fn(St) -> void = f
+fn two(*p: St, mut a: St[], mut b: St[]) -> void { a.push(p)  b[0u].n = 1 }
+fn twoShells(*p: St, mut a: St[], mut b: St[]) -> void { a.push(p)  b.push({n: 1}) }
+fn twoOuter(*s: St, mut a: St[], mut b: St[]) -> void { two(s, a, b) }
+fn callWith(mut g: fn(mut St[]) -> void, mut xs: St[]) -> void { g(xs) }
+fn outerWith(mut g: fn(mut St[]) -> void, mut xs: St[]) -> void { callWith(g, xs) }
+fn fillAndWrite(mut g: fn(mut St[]) -> void) -> void { let xs: St[] = []  g(xs)  xs[0u].n = 1 }
+fn fill(mut g: fn(mut St[]) -> void) -> St[] { let xs: St[] = []  g(xs)  return xs }
+fn filler(*q: St) -> fn(mut St[]) -> void = fn(mut ys: St[]) -> void { ys.push({n: 3})  use(q.n) }
+fn keeper(*q: St) -> fn(mut St[]) -> void = fn(mut ys: St[]) -> void { ys.push(q) }
+fn wrapGiven(mut g: fn() -> St) -> St[] = [g()]
+fn writesGiven(mut g: fn() -> St) -> void { let r = wrapGiven(g)  r[0u].n = 1 }
+fn feed(mut k: fn(St) -> void, mut src: fn() -> St) -> void { k(src()) }
+fn madeTwice(mut a: St[], mut b: St[]) -> void { let n: St = {n: 0}  a.push(n)  b.push(n) }
+fn madeApart(mut a: St[], mut b: St[]) -> void { a.push({n: 0})  b.push({n: 0}) }
+fn madeAndGiven(mut a: St[]) -> St { let n: St = {n: 0}  a.push(n)  return n }
+fn mkTwo(mut *a: St[], mut *b: St[]) -> Two = new Two(a, b)
+fn mkSwapped(mut *a: St[], mut *b: St[]) -> Two { let t = new Two(a, b)  t.swap()  return t }
+fn swapPair(mut h: Pair) -> void { h.b = h.a }
+
+// native code may keep an argument in one it takes with `mut`
+fn externKeeps(p: St) -> void {
+    let xs: St[] = []
+    lib.intoList(xs, p)
+    xs[0u].n = 1
+}
+fn externKeepsThenCompared() -> void {
+    let seen: St = {n: 0}
+    let xs: St[] = []
+    lib.intoList(xs, seen)
+    bump(seen, xs)
+}
+fn externThroughAHelper(p: St) -> void {
+    let xs: St[] = []
+    one(xs, p)
+    xs[0u].n = 1
+}
+// it writes what the `mut` argument holds, except what it takes without `mut` in the same call
+fn externWritesAnotherArgument(mut xs: St[], a: St, b: St) -> void { lib.intoList(xs, a)  lib.intoList(xs, b) }
+fn externWritesWhatItHolds(mut xs: St[], a: St) -> void { lib.intoList(xs, a)  lib.touch(xs) }
+fn helperWritesAnotherArgument(mut xs: St[], a: St, b: St) -> void { one(xs, a)  one(xs, b) }
+fn externSameObject(mut a: St) -> void { lib.overlap(a, a) }
+fn unseenWritesWhatItHolds(mut g: fn(mut St[]) -> void, mut i: Putter, p: St) -> void {
+    let xs: St[] = [p]
+    g(xs)
+    i.touch(xs)
+}
+fn unseenElement(mut g: fn(mut St[], St) -> void, mut i: Putter) -> void {
+    let xs: St[] = [{n: 0}]
+    g(xs, xs[0u])
+    i.put(xs, xs[0u])
+}
+
+// a function value that is a parameter and is returned
+fn returnedParameterKeeps(c: bool) -> void {
+    let seen: St = {n: 0}
+    let xs: St[] = []
+    let ys: St[] = []
+    let k = pick(c, xs, pusher(ys))
+    k(seen)
+    bump(seen, ys)
+}
+fn returnedAsItIs() -> void {
+    let seen: St = {n: 0}
+    let ys: St[] = []
+    let k = same(pusher(ys))
+    k(seen)
+    bump(seen, ys)
+}
+
+// one object given for two `mut` parameters
+fn oneArrayTwice(s: St) -> void {
+    let xs: St[] = [{n: 0}]
+    two(s, xs, xs)
+}
+fn oneArrayThroughACaller(s: St) -> void {
+    let xs: St[] = [{n: 0}]
+    twoOuter(s, xs, xs)
+}
+fn oneArrayUnderTwoNames(s: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys = xs
+    two(s, xs, ys)
+}
+
+// a local given to code that is not seen, beside what such code returned
+fn givenThenReturned(mut i: Sink, mut j: Sink) -> void {
+    let seen: St = {n: 0}
+    i.add(seen)
+    let f = j.first()
+    bump(seen, [f])
+}
+fn returnedIsWritten(mut i: Sink, mut j: Sink) -> void {
+    let seen: St = {n: 0}
+    i.add(seen)
+    let f = j.first()
+    bump(f, [seen])
+}
+fn givenToAFunctionValue(mut g: fn(St) -> void, mut h: fn() -> St) -> void {
+    let seen: St = {n: 0}
+    g(seen)
+    let f = h()
+    bump(seen, [f])
+}
+fn returnedBeforeGiven(mut i: Sink, mut j: Sink) -> void {
+    let seen: St = {n: 0}
+    let f = j.first()
+    i.add(seen)
+    bump(seen, [f])
+}
+fn twoReturned(mut i: Sink, mut j: Sink) -> void {
+    let f = i.first()
+    let g = j.first()
+    bump(f, [g])
+}
+
+// a callee that calls a lambda of the caller with its `mut` argument
+fn calleeCallsThenWritten(q: St) -> void {
+    let xs: St[] = []
+    callWith(fn(mut ys: St[]) -> void { ys.push(q) }, xs)
+    xs[0u].n = 1
+}
+fn lambdaWritesWhatItHolds(q: St) -> void {
+    let xs: St[] = [q]
+    callWith(fn(mut ys: St[]) -> void { ys[0u].n = 1 }, xs)
+    outerWith(fn(mut ys: St[]) -> void { ys[0u].n = 1 }, xs)
+}
+fn ownFunctionWrites(q: St, mut g: fn(mut St[]) -> void) -> void {
+    let xs: St[] = [q]
+    callWith(g, xs)
+}
+
+// fields of a struct
+fn fieldGivenAParameter(*p: St, mut q: St[]) -> void {
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: q, b: ys }
+    h.a.push(p)
+    q[0u].n = 1
+}
+fn fieldBesideAParameter(p: St, mut q: St[]) -> void {
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: q, b: ys }
+    h.b.push(p)
+    ys[0u].n = 1
+}
+fn throughAnAliasOfTheStruct(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: ys }
+    let g = h
+    g.a.push(p)
+    h.a[1u].n = 1
+}
+fn aliasTied(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: ys }
+    let g = h
+    swapPair(g)
+    g.a.push(p)
+    h.b[0u].n = 1
+}
+fn oneArrayThroughAResult(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let t = mkTwo(xs, xs)
+    t.a.push(p)
+    t.b[0u].n = 1
+}
+fn tiedThroughAResult(p: St) -> void {
+    let xs: St[] = []
+    let ys: St[] = [{n: 0}]
+    let t = mkSwapped(xs, ys)
+    t.a.push(p)
+    t.b[0u].n = 1
+}
+fn resultFieldByItsName(p: St) -> void {
+    let xs: St[] = []
+    let ys: St[] = [{n: 0}]
+    let t = mkTwo(xs, ys)
+    t.a.push(p)
+    xs[0u].n = 1
+}
+
+// a coroutine lambda that keeps a captured parameter
+fn coroutineKeeps(p: St) -> void {
+    let xs: St[] = []
+    let k = cfn() -> int { xs.push(p)  yield 1  return 2 }
+    let co = coro k
+    use(co())
+    xs[0u].n = 1
+}
+fn coroutineKeepsItsArgument(p: St) -> void {
+    let ys: St[] = [{n: 0}]
+    let k = cfn(mut zs: St[], *q: St) -> int { zs.push(q)  yield 1  return 2 }
+    let co = coro k
+    use(co(ys, p))
+    ys[0u].n = 1
+}
+
+// what a function value gives out of what it captured
+fn madeKeeper(q: St) -> void {
+    let xs: St[] = []
+    let f = keeper(q)
+    f(xs)
+    xs[0u].n = 1
+}
+fn madeKeeperThroughACallee(q: St) -> void {
+    let xs: St[] = []
+    callWith(keeper(q), xs)
+    xs[0u].n = 1
+}
+fn argumentKeeps(q: St) -> void {
+    fillAndWrite(fn(mut ys: St[]) -> void { ys.push(q) })
+    fillAndWrite(keeper(q))
+}
+fn resultKeeps(q: St) -> void {
+    let r = fill(fn(mut ys: St[]) -> void { ys.push(q) })
+    r[0u].n = 1
+}
+fn resultHoldsGiven(p: St) -> void {
+    let r = wrapGiven(fn() -> St = p)
+    r[0u].n = 1
+}
+fn ownFunctionGives(p: St, mut g: fn() -> St) -> void {
+    let r = wrapGiven(g)
+    let e = r[0u]
+    e.n = 1
+}
+fn callerGives(q: St) -> void {
+    writesGiven(fn() -> St = q)
+}
+fn fedFromAnother(p: St) -> void {
+    let xs: St[] = []
+    feed(fn(x: St) -> void { xs.push(x) }, fn() -> St = p)
+    xs[0u].n = 1
+}
+fn unseenWritesKept(p: St, mut r: Runner, mut g: fn(mut St[]) -> void) -> void {
+    r.run(g)
+}
+
+// an object a callee made and left in two places
+fn madeInBoth() -> void {
+    let xs: St[] = []
+    let ys: St[] = []
+    madeTwice(xs, ys)
+    bump(xs[0u], ys)
+}
+fn madeAndGivenBack() -> void {
+    let xs: St[] = []
+    let r = madeAndGiven(xs)
+    bump(r, xs)
+}
+
+// a lambda that runs another one, which writes what holds its argument
+fn otherLambdaRunInside() -> void {
+    let xs: St[] = []
+    let mid = fn() -> void { xs[0u].n = 5 }
+    let add = fn(x: St) -> void {
+        xs.push(x)
+        mid()
+    }
+    add({n: 1})
+}
+fn main() -> int = 0

@@ -1,0 +1,69 @@
+/// Sender and receiver method type inference:
+/// - sender.send(value) returns ChannelStatus
+/// - sender.close() returns void
+/// - receiver.recv() returns (T, ChannelStatus) via tuple unpacking
+/// - receiver.tryRecv() returns (T, ChannelStatus) via tuple unpacking
+/// - receiver.close() returns void
+/// - Verifying T substitution on sender<T> and receiver<T>
+from std.concurrent.primitives import ChannelStatus
+
+type Payload = struct {
+    id: uint,
+    data: string
+}
+
+fn producerFn(s: sender<Payload>) -> void {
+    let pkt: Payload = {id: 1, data: "hello"}
+    /// @Type(status): ChannelStatus
+    let status = s.send(pkt)
+    s.close()
+}
+
+fn consumerFn(r: receiver<Payload>) -> void {
+    let (pkt, status) = r.recv()
+    if status != ChannelStatus.Ok { return }
+    /// @Type(pkt): Payload
+    let _p = pkt
+    /// @Type(status): ChannelStatus
+    let _s = status
+    r.close()
+}
+
+fn numericConsumer(r: receiver<uint>) -> void {
+    // recv unpacks to (uint, ChannelStatus)
+    let (val, st) = r.recv()
+    if st != ChannelStatus.Ok { return }
+    /// @Type(val): uint
+    let _v = val
+
+    // tryRecv also unpacks to (uint, ChannelStatus)
+    let (tryVal, trySt) = r.tryRecv()
+    if trySt != ChannelStatus.Ok { return }
+    /// @Type(tryVal): uint
+    let _tv = tryVal
+}
+
+fn numericProducer(s: sender<uint>) -> void {
+    /// @Type(res): ChannelStatus
+    let res = s.send(42)
+}
+
+fn main() {
+    let ch = channel<Payload>()
+
+    // getSender/getReceiver produce correctly typed views
+    /// @Type(s): sender<Payload>
+    let s = ch.getSender()
+
+    /// @Type(r): receiver<Payload>
+    let r = ch.getReceiver()
+
+    // Use them in functions
+    producerFn(s)
+    consumerFn(r)
+
+    // uint channel sender/receiver
+    let numCh = channel<uint>()
+    numericProducer(numCh.getSender())
+    numericConsumer(numCh.getReceiver())
+}

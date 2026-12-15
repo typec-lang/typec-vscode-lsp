@@ -1,0 +1,41 @@
+/// FFI methods with allowed parameter and return types
+
+type Color = enum {
+    Red,
+    Green,
+    Blue
+}
+
+type HttpMethod = "GET" | "POST" | "PUT"
+
+extern math from "libmath" {
+    fn add_i32(x: int, y: int) -> int
+    fn add_u64(x: uint, y: uint) -> uint
+    fn add_f32(x: f32, y: f32) -> f32
+    fn add_f64(x: f64, y: f64) -> f64
+    fn is_positive(x: int) -> bool
+    fn no_return(x: uint) -> void
+    fn no_args() -> uint
+}
+
+extern strings from "libstrings" {
+    fn concat(a: string, b: string) -> string
+    fn length(s: string) -> uint
+    fn to_upper(s: string) -> string
+}
+
+extern arrays from "libarrays" {
+    fn sum(arr: uint[]) -> uint
+    fn sort_floats(arr: f64[]) -> f64[]
+    fn string_array_len(arr: string[]) -> uint
+}
+
+extern enums from "libenums" {
+    fn get_color() -> Color
+    fn set_color(c: Color) -> void
+    fn get_method() -> HttpMethod
+}
+
+extern nullable from "libnullable" {
+    fn maybe_string() -> string?
+}

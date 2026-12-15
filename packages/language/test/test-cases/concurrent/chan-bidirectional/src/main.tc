@@ -1,0 +1,38 @@
+from std.io import printlnNum
+
+// Edge case: bidirectional communication using two channels.
+// Process A sends numbers 0..99, process B doubles each and sends back.
+// A sums all doubled values.
+
+fn doubler(recv_ch: channel<uint>, send_ch: channel<uint>, rounds: uint) -> void {
+    foreach i in 0, rounds, 1 {
+        let (val, status) = recv_ch.recv()
+        send_ch.send(val * 2)
+    }
+}
+
+fn send_worker(send_ch: channel<uint>, recv_ch: channel<uint>, rounds: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, rounds, 1 {
+        send_ch.send(i)
+        let (doubled, status) = recv_ch.recv()
+        sum = sum + doubled
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let to_doubler = channel<uint>(1)
+    let from_doubler = channel<uint>(1)
+    let rounds: uint = 100
+
+    spawn doubler(to_doubler, from_doubler, rounds)
+    let p = spawn send_worker(to_doubler, from_doubler, rounds)
+    let (result, status) = p.await()
+
+    // A sends 0,1,...,99. Gets back 0,2,4,...,198.
+    // Sum = 2*(0+1+...+99) = 2*4950 = 9900
+    printlnNum(result)
+
+    return 0
+}

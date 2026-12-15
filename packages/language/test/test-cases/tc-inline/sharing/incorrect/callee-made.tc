@@ -1,0 +1,24 @@
+// An object a callee made and left in two of its arguments, or in an argument and its result, is
+// one object for a process that reads one of them (3.10.2: no shared reachable object is written
+// "through a different alias, helper, nested field or control-flow path").
+type St = struct { n: int }
+fn worker(xs: St[]) -> int = xs.length as int
+fn two(mut a: St[], mut b: St[]) -> void { let n: St = {n: 0}  a.push(n)  b.push(n) }
+fn mk(mut a: St[]) -> St { let n: St = {n: 0}  a.push(n)  return n }
+
+fn madeInBoth() -> void {
+    let xs: St[] = []
+    let ys: St[] = []
+    two(xs, ys)
+    let h = spawn worker(xs)
+    ys[0u].n = 1
+    h.await()
+}
+fn madeAndGivenBack() -> void {
+    let xs: St[] = []
+    let r = mk(xs)
+    let h = spawn worker(xs)
+    r.n = 1
+    h.await()
+}
+fn main() -> int = 0

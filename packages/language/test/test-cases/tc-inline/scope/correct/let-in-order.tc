@@ -1,0 +1,13 @@
+/**
+ * let-in bindings are introduced in order: each initializer sees the earlier bindings,
+ * not itself and not the later ones (2.9, 3.8).
+ */
+fn earlierBinding() -> int = let a = 1, c = a + 1 in c
+
+// `a`'s initializer sees the parameter `b` (a string), not the later int binding `b`.
+fn laterBindingHidden(b: string) -> string = let a = b, b = 1 in a
+
+// `n`'s initializer sees the parameter `n`.
+fn ownNameIsOuter(n: int) -> int = let n = n + 1 in n
+
+fn body(x: int) -> int = let y = x, z = y * 2 in y + z

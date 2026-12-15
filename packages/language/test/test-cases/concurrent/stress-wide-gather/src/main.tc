@@ -1,0 +1,55 @@
+from std.io import printlnNum
+
+// Stress test: 50 producers, 5 consumers, one shared data channel.
+// Each producer sends 100 values (value=1).
+// Each consumer counts what it receives and sends its count to a result channel.
+// Main sums counts from result channel.
+// Expected: 50*100 = 5000
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(1)
+    }
+}
+
+fn consumer(data_ch: channel<uint>, result_ch: channel<uint>, total_items: uint) -> void {
+    let count: uint = 0
+    foreach i in 0, total_items, 1 {
+        let (val, status) = data_ch.recv()
+        count = count + val
+    }
+    result_ch.send(count)
+}
+
+fn main() -> uint {
+    let data_ch = channel<uint>(256)
+    let result_ch = channel<uint>(8)
+
+    let num_producers: uint = 50
+    let items_per_producer: uint = 100
+    let num_consumers: uint = 5
+    let total_items: uint = num_producers * items_per_producer
+    let items_per_consumer: uint = total_items / num_consumers
+
+    // Spawn 50 producers
+    foreach i in 0, num_producers, 1 {
+        spawn producer(data_ch, items_per_producer)
+    }
+
+    // Spawn 5 consumers, each reads 1000 items
+    foreach i in 0, num_consumers, 1 {
+        spawn consumer(data_ch, result_ch, items_per_consumer)
+    }
+
+    // Sum results from all consumers
+    let sum: uint = 0
+    foreach i in 0, num_consumers, 1 {
+        let (count, status) = result_ch.recv()
+        sum = sum + count
+    }
+
+    // Expected: 5000
+    printlnNum(sum)
+
+    return 0
+}

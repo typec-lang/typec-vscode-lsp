@@ -1,0 +1,268 @@
+// Spec 3.7: "Storing a reference into a field or into a collection makes it reachable through that
+// storage and through every object that reaches that storage. Later permission checks take this
+// into account whichever way the store was written". A function value that keeps its argument
+// leaves it where the call was made; one array in two fields is one storage.
+type St = struct { n: int }
+type Pair = struct { a: St[], b: St[] }
+type Trio = struct { a: St[], b: St[], c: St[] }
+type Hk = struct { k: fn(St) -> void }
+type Ticker = class {
+    let s: St
+    let r: fn(*St) -> St
+    mut fn init(mut *r: fn(*St) -> St) { this.s = {n: 0}  this.r = r }
+    fn *tick() -> void { this.s = this.r(this.s) }
+    fn set(*s: St) -> void { this.s = s }
+}
+type Putter = interface { fn put(mut xs: St[], p: St) -> void }
+type Two = class {
+    let a: St[]
+    let b: St[]
+    mut fn init(mut *a: St[], mut *b: St[]) { this.a = a  this.b = b }
+    fn swap() -> void { let t = this.a  this.a = this.b  this.b = t }
+}
+type Unit = class {
+    let items: St[]
+    let f: fn(mut Unit) -> void
+    mut fn init(mut *f: fn(mut Unit) -> void) { this.items = []  this.f = f }
+    fn run() -> void { this.f(this)  this.items[0u].n = 1 }
+}
+fn fill(mut g: fn(mut St[]) -> void) -> St[] { let xs: St[] = []  g(xs)  return xs }
+fn fillAndWrite(mut g: fn(mut St[]) -> void) -> void { let xs: St[] = []  g(xs)  xs[0u].n = 1 }
+fn bump(mut a: St, b: St[]) -> void { a.n = b.length as int }
+fn change(mut a: St) -> void { a.n = 1 }
+fn runWith(mut f: fn(St) -> void, a: St) -> void { f(a) }
+fn pusher(mut *xs: St[]) -> fn(St) -> void = fn(x: St) -> void { xs.push(x) }
+fn setter(mut *st: Ticker) -> fn(St) -> void = fn(x: St) -> void { st.set(x) }
+fn ticker(mut *st: Ticker) -> fn(St) -> void = fn(x: St) -> void { st.tick() }
+fn deepBumper(mut *st: Ticker) -> fn(St) -> void = fn(x: St) -> void { st.s.n = x.n }
+fn swap(mut h: Pair) -> void { h.b = h.a }
+
+// one array in two fields of a struct literal
+fn oneArrayInTwoFields(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: xs }
+    h.a.push(p)
+    h.b[1u].n = 1
+}
+fn throughAnAlias(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys = xs
+    let h: Pair = { a: xs, b: ys }
+    h.a.push(p)
+    h.b[1u].n = 1
+}
+fn throughTheName(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: ys }
+    h.a.push(p)
+    xs[1u].n = 1
+}
+fn theThirdField(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    let h: Trio = { a: xs, b: ys, c: xs }
+    h.a.push(p)
+    h.c[1u].n = 1
+}
+fn tiedByACallee(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: ys }
+    swap(h)
+    h.a.push(p)
+    h.b[1u].n = 1
+}
+fn tiedByAStore(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: ys }
+    h.b = h.a
+    h.a.push(p)
+    h.b[1u].n = 1
+}
+fn whatTheFieldHeld(p: St) -> void {
+    let xs: St[] = [p]
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: ys }
+    h.a[0u].n = 1
+}
+fn boundAgainInALoop(p: St, c: bool) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    while c {
+        let h: Pair = { a: xs, b: ys }
+        h.a.push(p)
+        h.b[0u].n = 1
+        xs = ys
+    }
+}
+
+// a callee calls a lambda that keeps its argument
+fn calledByACallee() -> void {
+    let seen: St = {n: 0}
+    let xs: St[] = []
+    let k = fn(x: St) -> void { xs.push(x) }
+    runWith(k, seen)
+    bump(seen, xs)
+}
+fn writesWhatItHeld() -> void {
+    let seen: St = {n: 0}
+    let xs: St[] = [seen]
+    let k = fn(x: St) -> void { xs[0u].n = 1 }
+    runWith(k, seen)
+}
+
+// a function value a known function made keeps its argument in what it writes
+fn madeByACallee() -> void {
+    let seen: St = {n: 0}
+    let xs: St[] = []
+    let k = pusher(xs)
+    k(seen)
+    bump(seen, xs)
+}
+fn madeAndCalledByACallee() -> void {
+    let seen: St = {n: 0}
+    let xs: St[] = []
+    let k = pusher(xs)
+    runWith(k, seen)
+    bump(seen, xs)
+}
+fn madeInAField() -> void {
+    let seen: St = {n: 0}
+    let xs: St[] = []
+    let h: Hk = { k: pusher(xs) }
+    h.k(seen)
+    bump(seen, xs)
+}
+fn madeSetter() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = setter(st)
+    k(seen)
+    st.tick()
+}
+fn madeKeepsAParameter(p: St) -> void {
+    let xs: St[] = []
+    let k = pusher(xs)
+    k(p)
+    xs[0u].n = 1
+}
+fn madeKeepsConstData() -> void {
+    let const c: St = {n: 0}
+    let xs: St[] = []
+    let k = pusher(xs)
+    k(c)
+    xs[0u].n = 1
+}
+fn madeTicker() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = ticker(st)
+    k(seen)
+}
+fn madeWritesWhatItHolds() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St = s)
+    st.set(seen)
+    let k = deepBumper(st)
+    k(seen)
+}
+
+// code that is not seen may keep an argument in a `mut` one
+fn unseenBody(mut g: fn(mut St[], St) -> void) -> void {
+    let seen: St = {n: 0}
+    let xs: St[] = []
+    g(xs, seen)
+    bump(seen, xs)
+}
+fn unseenBodyTwice(mut g: fn(mut St[], St) -> void) -> void {
+    let seen: St = {n: 0}
+    let xs: St[] = []
+    g(xs, seen)
+    g(xs, seen)
+}
+fn unseenBodyKeepsAParameter(mut g: fn(mut St[], St) -> void, p: St) -> void {
+    let xs: St[] = []
+    g(xs, p)
+    xs[0u].n = 1
+}
+fn unseenMethod(mut i: Putter, p: St) -> void {
+    let xs: St[] = []
+    i.put(xs, p)
+    xs[0u].n = 1
+}
+
+// a parameter without `mut` that a lambda captured: kept, not written
+fn capturedKeptAndWritten(p: St) -> void {
+    let xs: St[] = []
+    let k = fn() -> void { xs.push(p) }
+    k()
+    xs[0u].n = 1
+}
+fn capturedBoundAndWritten(p: St) -> void {
+    /// @Error(TCE481)
+    let k = fn() -> void { let y: St = p  y.n = 1 }
+    k()
+}
+fn capturedGivenToAWriter(p: St) -> void {
+    /// @Error(TCE481)
+    let k = fn() -> void { change(p) }
+    k()
+}
+
+// a function value called with a `mut` argument may put what it captured there
+fn writesWhatTheCallbackKept(p: St, mut g: fn(mut St[]) -> void) -> void {
+    let xs: St[] = []
+    g(xs)
+    let e = xs[0u]
+    e.n = 1
+}
+fn unmarkedCallback(g: fn(mut St[]) -> void) -> void {
+    let xs: St[] = []
+    g(xs)
+    xs[0u].n = 1
+}
+fn callerKeepsItsParameter(q: St) -> void {
+    fillAndWrite(fn(mut ys: St[]) -> void { ys.push(q) })
+}
+fn keptComesBackInTheResult(q: St) -> void {
+    let r = fill(fn(mut ys: St[]) -> void { ys.push(q) })
+    r[0u].n = 1
+}
+fn objectCallsItsFunctionWithItself(q: St) -> void {
+    let u = new Unit(fn(mut me: Unit) -> void { me.items.push(q) })
+    u.run()
+}
+
+// one array in two fields an `init` fills from its arguments
+fn oneArrayTwiceInANewObject(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let t = new Two(xs, xs)
+    t.a.push(p)
+    t.b[0u].n = 1
+}
+fn throughTheArgumentOfNew(p: St) -> void {
+    let xs: St[] = []
+    let ys: St[] = [{n: 0}]
+    let t = new Two(xs, ys)
+    t.a.push(p)
+    xs[0u].n = 1
+}
+fn methodSwapsTheFields(p: St) -> void {
+    let xs: St[] = []
+    let ys: St[] = [{n: 0}]
+    let t = new Two(xs, ys)
+    t.swap()
+    t.a.push(p)
+    t.b[0u].n = 1
+}
+fn fieldAssignedFromOutside(p: St) -> void {
+    let xs: St[] = []
+    let ys: St[] = [{n: 0}]
+    let t = new Two(xs, ys)
+    t.b = t.a
+    t.a.push(p)
+    t.b[0u].n = 1
+}
+fn main() -> int = 0

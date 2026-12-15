@@ -1,0 +1,15 @@
+// A prototype method sees its struct's type parameters (2.8): one that needs an instance
+// of the struct with a growing argument at each call is expanding instantiation (2.6.3).
+type Box<T> = struct { v: T }
+prototype Box {
+    fn deeper(n: int) -> int {
+        if n == 0 { return 0 }
+        let const b: Box<T[]> = {v: [this.v]}
+        /// @Error(TCE498)
+        return b.deeper(n - 1)
+    }
+}
+fn main() -> int {
+    let const b: Box<int> = {v: 1}
+    return b.deeper(2)
+}

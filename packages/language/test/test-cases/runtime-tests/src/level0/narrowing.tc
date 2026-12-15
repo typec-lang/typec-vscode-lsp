@@ -1,0 +1,609 @@
+from std.unit.test import TestUnit, UnitSet
+
+// ============================================================================
+// uint narrowing tests
+// ============================================================================
+
+fn test_u8_add(mut rn: TestUnit) {
+    // basic overflow
+    let a: uint = 255
+    rn.assert_eq<uint>(a + 1, 0)
+    rn.assert_eq<uint>(a + 2, 1)
+    rn.assert_eq<uint>(a + 255, 254)  // 510 & 0xFF = 254
+
+    // no overflow
+    rn.assert_eq<uint>(100 + 50, 150)
+    rn.assert_eq<uint>(0 + 0, 0)
+
+    // chained adds that overflow multiple times
+    let b: uint = 200
+    let c: uint = b + 100   // 300 -> 44
+    rn.assert_eq<uint>(c, 44)
+    let d: uint = c + 220   // 264 -> 8
+    rn.assert_eq<uint>(d, 8)
+}
+
+fn test_u8_sub(mut rn: TestUnit) {
+    // basic underflow
+    let a: uint = 0
+    rn.assert_eq<uint>(a - 1, 255)
+    rn.assert_eq<uint>(a - 2, 254)
+
+    // no underflow
+    rn.assert_eq<uint>(100 - 50, 50)
+    rn.assert_eq<uint>(255 - 255, 0)
+
+    // underflow chain
+    let b: uint = 10
+    let c: uint = b - 20   // -10 -> 246
+    rn.assert_eq<uint>(c, 246)
+}
+
+fn test_u8_mul(mut rn: TestUnit) {
+    rn.assert_eq<uint>(16 * 16, 0)     // 256 -> 0
+    rn.assert_eq<uint>(16 * 17, 16)    // 272 -> 16
+    rn.assert_eq<uint>(255 * 2, 254)   // 510 -> 254
+    rn.assert_eq<uint>(255 * 255, 1)   // 65025 & 0xFF = 1
+    rn.assert_eq<uint>(10 * 10, 100)   // no overflow
+}
+
+fn test_u8_shl(mut rn: TestUnit) {
+    rn.assert_eq<uint>(1 << 7, 128)
+    rn.assert_eq<uint>(1 << 8, 0)     // shifted out entirely
+    rn.assert_eq<uint>(3 << 7, 128)   // 0x180 -> 0x80
+    rn.assert_eq<uint>(255 << 1, 254) // 0x1FE -> 0xFE
+    rn.assert_eq<uint>(255 << 4, 240) // 0xFF0 -> 0xF0
+}
+
+fn test_u8_bnot(mut rn: TestUnit) {
+    rn.assert_eq<uint>(~0, 255)
+    rn.assert_eq<uint>(~255, 0)
+    rn.assert_eq<uint>(~1, 254)
+    rn.assert_eq<uint>(~128, 127)
+    rn.assert_eq<uint>(~0x0F, 0xF0)
+}
+
+fn test_u8_inc_dec(mut rn: TestUnit) {
+    // prefix increment overflow (using expression context)
+    let a: uint = 255
+    let a2: uint = ++a
+    rn.assert_eq<uint>(a, 0)
+    rn.assert_eq<uint>(a2, 0)
+
+    let a3: uint = ++a
+    rn.assert_eq<uint>(a, 1)
+    rn.assert_eq<uint>(a3, 1)
+
+    // prefix decrement underflow
+    let b: uint = 0
+    let b2: uint = --b
+    rn.assert_eq<uint>(b, 255)
+    rn.assert_eq<uint>(b2, 255)
+
+    let b3: uint = --b
+    rn.assert_eq<uint>(b, 254)
+    rn.assert_eq<uint>(b3, 254)
+
+    // postfix increment overflow
+    let c: uint = 255
+    let old_c: uint = c++
+    rn.assert_eq<uint>(old_c, 255)  // returns old value
+    rn.assert_eq<uint>(c, 0)        // stored value wrapped
+
+    // postfix decrement underflow
+    let d: uint = 0
+    let old_d: uint = d--
+    rn.assert_eq<uint>(old_d, 0)
+    rn.assert_eq<uint>(d, 255)
+}
+
+fn test_u8_compound(mut rn: TestUnit) {
+    let a: uint = 250
+    a += 10   // 260 -> 4
+    rn.assert_eq<uint>(a, 4)
+
+    let b: uint = 5
+    b -= 10   // -5 -> 251
+    rn.assert_eq<uint>(b, 251)
+
+    let c: uint = 20
+    c *= 15   // 300 -> 44
+    rn.assert_eq<uint>(c, 44)
+
+    let d: uint = 1
+    d <<= 8   // 256 -> 0
+    rn.assert_eq<uint>(d, 0)
+}
+
+// ============================================================================
+// uint narrowing tests
+// ============================================================================
+
+fn test_u16_add(mut rn: TestUnit) {
+    let a: uint = 65535
+    rn.assert_eq<uint>(a + 1, 0)
+    rn.assert_eq<uint>(a + 2, 1)
+    rn.assert_eq<uint>(a + 65535, 65534)
+
+    // no overflow
+    rn.assert_eq<uint>(1000 + 2000, 3000)
+}
+
+fn test_u16_sub(mut rn: TestUnit) {
+    let a: uint = 0
+    rn.assert_eq<uint>(a - 1, 65535)
+    rn.assert_eq<uint>(a - 2, 65534)
+    rn.assert_eq<uint>(100 - 200, 65436)
+}
+
+fn test_u16_mul(mut rn: TestUnit) {
+    rn.assert_eq<uint>(256 * 256, 0)       // 65536 -> 0
+    rn.assert_eq<uint>(256 * 257, 256)     // 65792 -> 256
+    rn.assert_eq<uint>(1000 * 100, 34464)  // 100000 & 0xFFFF
+}
+
+fn test_u16_shl(mut rn: TestUnit) {
+    rn.assert_eq<uint>(1 << 15, 32768)
+    rn.assert_eq<uint>(1 << 16, 0)
+    rn.assert_eq<uint>(0xFF << 8, 0xFF00)
+}
+
+fn test_u16_bnot(mut rn: TestUnit) {
+    rn.assert_eq<uint>(~0, 65535)
+    rn.assert_eq<uint>(~65535, 0)
+    rn.assert_eq<uint>(~0x00FF, 0xFF00)
+    rn.assert_eq<uint>(~0xFF00, 0x00FF)
+}
+
+fn test_u16_compound_and_incdec(mut rn: TestUnit) {
+    let a: uint = 65530
+    a += 10   // 65540 -> 4
+    rn.assert_eq<uint>(a, 4)
+
+    let b: uint = 65535
+    let b2: uint = ++b
+    rn.assert_eq<uint>(b, 0)
+    rn.assert_eq<uint>(b2, 0)
+
+    let c: uint = 0
+    let c2: uint = --c
+    rn.assert_eq<uint>(c, 65535)
+    rn.assert_eq<uint>(c2, 65535)
+
+    let d: uint = 65535
+    let old_d: uint = d++
+    rn.assert_eq<uint>(old_d, 65535)
+    rn.assert_eq<uint>(d, 0)
+
+    let e: uint = 0
+    let old_e: uint = e--
+    rn.assert_eq<uint>(old_e, 0)
+    rn.assert_eq<uint>(e, 65535)
+
+    let f: uint = 1
+    f <<= 16  // 65536 -> 0
+    rn.assert_eq<uint>(f, 0)
+}
+
+// ============================================================================
+// uint narrowing tests
+// ============================================================================
+
+fn test_u32_add(mut rn: TestUnit) {
+    let max: uint = 4294967295
+    rn.assert_eq<uint>(max + 1, 0)
+    rn.assert_eq<uint>(max + 2, 1)
+
+    // half range
+    let half: uint = 2147483648
+    rn.assert_eq<uint>(half + half, 0)
+}
+
+fn test_u32_sub(mut rn: TestUnit) {
+    rn.assert_eq<uint>(0 - 1, 4294967295)
+    rn.assert_eq<uint>(0 - 2, 4294967294)
+    rn.assert_eq<uint>(100 - 200, 4294967196)
+}
+
+fn test_u32_mul(mut rn: TestUnit) {
+    // 65536 * 65536 = 2^32 -> 0
+    rn.assert_eq<uint>(65536 * 65536, 0)
+    rn.assert_eq<uint>(65536 * 65537, 65536)
+}
+
+fn test_u32_shl(mut rn: TestUnit) {
+    rn.assert_eq<uint>(1 << 31, 2147483648)
+    rn.assert_eq<uint>(1 << 32, 0)
+}
+
+fn test_u32_bnot(mut rn: TestUnit) {
+    rn.assert_eq<uint>(~0, 4294967295)
+    rn.assert_eq<uint>(~4294967295, 0)
+    rn.assert_eq<uint>(~0x0000FFFF, 0xFFFF0000)
+}
+
+fn test_u32_compound_and_incdec(mut rn: TestUnit) {
+    let a: uint = 4294967295
+    a += 1
+    rn.assert_eq<uint>(a, 0)
+
+    let b: uint = 0
+    b -= 1
+    rn.assert_eq<uint>(b, 4294967295)
+
+    let c: uint = 4294967295
+    let c2: uint = ++c
+    rn.assert_eq<uint>(c, 0)
+    rn.assert_eq<uint>(c2, 0)
+
+    let d: uint = 0
+    let d2: uint = --d
+    rn.assert_eq<uint>(d, 4294967295)
+    rn.assert_eq<uint>(d2, 4294967295)
+
+    let e: uint = 4294967295
+    let old_e: uint = e++
+    rn.assert_eq<uint>(old_e, 4294967295)
+    rn.assert_eq<uint>(e, 0)
+
+    let f: uint = 0
+    let old_f: uint = f--
+    rn.assert_eq<uint>(old_f, 0)
+    rn.assert_eq<uint>(f, 4294967295)
+
+    let g: uint = 1
+    g <<= 32  // 2^32 -> 0
+    rn.assert_eq<uint>(g, 0)
+}
+
+// ============================================================================
+// int narrowing tests
+// ============================================================================
+
+fn test_i8_add(mut rn: TestUnit) {
+    // positive overflow -> wraps to negative
+    let a: int = 127
+    rn.assert_eq<int>(a + 1, -128)
+    rn.assert_eq<int>(a + 2, -127)
+
+    // no overflow
+    rn.assert_eq<int>(50 + 50, 100)
+    rn.assert_eq<int>(-50 + -50, -100)
+}
+
+fn test_i8_sub(mut rn: TestUnit) {
+    // negative overflow -> wraps to positive
+    let a: int = -128
+    rn.assert_eq<int>(a - 1, 127)
+    rn.assert_eq<int>(a - 2, 126)
+
+    // no underflow
+    rn.assert_eq<int>(50 - 100, -50)
+}
+
+fn test_i8_mul(mut rn: TestUnit) {
+    rn.assert_eq<int>(64 * 2, -128)   // 128 -> -128 in int
+    rn.assert_eq<int>(127 * 2, -2)    // 254 -> -2 in int
+    rn.assert_eq<int>(-1 * -1, 1)     // no overflow
+}
+
+fn test_i8_shl(mut rn: TestUnit) {
+    rn.assert_eq<int>(1 << 6, 64)
+    rn.assert_eq<int>(1 << 7, -128)   // bit 7 is sign bit
+}
+
+fn test_i8_neg(mut rn: TestUnit) {
+    // -(-128) overflows: 128 -> -128 in int
+    let a: int = -128
+    rn.assert_eq<int>(-a, -128)
+
+    // normal negation
+    rn.assert_eq<int>(-1, -1)
+    let b: int = 50
+    rn.assert_eq<int>(-b, -50)
+    let c: int = 0
+    rn.assert_eq<int>(-c, 0)
+}
+
+fn test_i8_bnot(mut rn: TestUnit) {
+    rn.assert_eq<int>(~0, -1)
+    rn.assert_eq<int>(~(-1), 0)
+    rn.assert_eq<int>(~127, -128)
+    rn.assert_eq<int>(~(-128), 127)
+}
+
+fn test_i8_inc_dec(mut rn: TestUnit) {
+    let a: int = 127
+    let a2: int = ++a
+    rn.assert_eq<int>(a, -128)
+    rn.assert_eq<int>(a2, -128)
+
+    let b: int = -128
+    let b2: int = --b
+    rn.assert_eq<int>(b, 127)
+    rn.assert_eq<int>(b2, 127)
+
+    let c: int = 127
+    let old_c: int = c++
+    rn.assert_eq<int>(old_c, 127)
+    rn.assert_eq<int>(c, -128)
+
+    let d: int = -128
+    let old_d: int = d--
+    rn.assert_eq<int>(old_d, -128)
+    rn.assert_eq<int>(d, 127)
+}
+
+fn test_i8_compound(mut rn: TestUnit) {
+    let a: int = 120
+    a += 20   // 140 -> -116 in int
+    rn.assert_eq<int>(a, -116)
+
+    let b: int = -120
+    b -= 20   // -140 -> 116 in int
+    rn.assert_eq<int>(b, 116)
+
+    let c: int = 100
+    c *= 2    // 200 -> -56 in int
+    rn.assert_eq<int>(c, -56)
+}
+
+// ============================================================================
+// int narrowing tests
+// ============================================================================
+
+fn test_i16_add(mut rn: TestUnit) {
+    let a: int = 32767
+    rn.assert_eq<int>(a + 1, -32768)
+    rn.assert_eq<int>(a + 2, -32767)
+
+    rn.assert_eq<int>(1000 + 2000, 3000) // no overflow
+}
+
+fn test_i16_sub(mut rn: TestUnit) {
+    let a: int = -32768
+    rn.assert_eq<int>(a - 1, 32767)
+    rn.assert_eq<int>(a - 2, 32766)
+}
+
+fn test_i16_mul_shl(mut rn: TestUnit) {
+    rn.assert_eq<int>(256 * 128, -32768)  // 32768 -> -32768
+    rn.assert_eq<int>(1 << 15, -32768)
+}
+
+fn test_i16_neg(mut rn: TestUnit) {
+    let a: int = -32768
+    rn.assert_eq<int>(-a, -32768)  // -MIN overflows back to MIN
+
+    let b: int = 1000
+    rn.assert_eq<int>(-b, -1000)
+    let c: int = 0
+    rn.assert_eq<int>(-c, 0)
+}
+
+fn test_i16_bnot(mut rn: TestUnit) {
+    rn.assert_eq<int>(~0, -1)
+    rn.assert_eq<int>(~(-1), 0)
+    rn.assert_eq<int>(~32767, -32768)
+    rn.assert_eq<int>(~(-32768), 32767)
+}
+
+fn test_i16_compound_and_incdec(mut rn: TestUnit) {
+    let a: int = 32767
+    a += 1
+    rn.assert_eq<int>(a, -32768)
+
+    let b: int = -32768
+    b -= 1
+    rn.assert_eq<int>(b, 32767)
+
+    let c: int = 32767
+    let c2: int = ++c
+    rn.assert_eq<int>(c, -32768)
+    rn.assert_eq<int>(c2, -32768)
+
+    let d: int = -32768
+    let d2: int = --d
+    rn.assert_eq<int>(d, 32767)
+    rn.assert_eq<int>(d2, 32767)
+
+    let e: int = 32767
+    let old_e: int = e++
+    rn.assert_eq<int>(old_e, 32767)
+    rn.assert_eq<int>(e, -32768)
+
+    let f: int = -32768
+    let old_f: int = f--
+    rn.assert_eq<int>(old_f, -32768)
+    rn.assert_eq<int>(f, 32767)
+
+    let g: int = 1
+    g <<= 15  // -> -32768
+    rn.assert_eq<int>(g, -32768)
+}
+
+// ============================================================================
+// int narrowing tests
+// ============================================================================
+
+fn test_i32_add(mut rn: TestUnit) {
+    let a: int = 2147483647
+    rn.assert_eq<int>(a + 1, -2147483648)
+    rn.assert_eq<int>(a + 2, -2147483647)
+}
+
+fn test_i32_sub(mut rn: TestUnit) {
+    let a: int = -2147483648
+    rn.assert_eq<int>(a - 1, 2147483647)
+    rn.assert_eq<int>(a - 2, 2147483646)
+}
+
+fn test_i32_mul_shl(mut rn: TestUnit) {
+    rn.assert_eq<int>(65536 * 32768, -2147483648) // 2^31 -> MIN_I32
+    rn.assert_eq<int>(1 << 31, -2147483648)
+}
+
+fn test_i32_neg(mut rn: TestUnit) {
+    let a: int = -2147483648
+    rn.assert_eq<int>(-a, -2147483648)  // -MIN overflows back to MIN
+
+    let b: int = 100000
+    rn.assert_eq<int>(-b, -100000)
+    let c: int = 0
+    rn.assert_eq<int>(-c, 0)
+}
+
+fn test_i32_bnot(mut rn: TestUnit) {
+    rn.assert_eq<int>(~0, -1)
+    rn.assert_eq<int>(~(-1), 0)
+    rn.assert_eq<int>(~2147483647, -2147483648)
+    rn.assert_eq<int>(~(-2147483648), 2147483647)
+}
+
+fn test_i32_compound_and_incdec(mut rn: TestUnit) {
+    let a: int = 2147483647
+    a += 1
+    rn.assert_eq<int>(a, -2147483648)
+
+    let b: int = -2147483648
+    b -= 1
+    rn.assert_eq<int>(b, 2147483647)
+
+    let c: int = 2147483647
+    let c2: int = ++c
+    rn.assert_eq<int>(c, -2147483648)
+    rn.assert_eq<int>(c2, -2147483648)
+
+    let d: int = -2147483648
+    let d2: int = --d
+    rn.assert_eq<int>(d, 2147483647)
+    rn.assert_eq<int>(d2, 2147483647)
+
+    let e: int = 2147483647
+    let old_e: int = e++
+    rn.assert_eq<int>(old_e, 2147483647)
+    rn.assert_eq<int>(e, -2147483648)
+
+    let f: int = -2147483648
+    let old_f: int = f--
+    rn.assert_eq<int>(old_f, -2147483648)
+    rn.assert_eq<int>(f, 2147483647)
+
+    let g: int = 1
+    g <<= 31  // -> -2147483648
+    rn.assert_eq<int>(g, -2147483648)
+}
+
+// ============================================================================
+// Cross-operation chains: narrow result feeds into next operation
+// ============================================================================
+
+fn test_chained_operations(mut rn: TestUnit) {
+    // uint: chain of adds that each overflow
+    let a: uint = 200
+    let b: uint = a + 100  // 300 -> 44
+    let c: uint = b + 200  // 244 -> 244 (no overflow)
+    let d: uint = c + 20   // 264 -> 8
+    rn.assert_eq<uint>(b, 44)
+    rn.assert_eq<uint>(c, 244)
+    rn.assert_eq<uint>(d, 8)
+
+    // uint: mul then add
+    let e: uint = 50 * 6   // 300 -> 44
+    let f: uint = e + 212    // 256 -> 0
+    rn.assert_eq<uint>(e, 44)
+    rn.assert_eq<uint>(f, 0)
+
+    // int: overflow then underflow
+    let g: int = 120 + 20   // 140 -> -116
+    let h: int = g - 20       // -136 -> 120
+    rn.assert_eq<int>(g, -116)
+    rn.assert_eq<int>(h, 120)
+
+    // uint: shl then add
+    let ii: uint = 0xFF << 8  // 0xFF00
+    let jj: uint = ii + 0x100    // 0x10000 -> 0
+    rn.assert_eq<uint>(ii, 0xFF00)
+    rn.assert_eq<uint>(jj, 0)
+}
+
+// ============================================================================
+// Narrowing in loops: accumulator wrapping
+// ============================================================================
+
+fn test_loop_accumulator(mut rn: TestUnit) {
+    // uint: add 1 in a loop 256 times -> should wrap back to start
+    let acc: uint = 0
+    foreach k: uint in 0, 256, 1 {
+        acc += 1
+    }
+    rn.assert_eq<uint>(acc, 0)
+
+    // uint: add 1 in a loop 300 times -> 300 mod 256 = 44
+    let acc2: uint = 0
+    foreach k: uint in 0, 300, 1 {
+        acc2 += 1
+    }
+    rn.assert_eq<uint>(acc2, 44)
+
+    // int: increment past MAX
+    let acc3: int = 100
+    foreach k: uint in 0, 50, 1 {
+        acc3 += 1
+    }
+    // 100 + 50 = 150 -> -106 in int (150 - 256 = -106)
+    rn.assert_eq<int>(acc3, -106)
+}
+
+// ============================================================================
+// Entry point
+// ============================================================================
+
+fn l0Narrowing() {
+    let tests = [
+        new TestUnit("uint add overflow", "uint addition with wrapping", test_u8_add),
+        new TestUnit("uint sub underflow", "uint subtraction with wrapping", test_u8_sub),
+        new TestUnit("uint mul overflow", "uint multiplication with wrapping", test_u8_mul),
+        new TestUnit("uint shl overflow", "uint left shift with wrapping", test_u8_shl),
+        new TestUnit("uint bnot", "uint bitwise NOT with narrowing", test_u8_bnot),
+        new TestUnit("uint inc/dec", "uint prefix/postfix inc/dec with wrapping", test_u8_inc_dec),
+        new TestUnit("uint compound", "uint compound assignments with wrapping", test_u8_compound),
+        new TestUnit("uint add", "uint addition with wrapping", test_u16_add),
+        new TestUnit("uint sub", "uint subtraction with wrapping", test_u16_sub),
+        new TestUnit("uint mul", "uint multiplication with wrapping", test_u16_mul),
+        new TestUnit("uint shl", "uint left shift with wrapping", test_u16_shl),
+        new TestUnit("uint bnot", "uint bitwise NOT with narrowing", test_u16_bnot),
+        new TestUnit("uint compound/incdec", "uint compound and inc/dec wrapping", test_u16_compound_and_incdec),
+        new TestUnit("uint add", "uint addition with wrapping", test_u32_add),
+        new TestUnit("uint sub", "uint subtraction with wrapping", test_u32_sub),
+        new TestUnit("uint mul", "uint multiplication with wrapping", test_u32_mul),
+        new TestUnit("uint shl", "uint left shift with wrapping", test_u32_shl),
+        new TestUnit("uint bnot", "uint bitwise NOT with narrowing", test_u32_bnot),
+        new TestUnit("uint compound/incdec", "uint compound and inc/dec wrapping", test_u32_compound_and_incdec),
+        new TestUnit("int add", "int signed overflow", test_i8_add),
+        new TestUnit("int sub", "int signed underflow", test_i8_sub),
+        new TestUnit("int mul", "int signed multiply overflow", test_i8_mul),
+        new TestUnit("int shl", "int signed left shift", test_i8_shl),
+        new TestUnit("int neg", "int negation overflow", test_i8_neg),
+        new TestUnit("int bnot", "int bitwise NOT", test_i8_bnot),
+        new TestUnit("int inc/dec", "int prefix/postfix inc/dec overflow", test_i8_inc_dec),
+        new TestUnit("int compound", "int compound assignment overflow", test_i8_compound),
+        new TestUnit("int add", "int signed overflow", test_i16_add),
+        new TestUnit("int sub", "int signed underflow", test_i16_sub),
+        new TestUnit("int mul/shl", "int multiply and shift overflow", test_i16_mul_shl),
+        new TestUnit("int neg", "int negation overflow", test_i16_neg),
+        new TestUnit("int bnot", "int bitwise NOT", test_i16_bnot),
+        new TestUnit("int compound/incdec", "int compound and inc/dec overflow", test_i16_compound_and_incdec),
+        new TestUnit("int add", "int signed overflow", test_i32_add),
+        new TestUnit("int sub", "int signed underflow", test_i32_sub),
+        new TestUnit("int mul/shl", "int multiply and shift overflow", test_i32_mul_shl),
+        new TestUnit("int neg", "int negation overflow", test_i32_neg),
+        new TestUnit("int bnot", "int bitwise NOT", test_i32_bnot),
+        new TestUnit("int compound/incdec", "int compound and inc/dec overflow", test_i32_compound_and_incdec),
+        new TestUnit("chained ops", "narrowing through operation chains", test_chained_operations),
+        new TestUnit("loop accumulator", "narrowing in loop accumulators", test_loop_accumulator)
+    ]
+
+    let set = new UnitSet("Narrowing Tests", "Sub-64-bit integer narrowing after arithmetic", tests)
+    return set.run()
+}

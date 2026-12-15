@@ -1,0 +1,66 @@
+/**
+ * Generic arguments and instances (2.3.4, 2.6.2, 2.6.5, 3.4.3): TCE470 generic.cannot-infer
+ * for a `new` whose arguments and context leave a type argument open; TCE143
+ * generic.bound-not-satisfied for inferred constructor and variant arguments; TCE452
+ * call.no-overload-for-member where an instance has no overload for its generic code.
+ */
+type Keyed = interface { fn key() -> uint }
+type KBox<K: Keyed> = class { let k: K  mut fn init(k: K) { this.k = k } }
+type Box<T> = class { let items: T[]  mut fn init() { this.items = [] } }
+type Pair<A, B> = class { let a: A  let b: B?  mut fn init(a: A) { this.a = a  this.b = null } }
+type A = struct { x: int }
+type Opt<T: A> = variant { Some(v: T), None() }
+
+fn only(x: uint) -> uint = x
+fn only(x: string) -> uint = 17u
+fn convert(x: uint) -> uint = x
+fn convert(x: string) -> bool = true
+
+/// @NoError
+fn show<T>(x: T) -> uint = only(x)
+/// @NoError
+fn relay<U>(x: U) -> uint = show(x)
+/// @NoError
+fn nested<T>(x: T) -> uint = only(convert(x))
+fn left<T>(x: T, depth: uint) -> uint {
+    if depth == 0u { return only(x) }
+    return right(x, depth - 1u)
+}
+fn right<U>(x: U, depth: uint) -> uint = left(x, depth)
+type Holder<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+    fn size() -> uint = only(this.v)
+}
+/// @NoError
+fn wrap<T>(x: T) -> Box<T> = new Box()
+
+fn main() -> int {
+    /// @NoError
+    let _d: Box<int> = new Box()
+    /// @NoError
+    let _f: Pair<int, string> = new Pair(1)
+    /// @Error(TCE470): Cannot infer type argument 'T' of 'Box'
+    let bad2 = new Box()
+    /// @Error(TCE470): Cannot infer type argument 'B' of 'Pair'
+    let bad3 = new Pair(1)
+    /// @Error(TCE143): does not satisfy constraint 'Keyed'
+    let k = new KBox(1)
+    /// @Error(TCE143): does not satisfy constraint 'A'
+    let o = Opt.Some("s")
+    /// @NoError
+    let _a = show(5u) + relay("ok") + nested(7u) + left("x", 2u)
+    /// @Error(TCE452): needed by the instance show<bool>
+    let bad = show(true)
+    /// @Error(TCE452): needed by the instance show<bool>
+    let viaRelay = relay(false)
+    /// @Error(TCE452): needed by the instance nested<string>
+    let viaConvert = nested("bad")
+    /// @Error(TCE452): needed by the instance left<bool>
+    let mutual = left(false, 2u)
+    /// @Error(TCE452): needed by the instance size<bool>
+    let h = new Holder<bool>(true)
+    /// @Error(TCE452): needed by the instance show<bool>
+    let n = show<bool>
+    return 0
+}

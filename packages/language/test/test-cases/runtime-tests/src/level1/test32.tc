@@ -1,0 +1,126 @@
+from std.unit.test import TestUnit, UnitSet
+
+// Test string() on integers
+fn test_string_integers(mut rn: TestUnit) {
+    let s1 = string(42)
+    rn.assert_eq<string>(s1, "42")
+
+    let s2 = string(0)
+    rn.assert_eq<string>(s2, "0")
+
+    let s3 = string(-10)
+    rn.assert_eq<string>(s3, "-10")
+
+    let s4 = string(255)
+    rn.assert_eq<string>(s4, "255")
+
+    let s5 = string(100)
+    rn.assert_eq<string>(s5, "100")
+}
+
+// Test string() on booleans
+fn test_string_bool(mut rn: TestUnit) {
+    let s1 = string(true)
+    rn.assert_eq<string>(s1, "true")
+
+    let s2 = string(false)
+    rn.assert_eq<string>(s2, "false")
+}
+
+// Test string() identity on strings
+fn test_string_identity(mut rn: TestUnit) {
+    let s1 = string("hello")
+    rn.assert_eq<string>(s1, "hello")
+
+    let s2 = string("")
+    rn.assert_eq<string>(s2, "")
+}
+
+// Test string() from uint[] (UTF-8 decode)
+fn test_string_from_bytes(mut rn: TestUnit) {
+    let bytes: uint[] = [72, 101, 108, 108, 111]
+    let s = string(bytes)
+    rn.assert_eq<string>(s, "Hello")
+}
+
+// Test # on integers
+fn test_hash_integers(mut rn: TestUnit) {
+    let s1 = #42
+    rn.assert_eq<string>(s1, "42")
+
+    let s2 = #0
+    rn.assert_eq<string>(s2, "0")
+
+    let s3 = #(-10)
+    rn.assert_eq<string>(s3, "-10")
+
+    let s4 = #255
+    rn.assert_eq<string>(s4, "255")
+}
+
+// Test # on booleans
+fn test_hash_bool(mut rn: TestUnit) {
+    let s1 = #true
+    rn.assert_eq<string>(s1, "true")
+
+    let s2 = #false
+    rn.assert_eq<string>(s2, "false")
+}
+
+// Test # on strings (identity)
+fn test_hash_string(mut rn: TestUnit) {
+    let s1 = #"hello"
+    rn.assert_eq<string>(s1, "hello")
+}
+
+// Test # on null
+fn test_hash_null(mut rn: TestUnit) {
+    let s = #null
+    rn.assert_eq<string>(s, "null")
+}
+
+// Test # with class operator overload
+type Point = class {
+    let x: int
+    let y: int
+
+    fn init(x: int, y: int) {
+        this.x = x
+        this.y = y
+    }
+
+    fn #() -> string {
+        return "(" + string(this.x) + ", " + string(this.y) + ")"
+    }
+}
+
+fn test_hash_overload(mut rn: TestUnit) {
+    let p = new Point(3, 7)
+    let s = #p
+    rn.assert_eq<string>(s, "(3, 7)")
+}
+
+// Test string() + concatenation pattern
+fn test_string_concat_pattern(mut rn: TestUnit) {
+    let x = 42
+    let msg = "value=" + string(x)
+    rn.assert_eq<string>(msg, "value=42")
+}
+
+fn test32() -> uint {
+    let tests: TestUnit[] = [
+        new TestUnit("string(int)", "string() on integers", test_string_integers),
+        new TestUnit("string(bool)", "string() on booleans", test_string_bool),
+        new TestUnit("string(str)", "string() identity on strings", test_string_identity),
+        new TestUnit("string(uint[])", "string() from UTF-8 bytes", test_string_from_bytes),
+        new TestUnit("#int", "# on integers", test_hash_integers),
+        new TestUnit("#bool", "# on booleans", test_hash_bool),
+        new TestUnit("#str", "# on strings", test_hash_string),
+        new TestUnit("#null", "# on null", test_hash_null),
+        new TestUnit("#overload", "# with class overload", test_hash_overload),
+        new TestUnit("concat", "string() + concatenation", test_string_concat_pattern)
+    ]
+
+    let set = new UnitSet("STD Test 32", "Tests string() and # stringify features", tests)
+    return set.run()
+}

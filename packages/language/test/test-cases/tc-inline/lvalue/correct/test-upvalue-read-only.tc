@@ -1,0 +1,31 @@
+// Test: Upvalues can be READ (not written) inside closures — all of these should be valid
+
+fn test1() {
+    let x = 5
+    // Reading upvalue is fine
+    let f = fn() -> int { return x + 1 }
+}
+
+fn test2() {
+    let multiplier = 3
+    // Upvalue used in expression (read-only)
+    let scale = fn(n: int) -> int = n * multiplier
+}
+
+fn test3() {
+    let x = 5
+    // Inner lambda can read outer upvalue without issue
+    let outer = fn() -> int {
+        let inner = fn() -> int { return x }
+        return inner()
+    }
+}
+
+fn test4() {
+    let x = 5
+    // A local variable declared inside the lambda is freely writable
+    let f = fn() -> void {
+        let y = x + 1
+        y = y * 2
+    }
+}

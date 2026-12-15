@@ -1,0 +1,22 @@
+
+type Coords = {
+    x: uint, y: uint
+}
+
+type ZAttribute = {
+    z: uint
+}
+
+fn main() {
+    /// @Type(xvalue): struct { x: uint, y: uint, z: uint, alpha: string }
+    let xvalue: Coords & ZAttribute & {alpha: string} = {x: 1, y: 1, z: 1, alpha: "s"}
+
+    /// @Type(xxx): uint
+    let xxx = xvalue.x
+    /// @Type(yyy): uint
+    let yyy = xvalue.y
+    /// @Type(zzzz): uint
+    let zzzz = xvalue.z
+    /// @Type(alllpha): string
+    let alllpha = xvalue.alpha
+}

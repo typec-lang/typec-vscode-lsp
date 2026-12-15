@@ -1,0 +1,72 @@
+
+
+extern StdCore from "stdcore" = {
+    fn load_runtimeEnv(name: uint[]) -> uint[]
+    /**
+     * @brief series of functions to Convert numbers to a string.
+     * The returned array is preallocated and doesn't use C's null terminated strings.
+     */
+    fn f64_toStringArray(number: f64) -> uint[]
+    fn f32_toStringArray(number: f32) -> uint[]
+    fn bool_toStringArray(number: bool) -> uint[]
+    fn u8_toStringArray(number: uint) -> uint[]
+    fn i8_toStringArray(number: int) -> uint[]
+    fn u16_toStringArray(number: uint) -> uint[]
+    fn i16_toStringArray(number: int) -> uint[]
+    fn u32_toStringArray(number: uint) -> uint[]
+    fn i32_toStringArray(number: int) -> uint[]
+    fn u64_toStringArray(number: uint) -> uint[]
+    fn i64_toStringArray(number: int) -> uint[]
+
+    /**
+     * @brief Convert a number to a string, pasting it into a string at a given position.
+     *
+     * The function will first compute if there enough space in the string to paste the number.
+     * Enough is defined as setting up a max number of characters to paste. if not, it will extend the string 
+     * by the max number of characters. Will return the number of characters pasted. It will overwrite any
+     * data that was in the string, between the pos argument and actual number of bytes pasted.
+     * 
+     * Returns the number of characters appended.
+     * @param s: The string to append to
+     * @param number: The number to append
+     * @param pos: The position to append at
+     * @returns: The number of characters appended
+     */
+    fn stringAppend_f64(s: uint[], number: f64, pos: uint) -> uint
+    fn stringAppend_f32(s: uint[], number: f32, pos: uint) -> uint
+    fn stringAppend_u64(s: uint[], number: uint, pos: uint) -> uint
+    fn stringAppend_i64(s: uint[], number: int, pos: uint) -> uint
+    fn stringAppend_u32(s: uint[], number: uint, pos: uint) -> uint
+    fn stringAppend_i32(s: uint[], number: int, pos: uint) -> uint
+    fn stringAppend_u16(s: uint[], number: uint, pos: uint) -> uint
+    fn stringAppend_i16(s: uint[], number: int, pos: uint) -> uint
+    fn stringAppend_u8(s: uint[], number: uint, pos: uint) -> uint
+    fn stringAppend_i8(s: uint[], number: int, pos: uint) -> uint
+    fn stringAppend_bool(s: uint[], number: bool, pos: uint) -> uint
+
+    /**
+     * Low level cast functions
+     * from uint[] to various types
+     */
+    fn stringArray_toF64(s: uint[]) -> f64
+    fn stringArray_toF32(s: uint[]) -> f32
+    fn stringArray_toBool(s: uint[]) -> bool
+    fn stringArray_toU8(s: uint[]) -> uint
+    fn stringArray_toI8(s: uint[]) -> int
+    fn stringArray_toU16(s: uint[]) -> uint
+    fn stringArray_toI16(s: uint[]) -> int
+    fn stringArray_toU32(s: uint[]) -> uint
+    fn stringArray_toI32(s: uint[]) -> int
+    fn stringArray_toU64(s: uint[]) -> uint
+    fn stringArray_toI64(s: uint[]) -> int
+
+    /**
+     * Date and time functions
+     */
+    fn now() -> (uint, uint, uint, uint, uint, uint, uint, bool)
+    fn parse(s: uint[]) -> (uint, uint, uint, uint, uint, uint, uint, bool)
+    fn toUnixTimestamp(year: uint, month: uint, day: uint, hour: uint, minute: uint, second: uint, millisecond: uint) -> (int, bool)
+    fn fromUnixTimestamp(timestamp: int) -> (uint, uint, uint, uint, uint, uint, uint, bool)
+    fn getDayOfWeek(year: uint, month: uint, day: uint) -> (uint, bool)
+    fn toLocalTime(year: uint, month: uint, day: uint, hour: uint, minute: uint, second: uint, millisecond: uint) -> (uint, uint, uint, uint, uint, uint, uint, bool)
+}

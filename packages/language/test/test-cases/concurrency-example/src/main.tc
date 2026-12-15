@@ -1,0 +1,45 @@
+/// Producer/Consumer pipeline via channels
+///
+/// Spawns a producer process that sends numbers 0..N-1 into a channel,
+/// then consumes them in the main process, summing the values.
+/// Prints each received value and the final sum.
+
+from std.io import println, print
+from std.internal.io import io
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    let i: uint = 0
+    while i < count {
+        ch.send(i)
+        i = i + 1
+    }
+    ch.close()
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(4)
+
+    // Spawn producer — sends 0,1,2,3,4 then closes
+    let prod = spawn producer(ch, 5)
+
+    // Consume values from the channel
+    let sum: uint = 0
+    let done = false
+    while !done {
+        let (val, status) = ch.recv()
+        if status == ChannelStatus.Ok {
+            print("Received: ")
+            io.println_u32(val)
+            sum = sum + val
+        } else {
+            done = true
+        }
+    }
+
+    let state = ch.close()
+
+    print("Sum: ")
+    io.println_u32(sum)
+
+    return 0
+}

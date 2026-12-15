@@ -1,0 +1,17 @@
+from std.io import printlnNum
+
+// Channel with single message. Producer sends exactly 1 value, consumer reads exactly 1.
+// Expected: 42
+
+fn producer(ch: channel<uint>) -> void {
+    ch.send(42)
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(1)
+    spawn producer(ch)
+
+    let (val, status) = ch.recv()
+    printlnNum(val)
+    return 0
+}

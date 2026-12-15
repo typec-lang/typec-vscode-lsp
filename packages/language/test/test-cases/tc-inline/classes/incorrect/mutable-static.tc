@@ -1,0 +1,77 @@
+// class.mutable-static (3.1.17): a static field holds const data or a shared handle. One
+// that is neither is refused where it is declared. Const data is a `const` binding or a value
+// of a const type, nullable or not; a shared handle is `shared<T>` or `shared<T>?`. Every static field is initialized once:
+// a later assignment is assign.const, in a static block, a method or outside the class.
+
+fn makeNumbers() -> int[] = [1, 2]
+type Pt = struct { x: int }
+
+type Counters = class {
+    /// @Error(TCE33011)[15:22]: Static attribute 'counter' is mutable state shared by the whole program: declare it 'static const', or keep the state behind a shared handle ('shared<T>').
+    let static counter: uint
+    /// @Error(TCE33011)[15:20]: Static attribute 'items' is mutable state
+    let static items: int[] = []
+    /// @Error(TCE33011)[21:27]: Static attribute 'hidden' is mutable state
+    let local static hidden: int = 3
+    /// @Error(TCE33011)[44:48]: Static attribute 'last' is mutable state
+    let static const first: int = 1, static last: int = 2
+    /// @Error(TCE33011)[15:23]: Static attribute 'inferred' is mutable state
+    let static inferred = 4
+
+    static {
+        Counters.counter = 0
+    }
+
+    static {
+        /// @Error(TCE196)[8:24]: Cannot assign to static attribute 'counter'. A static attribute is initialized once: it can only be assigned in the first static block.
+        Counters.counter = 1
+        /// @Error(TCE196)[8:24]: Cannot assign to static attribute 'counter'.
+        Counters.counter += 10
+    }
+
+    static fn increment() {
+        /// @Error(TCE196)[8:24]: Cannot assign to static attribute 'counter'.
+        Counters.counter = Counters.counter + 1
+    }
+
+    fn bump() {
+        /// @Error(TCE196)[8:24]: Cannot assign to static attribute 'counter'.
+        Counters.counter = Counters.counter + 1
+    }
+}
+
+type Handles = class {
+    let static numbers: shared<int[]> = shared spawn makeNumbers()
+    let static later: shared<int[]>
+    let static maybe: shared<int[]>? = null
+    let static const frozen: int[] = [1]
+    let static view: const (int[]) = [1]
+    let static point: const Pt = { x: 1 }
+    let static maybePoint: const Pt? = null
+    let static const fixedPoint: const Pt = { x: 1 }
+    let static const fixedMaybe: shared<int[]>? = null
+    /// @Error(TCE33011)[15:21]: Static attribute 'points' is mutable state
+    let static points: (const Pt)[] = []
+    /// @Error(TCE33011)[15:21]: Static attribute 'absent' is mutable state
+    let static absent: Pt? = null
+    /// @Error(TCE33011)[15:19]: Static attribute 'text' is mutable state
+    let static text: string = "x"
+    /// @Error(TCE33011)[15:22]: Static attribute 'handles' is mutable state
+    let static handles: shared<int[]>[] = []
+
+    static {
+        Handles.later = shared spawn makeNumbers()
+    }
+
+    fn replace() {
+        /// @Error(TCE196)[8:23]: Cannot assign to static attribute 'numbers'. A static attribute is initialized once
+        Handles.numbers = shared spawn makeNumbers()
+    }
+}
+
+fn outside() {
+    /// @Error(TCE196)[4:19]: Cannot assign to static attribute 'numbers'.
+    Handles.numbers = shared spawn makeNumbers()
+    /// @Error(TCE196)[4:20]: Cannot assign to static attribute 'counter'.
+    Counters.counter = 5
+}

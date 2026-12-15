@@ -1,0 +1,14 @@
+type TypeA = {
+    x: uint,
+    y: uint
+}
+
+type TypeB = {
+    x: string,  // Conflict: same field name, different type
+    z: uint
+}
+
+fn main() {
+    // @Error(Join struct field type conflict): Join struct field type conflict
+    let point: TypeA & TypeB = {x: 10, y: 20, z: 30}
+}

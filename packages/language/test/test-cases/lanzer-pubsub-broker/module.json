@@ -1,0 +1,7 @@
+{
+    "name": "pubsub-broker",
+    "source": "./src",
+    "compiler": {
+        "entry": "main.tc"
+    }
+}

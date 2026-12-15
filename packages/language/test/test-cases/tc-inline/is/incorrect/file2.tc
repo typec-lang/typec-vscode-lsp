@@ -1,0 +1,17 @@
+type Option<T> = variant {
+    Some(value: T),
+    None()
+}
+
+fn test() {
+    let z: Option<uint> = Option.Some(1)
+
+    /// @Error(TCE160): Cannot safely cast
+    let a = z as Option.Some<string>
+
+    /// @Error(TCE160): Cannot safely cast
+    let b = z as Option.Some<uint>
+
+    /// @Warning(TCW021): always false
+    let c = z is Option.Some<string>
+}

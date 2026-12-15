@@ -1,0 +1,71 @@
+from std.unit.test import TestUnit, UnitSet
+
+namespace system {
+    let const VERSION = "2.1.0"
+
+    fn getVersion() -> string {
+        return VERSION
+    }
+
+    namespace math {
+        fn sum(values: uint[]) -> uint {
+            let out: uint = 0
+            foreach value in values {
+                out += value
+            }
+            return out
+        }
+
+        type Counter = class {
+            let value: uint
+
+            fn init(start: uint) {
+                this.value = start
+            }
+
+            fn inc() -> uint {
+                this.value += 1
+                return this.value
+            }
+        }
+    }
+
+    namespace model {
+        type Point = class {
+            let x: uint
+            let y: uint
+
+            fn init(x: uint, y: uint) {
+                this.x = x
+                this.y = y
+            }
+
+            fn toText() -> string {
+                return "(" + this.x + "," + this.y + ")"
+            }
+        }
+
+        fn makePoint(x: uint, y: uint) -> Point {
+            return new Point(x, y)
+        }
+    }
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    rn.assert_eq(system.getVersion(), "2.1.0")
+
+    let c = new system.math.Counter(10)
+    rn.assert_eq(c.inc(), 11)
+    rn.assert_eq(c.inc(), 12)
+
+    rn.assert_eq(system.math.sum([1, 2, 3, 4]), 10)
+
+    let p = system.model.makePoint(3, 4)
+    rn.assert_eq(p.toText(), "(3,4)")
+}
+
+fn stress09() -> uint {
+    let t1 = new TestUnit("namespaces", "Nested namespaces with types and functions", test_case_1)
+    let set = new UnitSet("Stress 09", "Namespace stress", [t1])
+    return set.run()
+}

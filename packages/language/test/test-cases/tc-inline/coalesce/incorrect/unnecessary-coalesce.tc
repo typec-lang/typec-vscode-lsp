@@ -1,0 +1,15 @@
+/**
+ * 2.9.2: a left side of `??` that cannot be null makes the fallback unreachable
+ * [expr.unnecessary-coalesce, TCW041]. In a chain, a link after the first non-nullable
+ * fallback is reported: in `m ?? 1 ?? 2`, `?? 2` is. Nearest legal forms:
+ * coalesce/correct/coalesce-typing.tc.
+ */
+fn check(m: int?, i: int, s: string) -> int {
+    /// @Warning(TCW041)[19:23]: Unnecessary '??': the left side, a 'int', cannot be null, so the fallback is never used.
+    let a = m ?? 1 ?? 2
+    /// @Warning(TCW041)[14:18]: Unnecessary '??': the left side, a 'int', cannot be null
+    let b = i ?? 2
+    /// @Warning(TCW041)[14:24]: Unnecessary '??': the left side, a 'string', cannot be null
+    let c = s ?? "other"
+    return a + b
+}

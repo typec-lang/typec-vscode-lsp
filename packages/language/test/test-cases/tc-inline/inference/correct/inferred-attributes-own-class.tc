@@ -1,0 +1,54 @@
+/**
+ * A class attribute without an annotation has the type of its initializer (spec 3.1.17), and the
+ * initializer may name the attribute's own class: the class's shape does not need the type.
+ */
+type St = struct { n: int }
+
+type A = class {
+    let x = A.make()
+    let other = A.none()
+    let cb = fn(n: A) -> int = n.x + n.cb(n)
+    let size = 3
+    static fn make() = 1
+    static fn none() -> A? = null
+    mut fn init() { }
+    fn twice() = this.x * 2
+}
+
+type Q = class {
+    let a = 1
+    let b = new Q().a
+    let c = [new Q().b]
+    mut fn init() { }
+}
+
+type Bx<T> = class {
+    let count = 0
+    let other = new Bx<int>().count
+    let peer = Bx.none<T>()
+    let items = [] as T[]
+    static fn none<U>() -> Bx<U>? = null
+    mut fn init() { }
+    fn size() = this.items.length
+    fn first() -> T = this.items[0]
+}
+
+type M = class {
+    let v = M.helper()
+    static fn helper() -> int { let t = new M().v  return t + 1 }
+    mut fn init() { }
+}
+
+fn main() -> int {
+    let a = new A()
+    let x: int = a.x
+    let o: A? = a.other
+    let b = new Bx<string>()
+    let n: int = b.other
+    let items: string[] = b.items
+    let peer: Bx<string>? = b.peer
+    let q = new Q()
+    let c: int[] = q.c
+    return x + n + c[0] + a.twice() + a.cb(a) + (items.length as int) + new M().v + (if o == null => 0 else 1) +
+        (if peer == null => 0 else 1) + (b.size() as int) + a.size
+}

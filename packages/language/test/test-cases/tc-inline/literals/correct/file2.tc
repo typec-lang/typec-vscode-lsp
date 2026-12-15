@@ -1,0 +1,69 @@
+/**
+ * Test file for contextual type inference on literals
+ * 
+ * This demonstrates how literals now infer their type from context,
+ * reducing the need for explicit type suffixes.
+ */
+
+// Test 1: Match expression with expected type
+fn getValues1() -> uint[] = match 1 {
+    0 => [1],      // Should infer as uint from return type
+    1 => [1],      // Should infer as uint from return type
+    _ => [0]       // Should infer as uint from return type
+}
+
+// Test 2: Array literal elements with expected type
+fn getValues2() -> uint[] {
+    let arr: uint[] = [1, 2, 3, 4, 5]  // Should infer as uint from annotation
+    return arr
+}
+
+// Test 3: Conditional expression with expected type
+fn getValueConditional(b: bool) -> uint = 
+    if b => 10 else 20  // Should infer as uint from return type
+
+// Test 4: Binary operations with context
+fn testBinaryOps(n: uint) -> uint {
+    let x = n + 1    // 1 should infer as uint from n's type
+    let y = n < 2    // 2 should infer as uint from n's type
+    return x
+}
+
+// Test 5: Float literals with context
+fn testFloats() -> f32[] = [1.0, 2.0, 3.0]  // Should infer as f32 from return type
+
+// Test 6: Mixed literals (should still work with defaults)
+fn testDefaults() {
+    let a = 42        // Defaults to int
+    let b = 3.14      // Defaults to f64
+}
+
+// Test 9: OK - integer literal can be implicitly converted to float
+fn testOk1() -> f32 {
+    return 1          // ✅ OK: integer can be converted to float
+}
+
+// Test 11: Tuple elements with context
+fn getTuple() -> (uint, f32, bool) = (1, 2.0, true)  // Infers types from tuple signature
+
+// Test 12: Named struct fields
+fn getStruct1() -> {x: uint, y: uint, z: f32} = {x: 1, y: 2, z: 3.0}
+
+// Test 13: Struct fields in the target's order
+fn getStruct2() -> {x: uint, y: uint, z: f32} = {x: 1, y: 2, z: 3.0}
+
+// Test 14: New expression with generics
+type Point<T> = class {
+    let x: T
+    let y: T
+
+    mut fn init(mut x: T, mut y: T){
+        this.x = x
+        this.y = y
+    }
+}
+
+fn getPoint() -> Point<uint> = new Point<uint>(10, 20)  // Arguments infer as uint
+
+// Test 15: Let-in expression
+fn letInTest() -> uint = let x = 5 in 10  // Both 5 and 10 can infer context

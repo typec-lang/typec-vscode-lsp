@@ -1,0 +1,49 @@
+// Spec 2.9.10 / 2.9.11: the nearest legal cases for literal.unknown-field,
+// literal.bad-spread and spread override (incorrect cases in
+// literals/incorrect/struct-literal-unknown-field.tc and struct-literal-bad-spread.tc).
+
+type Point = struct { x: int, y: int }
+type P = struct { x: int }
+type PointAlias = Point
+type Z = struct { z: int }
+type Ints = int[]
+
+fn takeP(p: P) -> int = p.x
+
+fn literals(p: Point, alias: PointAlias, flat: P, ints: Ints) -> int {
+    // Without a target, a literal declares its own struct type: any field is fine
+    /// @Type(free): struct { x: int, z: int }
+    let free = {x: 1, z: 2}
+
+    // Against a target: every field, in any order
+    let d: Point = {y: 2, x: 1}
+
+    // A field after a spread replaces the copied field and keeps its type
+    /// @Type(e): struct { x: int, y: int }
+    let e = {...p, x: 5}
+    /// @Type(e2): struct { x: int, y: int }
+    let e2 = {...p, y: 3, x: 10}
+    let e3: Point = {...p, x: 5}
+
+    // Spreading an alias of a struct, or a struct value, into a target with the same fields
+    let fromAlias: Point = {...alias}
+    let fromFlat: P = {...flat}
+    let r = takeP({...flat, x: 2})
+
+    // Without a target, a spread may add fields
+    /// @Type(wider): struct { x: int, z: int }
+    let wider = {...flat, z: 2}
+
+    // Spreading two structs merges their fields
+    let zed: Z = {z: 3}
+    /// @Type(merged): struct { x: int, z: int }
+    let merged = {...flat, ...zed}
+
+    // An array spread into an array literal
+    let a = [1, 2]
+    let more = [...a, 3]
+    /// @Type(fromInts): int[]
+    let fromInts = [...ints, 4]
+
+    return free.z + d.x + e.x + e2.x + e3.y + fromAlias.y + fromFlat.x + r + wider.z + merged.z + more[0] + fromInts[0]
+}

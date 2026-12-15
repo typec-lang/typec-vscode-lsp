@@ -1,0 +1,26 @@
+/// Process types are invariant in T:
+/// - process<uint> is NOT assignable to process<int>
+/// - process<uint> is NOT assignable to process<void>
+/// - process<void> is NOT assignable to process<uint>
+
+fn intWorker() -> uint { return 1 }
+fn strWorker() -> string { return "x" }
+fn voidWorker() -> void {}
+
+fn main() {
+    let p1 = spawn intWorker()
+    let p2 = spawn strWorker()
+    let p3 = spawn voidWorker()
+
+    // process<uint> NOT assignable to process<string>
+    /// @Error: type mismatch
+    let bad1: process<string> = p1
+
+    // process<uint> NOT assignable to process<void>
+    /// @Error: type mismatch
+    let bad2: process<void> = p1
+
+    // process<void> NOT assignable to process<uint>
+    /// @Error: type mismatch
+    let bad3: process<uint> = p3
+}

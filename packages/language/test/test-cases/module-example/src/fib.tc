@@ -1,0 +1,22 @@
+/**
+ * Fibonacci sequence
+ * @param n - the nth number in the sequence
+ * @return the nth number in the sequence
+ */
+fn fib(n: uint) {
+    if n <= 1 {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}
+
+type Color = enum as uint {
+    Red = 0,
+    Green = 1,
+    Blue = 2,
+}
+
+type Tree = variant {
+    Leaf(value: uint),
+    Branch(left: Tree, right: Tree),
+}

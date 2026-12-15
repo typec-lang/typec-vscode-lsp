@@ -1,0 +1,120 @@
+// Practical type guards (spec 2.5.6, 3.1.28): every guard type is one its parameter can hold.
+
+// ============================================================
+// VARIANT CONSTRUCTOR GUARDS
+// ============================================================
+
+type Animal = variant {
+    Dog(name: string, breed: string),
+    Cat(name: string, color: string),
+    Bird(name: string, canFly: bool)
+}
+
+/// @Type(isDog): fn(animal: Animal) -> animal is Animal.Dog
+fn isDog(animal: Animal) -> animal is Animal.Dog {
+    return animal is Animal.Dog
+}
+
+/// @Type(isCat): fn(animal: Animal) -> animal is Animal.Cat
+fn isCat(animal: Animal) -> animal is Animal.Cat {
+    return animal is Animal.Cat
+}
+
+// ============================================================
+// TYPE GUARD WITH NULLABLE TYPES
+// ============================================================
+
+/// @Type(isString): fn(x: string?) -> x is string
+fn isString(x: string?) -> x is string {
+    return x != null
+}
+
+/// @Type(isNumber): fn(x: uint?) -> x is uint
+fn isNumber(x: uint?) -> x is uint {
+    return x != null
+}
+
+// Type guards compatible with boolean
+/// @NoError
+let const stringValidator: fn(x: string?) -> bool = isString
+
+/// @NoError
+let const numberValidator: fn(x: uint?) -> bool = isNumber
+
+// ============================================================
+// TYPE GUARD COMPOSITION
+// ============================================================
+
+type Validator<T> = fn(value: T?) -> value is T
+
+fn buildValidators() {
+    /// @NoError
+    let _stringValidators: Validator<string>[] = []
+
+    /// @NoError
+    let isNonEmpty: Validator<string> = fn(v: string?) -> v is string {
+        return v != null && v.length() > 0u
+    }
+
+    /// @NoError
+    _stringValidators = [isString, isNonEmpty]
+}
+
+// ============================================================
+// COMPLEX NESTED TYPE GUARDS
+// ============================================================
+
+type JsonValue = variant {
+    String(value: string),
+    Number(value: f64),
+    Bool(value: bool),
+    Null,
+    Array(items: JsonValue[]),
+    Object(fields: struct { key: string, value: JsonValue }[])
+}
+
+/// @Type(isJsonValue): fn(x: JsonValue?) -> x is JsonValue
+fn isJsonValue(x: JsonValue?) -> x is JsonValue {
+    return x != null
+}
+
+/// @Type(isJsonString): fn(x: JsonValue) -> x is JsonValue.String
+fn isJsonString(x: JsonValue) -> x is JsonValue.String {
+    return x is JsonValue.String
+}
+
+// Should work with validators
+/// @NoError
+let const jsonValidators: (fn(x: JsonValue?) -> bool)[] = [isJsonValue]
+
+// ============================================================
+// STRUCT TYPE GUARDS
+// ============================================================
+
+type Point = struct {
+    x: f32,
+    y: f32
+}
+
+type Point3D = struct {
+    x: f32,
+    y: f32,
+    z: f32
+}
+
+/// @Type(isPoint): fn(p: Point?) -> p is Point
+fn isPoint(p: Point?) -> p is Point {
+    return p != null
+}
+
+/// @Type(isPoint3D): fn(p: Point3D?) -> p is Point3D
+fn isPoint3D(p: Point3D?) -> p is Point3D {
+    return p != null
+}
+
+// Both compatible with boolean return
+/// @NoError
+let const pointCheck: fn(p: Point?) -> bool = isPoint
+
+/// @NoError
+let const point3DCheck: fn(p: Point3D?) -> bool = isPoint3D

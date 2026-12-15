@@ -1,0 +1,25 @@
+from std.io import printlnNum
+
+// Stress test: chain of 10 processes via recursion.
+// Each level spawns the next, adds its depth to the child result.
+// chain(0) = 0, chain(n) = n + chain(n-1)
+// Expected: 1+2+3+...+10 = 55
+
+fn chain(depth: uint) -> uint {
+    if depth == 0 {
+        return 0
+    }
+    let child = spawn chain(depth - 1)
+    let (r, s) = child.await()
+    return r + depth
+}
+
+fn main() -> uint {
+    let p = spawn chain(10)
+    let (result, status) = p.await()
+
+    // Expected: 55
+    printlnNum(result)
+
+    return 0
+}

@@ -1,0 +1,14 @@
+/// Test conditional expression (if-expression) narrowing
+
+type Box = class {
+    let value: uint = 0
+}
+
+fn getDefault() -> Box {
+    return new Box()
+}
+
+fn testConditionalNarrowing(*x: Box?) -> Box {
+    /// @Type(x): Box
+    return if x != null => x else getDefault()
+}

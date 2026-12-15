@@ -1,0 +1,26 @@
+// After a match statement whose arms cover every value of the subject (2.11.6) and each
+// return when a binding is null, only the non-null path continues (3.5.2, 3.5.3).
+fn maybe() -> int? { return null }
+type Color = enum { Red, Green }
+
+fn everyArm(b: bool) -> int {
+    let x = maybe()
+    match b {
+        true { if x == null { return 0 } }
+        false { if x == null { return 1 } }
+    }
+    let y: int = x
+    return y
+}
+
+fn everyCase(c: Color) -> int {
+    let x = maybe()
+    match c {
+        Color.Red { if x == null { return 0 } }
+        Color.Green { if x == null { return 1 } }
+    }
+    let y: int = x
+    return y
+}
+
+fn main() -> int = everyArm(true) + everyCase(Color.Red)

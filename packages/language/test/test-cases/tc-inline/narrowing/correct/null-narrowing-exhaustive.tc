@@ -1,0 +1,178 @@
+/// Exhaustive null narrowing tests
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Item = class {
+    let name: string = ""
+}
+
+type Node = class {
+    let data: uint = 0
+    let next: Node? = null
+}
+
+fn getBox() -> Box? = new Box()
+
+/// 1. Local variable: != null true branch
+fn testLocalVarNotNull() -> void {
+    let x: Box? = getBox()
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+    }
+}
+
+/// 2. Local variable: == null true branch
+fn testLocalVarEqNull() -> void {
+    let x: Box? = getBox()
+    if x == null {
+        /// @Type(x): null
+        let const a = x
+    }
+}
+
+/// 3. Local variable: != null else branch → null
+fn testLocalVarNotNullElse() -> void {
+    let x: Box? = getBox()
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+    } else {
+        /// @Type(x): null
+        let const b = x
+    }
+}
+
+/// 4. Local variable: == null else branch → non-null
+fn testLocalVarEqNullElse() -> void {
+    let x: Box? = getBox()
+    if x == null {
+        /// @Type(x): null
+        let const a = x
+    } else {
+        /// @Type(x): Box
+        let const b = x
+    }
+}
+
+/// 5. Parameter: != null
+fn testParamNotNull(p: Box?) -> void {
+    if p != null {
+        /// @Type(p): Box
+        let const a = p
+    }
+}
+
+/// 6. Parameter: == null
+fn testParamEqNull(p: Box?) -> void {
+    if p == null {
+        /// @Type(p): null
+        let const a = p
+    }
+}
+
+/// 7. Reversed operand: null != x
+fn testReversedNotNull(x: Box?) -> void {
+    if null != x {
+        /// @Type(x): Box
+        let const a = x
+    }
+}
+
+/// 8. Reversed operand: null == x
+fn testReversedEqNull(x: Box?) -> void {
+    if null == x {
+        /// @Type(x): null
+        let const a = x
+    } else {
+        /// @Type(x): Box
+        let const b = x
+    }
+}
+
+/// 9. Truthiness true branch
+fn testTruthinessTrue(x: Box?) -> void {
+    if x {
+        /// @Type(x): Box
+        let const a = x
+    }
+}
+
+/// 10. Truthiness false branch
+fn testTruthinessFalse(x: Box?) -> void {
+    if x {
+        /// @Type(x): Box
+        let const a = x
+    } else {
+        /// @Type(x): null
+        let const b = x
+    }
+}
+
+/// 11. Two different nullable params
+fn testTwoDifferentParams(a: Box?, b: Item?) -> void {
+    if a != null {
+        /// @Type(a): Box
+        let const x = a
+        /// @Type(b): Item?
+        let const y = b
+    }
+}
+
+/// 12. Narrowed variable used multiple times in same scope
+fn testNarrowedUsedTwice(x: Box?) -> void {
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+        /// @Type(x): Box
+        let const b = x
+    }
+}
+
+/// 13. Null check on class with fields
+fn testNullCheckClassFields(n: Node?) -> void {
+    if n != null {
+        /// @Type(n): Node
+        let const a = n
+    }
+}
+
+/// 14. Sequential null checks via early exit
+fn testSequentialNullChecks(a: Box?, b: Item?) -> void {
+    if a == null {
+        return
+    }
+    if b == null {
+        return
+    }
+    /// @Type(a): Box
+    let const x = a
+    /// @Type(b): Item
+    let const y = b
+}
+
+/// 15. Nested null check inside else
+fn testNullCheckInsideElse(x: Box?, y: Item?) -> void {
+    if x == null {
+        /// @Type(x): null
+        let const a = x
+    } else {
+        /// @Type(x): Box
+        let const b = x
+        if y != null {
+            /// @Type(y): Item
+            let const c = y
+        }
+    }
+}
+
+/// 16. Truthiness early exit
+fn testTruthinessEarlyExit(x: Box?) -> void {
+    if !x {
+        return
+    }
+    /// @Type(x): Box
+    let const a = x
+}

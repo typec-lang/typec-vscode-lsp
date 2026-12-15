@@ -1,0 +1,37 @@
+type Container<T> = interface {
+    fn slice(end: uint) -> Container<T>
+}
+
+type Array<T> = class {
+    /// @Error(TCE292)
+    fn slice(end: uint) -> Array<T> {}
+}
+
+fn main() -> void {
+    // T is not observable in Container's recursive method contract.
+    let arr2: Container<uint> = new Array<string>()
+}
+
+type WorkingArray<T> = class {
+    fn slice(end: uint) -> WorkingArray<T> = this
+}
+
+fn acceptedRecursiveContract() {
+    let arr: Container<uint> = new WorkingArray<string>()
+}
+
+type WritableContainer<T> = interface {
+    fn slice(end: uint) -> WritableContainer<T>
+    fn put(value: T)
+}
+
+type WritableArray<T> = class {
+    fn slice(end: uint) -> WritableArray<T> = this
+    fn put(value: T) {}
+}
+
+fn observablePayloadContracts() {
+    let matching: WritableContainer<uint> = new WritableArray<uint>()
+    /// @Error(TCE007): Parameter 1 type mismatch
+    let mismatched: WritableContainer<uint> = new WritableArray<string>()
+}

@@ -1,0 +1,56 @@
+/**
+ * Statement-start forms (2.10.1, 2.10.2, 2.10.4): `{` at statement start is a block,
+ * `do` a `do … while`, and the expression forms of `{`, `if`, `match`, `select`, `do`
+ * and `let … in` stand as statements in parentheses. `let _ = e` evaluates `e` and binds
+ * no name, so it can repeat.
+ * Unparenthesized forms: syntax/incorrect/statement-start-forms.tc.
+ */
+fn h() {}
+fn k() -> int = 1
+
+fn blocks() {
+    { h() }
+    {
+        h()
+    }
+    let a = 1
+    { let _b = a }
+}
+
+fn parenthesized(c: bool, x: int, ch: channel<int>) {
+    /// @Warning(TCW09810)[4:14]: This statement computes a value only to discard it
+    ({ x: 1 })
+    /// @Warning(TCW09810)[4:26]: This statement computes a value only to discard it
+    (if c => h() else h())
+    /// @Warning(TCW09810)[4:32]: This statement computes a value only to discard it
+    (match x { 1 => 2, _ => 3 })
+    (select { v << ch => v, _ => 0 })
+    /// @Warning(TCW09810)[4:16]: This statement computes a value only to discard it
+    (do { h() })
+    /// @Warning(TCW09810)[4:20]: This statement computes a value only to discard it
+    (let a = 1 in a)
+}
+
+fn doWhile(c: bool) {
+    do { h() } while c
+    do {
+        h()
+    }
+    while c
+}
+
+fn ifStatement(c: bool) {
+    if c {
+        h()
+    } else if !c {
+        h()
+    } else {
+        h()
+    }
+}
+
+fn wildcardBinding() {
+    let _ = k()
+    let _ = k()
+    let _: int = k()
+}

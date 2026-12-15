@@ -1,0 +1,22 @@
+/// Test exhaustive match — all variant constructors covered
+
+type Color = variant {
+    Red,
+    Green,
+    Blue
+}
+
+fn describe(c: Color) -> string {
+    match c {
+        Color.Red {
+            return "red"
+        }
+        Color.Green {
+            return "green"
+        }
+        Color.Blue {
+            return "blue"
+        }
+    }
+    return "unknown"
+}

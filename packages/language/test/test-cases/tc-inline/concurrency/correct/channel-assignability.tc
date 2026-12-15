@@ -1,0 +1,11 @@
+/// Test channel to sender/receiver assignability
+
+fn main() {
+    let ch = channel<uint>()
+
+    /// @Type(s): sender<uint>
+    let s: sender<uint> = ch
+
+    /// @Type(r): receiver<uint>
+    let r: receiver<uint> = ch
+}

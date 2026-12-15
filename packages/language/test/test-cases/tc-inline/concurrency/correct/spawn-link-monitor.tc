@@ -1,0 +1,42 @@
+/// spawn.link and spawn.monitor:
+/// - Atomically spawn and link/monitor in one step
+/// - Returns process<T> like regular spawn
+/// - Works with both direct functions and closures
+from std.concurrent.primitives import ProcessStatus
+
+fn worker(x: uint) -> uint { return x * 2 }
+fn background() -> void {}
+
+fn main() {
+    // spawn.link with a function returning uint
+    /// @Type(p1): process<uint>
+    let p1 = spawn.link worker(10)
+
+    // spawn.monitor with a void function
+    /// @Type(p2): process<void>
+    let p2 = spawn.monitor background()
+
+    // spawn.link with a void function
+    /// @Type(p3): process<void>
+    let p3 = spawn.link background()
+
+    // spawn.monitor with a function returning uint
+    /// @Type(p4): process<uint>
+    let p4 = spawn.monitor worker(5)
+
+    // plain spawn still works
+    /// @Type(p5): process<uint>
+    let p5 = spawn worker(1)
+
+    // await works on spawn.link'd processes
+    let (r1, s1) = p1.await()
+    if s1 != ProcessStatus.Ok { return }
+    /// @Type(r1): uint
+    let _r1 = r1
+
+    // await works on spawn.monitor'd processes
+    let (r2, s2) = p4.await()
+    if s2 != ProcessStatus.Ok { return }
+    /// @Type(r2): uint
+    let _r2 = r2
+}

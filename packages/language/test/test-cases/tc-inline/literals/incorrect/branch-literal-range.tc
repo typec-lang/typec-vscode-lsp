@@ -1,0 +1,12 @@
+// An unsuffixed literal branch of an `if` or a `match` takes the numeric type of the
+// other branches (2.9.20, 3.4.4 rule 3) and must fit it (2.9.9.2).
+fn main() -> int {
+    let x: byte = 1
+    let k = 2
+    /// @Error(TCE115)
+    let c2 = if k == 1 => x else 300
+    /// @Error(TCE115)
+    let c3 = match k { 1 => x, _ => 300 }
+    let c4 = if k == 1 => x else 200
+    return c2 as int + c3 as int + c4 as int
+}

@@ -1,0 +1,46 @@
+/// Comprehensive spawn expression tests:
+/// - Return type inference from different function signatures
+/// - Passing arguments of various types
+/// - Spawn with explicit process<T> type annotation
+/// - Process type used as function parameter/return
+
+type Point = struct {
+    x: f32,
+    y: f32
+}
+
+fn compute(a: uint, b: uint) -> uint { return a + b }
+fn buildPoint(x: f32, y: f32) -> Point { return {x: x, y: y} }
+fn work() -> void {}
+fn identity(s: string) -> string { return s }
+
+fn acceptProcess(p: process<uint>) -> void {}
+
+fn spawnAndReturn(x: uint) -> process<uint> {
+    return spawn compute(x, x)
+}
+
+fn main() {
+    // Basic return type inference
+    /// @Type(p1): process<uint>
+    let p1 = spawn compute(1, 2)
+
+    /// @Type(p2): process<Point>
+    let p2 = spawn buildPoint(1.0f, 2.0f)
+
+    /// @Type(p3): process<void>
+    let p3 = spawn work()
+
+    /// @Type(p4): process<string>
+    let p4 = spawn identity("hello")
+
+    // Explicit type annotation
+    let p5: process<uint> = spawn compute(10, 20)
+
+    // Process as function argument
+    acceptProcess(p1)
+
+    // Process as return value from function
+    /// @Type(p6): process<uint>
+    let p6 = spawnAndReturn(42)
+}

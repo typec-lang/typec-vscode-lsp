@@ -1,0 +1,20 @@
+/**
+ * A declaration whose definition comes back to its own name through other names names
+ * no type [type.alias-cycle] (2.3.3). Each declaration on the cycle is reported once.
+ */
+/// @Error(TCE144)[5:9]: Type 'Loop' is defined only in terms of itself; its definition comes back to its own name.
+type Loop = Loop
+/// @Error(TCE144)[5:7]: Type 'L1' is defined only in terms of itself; its definition comes back to its own name.
+type L1 = L2
+/// @Error(TCE144)[5:7]: Type 'L2' is defined only in terms of itself; its definition comes back to its own name.
+type L2 = L1
+/// @Error(TCE144)[5:7]: Type 'C1' is defined only in terms of itself; its definition comes back to its own name.
+type C1 = C2
+/// @Error(TCE144)[5:7]: Type 'C2' is defined only in terms of itself; its definition comes back to its own name.
+type C2 = ns.C3
+namespace ns {
+    /// @Error(TCE144)[9:11]: Type 'C3' is defined only in terms of itself; its definition comes back to its own name.
+    type C3 = C1
+}
+/// @Error(TCE144)[5:6]: Type 'G' is defined only in terms of itself; its definition comes back to its own name.
+type G<T> = G<T>

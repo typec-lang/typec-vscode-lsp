@@ -1,0 +1,16 @@
+type Box<T> = class {
+    let value: T
+
+    mut fn init(mut *value: T) {
+        this.value = value
+    }
+    
+    // Method calling another method in the same class
+    fn *getValue() {
+        return this.v()
+    }
+
+    fn *v() {
+        return this.value
+    }
+}

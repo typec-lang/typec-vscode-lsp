@@ -1,0 +1,58 @@
+/**
+ * 2.9.15, 2.5.10, 2.5.2.1, 2.9.16: what a call may call and how many arguments it takes.
+ * A value without `()` is call.not-callable [TCE028]; a call operator that takes another
+ * number of arguments is call.argument-count [TCE020], also through a type parameter bound;
+ * a coroutine function is not called directly [coroutine.direct-call, TCE454]; a rest call
+ * needs the fixed arguments and complete groups [TCE020]; `new` with no matching init is
+ * new.no-matching-init [TCE101]; `new` names its class [new.missing-type, TCE455]; an array
+ * allocation takes a length and a fill [TCE020].
+ * Nearest legal forms: calls/correct/callee-kinds.tc.
+ */
+type Callable = interface { fn ()(x: int) -> int }
+type NoCall = interface { fn d() -> int }
+type Doubler = class Callable {
+    mut fn init(k: int) {}
+    fn ()(x: int) -> int = x * 2
+}
+type Pt = struct { x: int }
+cfn counter() -> uint {
+    yield 1u
+    return 2u
+}
+fn collect(...(indices: uint, values: string)) -> uint = indices.length
+fn withSuffix(...(ids: uint), limit: uint) -> uint = limit
+
+fn viaBound<F: Callable>(f: F) -> int {
+    /// @Error(TCE020): Call operator '()' of 'F: Callable' take
+    let a = f()
+    return f(1)
+}
+
+fn viaCfn<F: cfn() -> uint>(f: F) -> uint {
+    /// @Error(TCE454): A coroutine function is not called direc
+    return f()
+}
+
+fn calls(w: NoCall, d: Doubler, p: Pt) -> int {
+    /// @Error(TCE028): does not have a call operator
+    let a = w(1)
+    /// @Error(TCE020): takes 1 argument(s), but got 2
+    let b = d(1, 2)
+    /// @Error(TCE028): Struct type 'struct { x: int }' does not
+    let c = p(1)
+    /// @Error(TCE454): A coroutine function is not called direc
+    let e = counter()
+    /// @Error(TCE020): Function call argument count mismatch: t
+    collect(0u, "zero", 2u)
+    /// @Error(TCE020): Function call argument count mismatch: t
+    withSuffix()
+    /// @Error(TCE101): No matching 'init' method found: Expecte
+    let n = new Doubler()
+    /// @Error(TCE455): 'new' names the class it creates: new C(
+    let m: Doubler = new()
+    /// @Error(TCE020): 'new T[]' takes a length and a fill value
+    let g = new int[](2u)
+    /// @Error(TCE021): The fill does not fit the element type
+    let h = new int[](2u, "x")
+    return 0
+}

@@ -1,0 +1,27 @@
+/**
+ * Literals and overloads (2.9.9.1): a suffix picks the overload, and a literal that only one
+ * overload can take with a numeric type is not ambiguous. A float-form literal takes only a
+ * float type, so `m(1.5)` picks `m(x: f64)`. Controls for literals/incorrect/ambiguous-literal.tc.
+ */
+fn h(x: int) -> int = 1
+fn h(x: uint) -> int = 2
+
+fn k(x: int) -> int = 1
+fn k(x: string) -> int = 2
+
+fn m(x: int) -> int = 1
+fn m(x: f64) -> int = 2
+
+fn n(x: int, y: string) -> int = 1
+fn n(x: uint, y: bool) -> int = 2
+
+fn main() -> int {
+    let a = h(1i)
+    let b = h(1u)
+    let c = k(1)
+    let d = m(1i)
+    let e = m(1.5)
+    let f = n(1, "x")
+    let g = h(-1)
+    return a + b + c + d + e + f + g
+}

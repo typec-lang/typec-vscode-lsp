@@ -1,0 +1,38 @@
+from std.io import printlnNum
+
+// Edge case: gather pattern. 20 producers, 1 consumer, single channel.
+// Each producer sends 50 values (all 1s). Consumer sums all 1000 values.
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(1)
+    }
+}
+
+fn consumer(ch: channel<uint>, total: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(64)
+    let num_producers: uint = 20
+    let per_producer: uint = 50
+    let total: uint = 1000
+
+    foreach i in 0, num_producers, 1 {
+        spawn producer(ch, per_producer)
+    }
+
+    let p = spawn consumer(ch, total)
+    let (result, status) = p.await()
+
+    // 20 producers x 50 values x 1 = 1000
+    printlnNum(result)
+
+    return 0
+}

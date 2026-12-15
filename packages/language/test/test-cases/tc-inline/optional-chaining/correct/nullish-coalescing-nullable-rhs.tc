@@ -1,0 +1,49 @@
+// Test that nullish coalescing operator accepts nullable RHS
+
+type Data = interface {
+    fn getValue() -> string
+    fn getNext() -> Data?
+    fn getArray() -> string[]
+}
+
+type Wrapper = interface {
+    fn unwrap() -> Data?
+    fn transform() -> Wrapper?
+}
+
+fn getString() -> string? {
+    return null
+}
+
+fn getNonNullableString() -> string {
+    return "default"
+}
+
+fn main() {
+    let w: Wrapper? = null
+    let d: Data? = null
+    
+    // ✅ LHS nullable, RHS non-nullable → result is RHS type (non-nullable)
+    /// @Type(v1): string
+    let v1 = w?.unwrap()?.getValue() ?? "fallback"
+    
+    // ✅ LHS nullable, RHS nullable → result is RHS type (nullable)
+    /// @Type(v2): string?
+    let v2 = w?.unwrap()?.getValue() ?? getString()
+    
+    // ✅ LHS non-nullable, RHS non-nullable → result is RHS type (non-nullable)
+    /// @Type(v3): string
+    let v3 = getNonNullableString() ?? "other"
+    
+    // LHS nullable, RHS non-nullable: the common type of string and string (2.9.2)
+    /// @Type(v4): string
+    let v4 = getString() ?? getNonNullableString()
+    
+    // ✅ Chained optionals with nullable RHS
+    /// @Type(v5): string?
+    let v5 = d?.getNext()?.getValue() ?? getString()
+    
+    // ✅ Array return type with nullable RHS
+    /// @Type(v6): const (string[])?
+    let const v6 = d?.getArray() ?? null
+}

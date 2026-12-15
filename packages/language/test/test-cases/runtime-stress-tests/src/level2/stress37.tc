@@ -1,0 +1,40 @@
+from std.unit.test import TestUnit, UnitSet
+
+fn matMul2(a: int[][], b: int[][]) -> int[][] {
+    let out: int[][] = [[0, 0], [0, 0]]
+
+    for let i: uint = 0; i < 2; i += 1 {
+        for let j: uint = 0; j < 2; j += 1 {
+            let acc = 0
+            for let k: uint = 0; k < 2; k += 1 {
+                acc += a[i][k] * b[k][j]
+            }
+            out[i][j] = acc
+        }
+    }
+
+    return out
+}
+
+fn diagSum(m: int[][]) -> int {
+    return m[0][0] + m[1][1]
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    let a: int[][] = [[1, 2], [3, 4]]
+    let b: int[][] = [[2, 0], [1, 2]]
+
+    let c = matMul2(a, b)
+
+    rn.assert_eq(c[0][0], 4)
+    rn.assert_eq(c[0][1], 4)
+    rn.assert_eq(c[1][0], 10)
+    rn.assert_eq(c[1][1], 8)
+    rn.assert_eq(diagSum(c), 12)
+}
+
+fn stress37() -> uint {
+    let t1 = new TestUnit("nested loops", "Matrix multiplication via triple nested loops", test_case_1)
+    let set = new UnitSet("Stress 37", "Nested numeric loop stress", [t1])
+    return set.run()
+}

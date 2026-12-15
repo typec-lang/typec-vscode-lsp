@@ -1,0 +1,37 @@
+from std.io import printlnNum
+
+// Struct with mixed-width fields (uint, uint, uint, uint) sent through channel.
+// Producer sends 100 structs, consumer sums the d (uint) field.
+// Expected: sum of i for i in 0..99 = 99*100/2 = 4950
+
+fn producer(ch: channel<{a: uint, b: uint, c: uint, d: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let a: uint = 1
+        let b: uint = 2
+        let c: uint = 3
+        ch.send({a: a, b: b, c: c, d: i})
+    }
+}
+
+fn consumer(ch: channel<{a: uint, b: uint, c: uint, d: uint}>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val.d
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<{a: uint, b: uint, c: uint, d: uint}>(64)
+    let count: uint = 100
+
+    spawn producer(ch, count)
+    let p = spawn consumer(ch, count)
+    let (result, status) = p.await()
+
+    // sum of 0..99 = 4950
+    printlnNum(result)
+
+    return 0
+}

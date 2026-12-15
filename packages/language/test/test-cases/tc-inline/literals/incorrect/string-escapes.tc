@@ -1,0 +1,39 @@
+/**
+ * String escapes (2.9.9.4, 2.9.9.5). TCE118: a backslash followed by no valid escape;
+ * \xNN belongs to binary literals only. TCE119: a \u{…} that does not hold one to six hex
+ * digits naming a Unicode scalar value. Each at the escape. Nearest legal forms:
+ * literals/correct/string-escapes.tc.
+ */
+fn main() -> int {
+    /// @Error(TCE118)[21:23]: unknown escape '\q'
+    let bad = "C:\new\query"
+    /// @Error(TCE118)[23:25]: \xNN belongs to binary literals only
+    let hexInString = "\x41"
+    /// @Error(TCE118)[21:23]: unknown escape '\b'
+    let backspace = "\b"
+    /// @Error(TCE118)[20:22]: unknown escape '\f'
+    let formFeed = "\f"
+    /// @Error(TCE118)[23:25]: unknown escape '\v'
+    let verticalTab = "\v"
+    /// @Error(TCE118)[15:17]: unknown escape '\0'
+    let nul = "\0"
+    /// @Error(TCE118)[17:19]: unknown escape '\''
+    let quote = "\'"
+    /// @Error(TCE119)[17:27]: bad unicode escape '\u{110000}'
+    let worse = "\u{110000}"
+    /// @Error(TCE119)[21:29]: bad unicode escape '\u{D800}'
+    let surrogate = "\u{D800}"
+    /// @Error(TCE119)[17:21]: bad unicode escape '\u{}'
+    let empty = "\u{}"
+    /// @Error(TCE119)[23:34]: bad unicode escape '\u{0000041}'
+    let sevenDigits = "\u{0000041}"
+    /// @Error(TCE119)[20:22]: bad unicode escape '\u'
+    let noBraces = "\u41"
+    /// @Error(TCE118)[23:25]: in a binary literal '\x' takes exactly two hexadecimal digits
+    let badHexByte = b"\xZZ"
+    /// @Error(TCE118)[28:30]: unknown escape '\q'
+    let unknownInBytes = b"a\qb"
+    /// @Error(TCE119)[27:35]: bad unicode escape '\u{DFFF}'
+    let surrogateBytes = b"\u{DFFF}"
+    return 0
+}

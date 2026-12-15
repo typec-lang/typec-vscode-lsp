@@ -1,0 +1,46 @@
+// Test foreach with `_` wildcard discard for an iterator variable.
+//
+// `foreach` exposes (index, value). A `_` in either slot discards that binding,
+// which is preferred over an unused named variable (and `foreach` is faster than
+// an equivalent C-style `for`). Discarding ONE side is allowed; discarding BOTH
+// is a separate error (see incorrect/invalid-foreach-wildcard.tc).
+
+fn discardValueKeepIndex() {
+    let arr: uint[] = [10, 20, 30]
+    let total: uint = 0
+
+    // Keep the index, discard the value.
+    foreach idx, _ in arr {
+        let i: uint = idx       // @type(uint)
+        total = total + idx
+    }
+}
+
+fn discardIndexKeepValue() {
+    let arr: uint[] = [1, 2, 3]
+    let sum: uint = 0
+
+    // Discard the index, keep the value.
+    foreach _, value in arr {
+        let v: uint = value     // @type(uint)
+        sum = sum + value
+    }
+}
+
+fn underscorePrefixedIdentifierStillWorks() {
+    // `_i` is a normal identifier (IDENTIFIER terminal), NOT the `_` wildcard.
+    // The wildcard grammar must not regress underscore-prefixed names.
+    let arr: int[] = [1, 2, 3]
+    let t: int = 0
+    foreach _i, v in arr {
+        let val: int = v        // @type(int)
+        t = t + v
+    }
+}
+
+fn valueOnlyUnaffected() {
+    let arr: string[] = ["a", "b"]
+    foreach v in arr {
+        let s: string = v       // @type(string)
+    }
+}

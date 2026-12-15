@@ -1,0 +1,11 @@
+/**
+ * A generic closing `>` before `=` needs whitespace (B.3, syntax.invalid-source,
+ * TCE421): `Box<int>=` lexes `>=`, so the type-argument list is not closed.
+ * Clean forms: syntax/correct/type-arguments.tc.
+ */
+type Box<T> = struct { v: T }
+
+fn closer() {
+    /// @Error(TCE421)[19:21]: Expecting token of type '>' but found `>=`
+    let b: Box<int>= { v: 1 }
+}

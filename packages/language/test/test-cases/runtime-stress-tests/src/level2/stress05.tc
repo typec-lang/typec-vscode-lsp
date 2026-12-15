@@ -1,0 +1,32 @@
+from std.unit.test import TestUnit, UnitSet
+
+fn test_case_1(mut rn: TestUnit) {
+    let arr: uint[] = [10, 20, 30, 40, 50]
+    let [head, second, ...tail] = arr
+
+    rn.assert_eq(head, 10)
+    rn.assert_eq(second, 20)
+
+    match tail {
+        [30, 40, 50] {
+            rn.assert_reachable()
+        }
+        _ {
+            rn.assert_unreachable()
+        }
+    }
+
+    let user = {id: 7, name: "neo", active: true, score: 99}
+    let {name, ...rest} = user
+
+    rn.assert_eq(name, "neo")
+    rn.assert_eq(rest.id, 7)
+    rn.assert_eq(rest.active, true)
+    rn.assert_eq(rest.score, 99)
+}
+
+fn stress05() -> uint {
+    let t1 = new TestUnit("destructuring", "Array, struct and tuple destructuring with spread", test_case_1)
+    let set = new UnitSet("Stress 05", "Destructuring stress", [t1])
+    return set.run()
+}

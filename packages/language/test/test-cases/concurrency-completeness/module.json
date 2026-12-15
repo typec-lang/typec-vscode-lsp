@@ -1,0 +1,13 @@
+{
+    "name": "concurrency-completeness",
+    "version": "1.0.0",
+    "author": "praisethemoon",
+    "dependencies": {},
+    "description": "Codegen tests for concurrency completeness primitives (T09)",
+    "compiler": {
+        "target": "runnable",
+        "entry": "main.tc"
+    },
+    "source": "./src",
+    "deps": "./libs"
+}

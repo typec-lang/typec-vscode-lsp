@@ -1,0 +1,44 @@
+/**
+ * A class is permitted only as the complete definition of a named type declaration
+ * [class.anonymous]. Two fields cannot share a name, and a field cannot share a name with
+ * a method [class.duplicate-member] (3.1.17); the later declaration is reported.
+ */
+/// @Error(TCE308)[8:13]: A class must be the complete definition of a named type declaration, as in 'type Name = class { ... }'.
+fn f(c: class { mut fn init() { } }) -> int = 0
+
+/// @Error(TCE308)[21:26]: A class must be the complete definition of a named type declaration, as in 'type Name = class { ... }'.
+type S = struct { c: class { mut fn init() { } } }
+
+/// @Error(TCE308)[9:14]: A class must be the complete definition of a named type declaration, as in 'type Name = class { ... }'.
+type A = class { mut fn init() { } }[]
+
+type FieldClash = class {
+    let a: int
+    /// @Error(TCE061)[8:9]: Duplicate class member 'a': a field with this name is already declared.
+    let a: string
+    /// @Error(TCE061)[7:8]: Duplicate class member 'a': a field with this name is already declared.
+    fn a() -> int = 1
+    mut fn init() { this.a = 1 }
+}
+
+type MethodFirst = class {
+    fn b() -> int = 1
+    fn b(x: int) -> int = x
+    /// @Error(TCE061)[8:9]: Duplicate class member 'b': a method with this name is already declared.
+    let b: int
+    mut fn init() { this.b = 1 }
+}
+
+type StaticClash = class {
+    let static const c: int = 1
+    /// @Error(TCE061)[14:15]: Duplicate class member 'c': a field with this name is already declared.
+    static fn c() -> int = 2
+    mut fn init() { }
+}
+
+type StaticInstanceMethods = class {
+    fn m() -> int = 1
+    /// @Error(TCE061)[14:15]: Duplicate class method: Method 'm' with signature m() is already defined in this class.
+    static fn m() -> int = 2
+    mut fn init() { }
+}

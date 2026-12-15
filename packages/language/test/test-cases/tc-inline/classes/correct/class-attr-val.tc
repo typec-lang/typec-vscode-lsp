@@ -1,0 +1,33 @@
+type TestAttributeValidation = class {
+    // Valid cases - both type and initializer
+    /// @Type(x): uint
+    let x: uint = 42
+    /// @Type(y): string
+    let y: string = "hello"
+    
+    // Valid cases - type and initializer for a number
+    /// @Type(a): uint
+    let a: uint = 0
+
+    // Reference types must be initialized (or assigned in init)
+    /// @Type(b): string
+    let b: string = ""
+    
+    // Valid cases - only initializer (inferred type)
+    /// @Type(c): int
+    let c = 100
+
+    /// @Type(d): string
+    let d = "world"
+    /// @Type(e): int[]
+    let e = [1, 2, 3]
+    
+    // Valid - const with initializer
+    /// @Type(z): int
+    let const z = 42
+    
+    // Valid - const with type and initializer
+    /// @Type(w): uint
+    let const w: uint = 100
+    
+}

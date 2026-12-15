@@ -1,0 +1,13 @@
+// Test case 1: Block body with return - should show error
+
+fn getValues1() -> uint {
+    /// @Error(TCE031): Return type mismatch
+    return [1, 2]
+}
+
+// Test case 2: Expression body - should also show error now
+/// @Error(TCE041): Function return type mismatch
+fn getValues2() -> uint = [1, 2]
+
+// Test case 3: Correct usage - should be OK
+fn getValues3() -> int[] = [1, 2]

@@ -1,0 +1,65 @@
+from std.string import String
+from std.io import println
+from std.unit.test import TestUnit, UnitSet
+
+fn spilled_func(x0: uint,x1: uint,x2: uint,x3: uint,x4: uint,x5: uint,x6: uint,x7: uint,x8: uint,x9: uint,x10: uint,x11: uint,x12: uint,x13: uint,x14: uint,x15: uint,x16: uint,x17: uint,x18: uint,x19: uint,x20: uint,x21: uint,x22: uint,x23: uint,x24: uint,x25: uint,x26: uint,x27: uint,x28: uint,x29: uint,x30: uint,x31: uint,x32: uint,x33: uint,x34: uint,x35: uint,x36: uint,x37: uint,x38: uint,x39: uint,x40: uint,x41: uint,x42: uint,x43: uint,x44: uint,x45: uint,x46: uint,x47: uint,x48: uint,x49: uint,x50: uint,x51: uint,x52: uint,x53: uint,x54: uint,x55: uint,x56: uint,x57: uint,x58: uint,x59: uint,x60: uint,x61: uint,x62: uint,x63: uint,x64: uint,x65: uint,x66: uint,x67: uint,x68: uint,x69: uint,x70: uint,x71: uint,x72: uint,x73: uint,x74: uint,x75: uint,x76: uint,x77: uint,x78: uint,x79: uint,x80: uint,x81: uint,x82: uint,x83: uint,x84: uint,x85: uint,x86: uint,x87: uint,x88: uint,x89: uint,x90: uint,x91: uint,x92: uint,x93: uint,x94: uint,x95: uint,x96: uint,x97: uint,x98: uint,x99: uint,x100: uint,x101: uint,x102: uint,x103: uint,x104: uint,x105: uint,x106: uint,x107: uint,x108: uint,x109: uint,x110: uint,x111: uint,x112: uint,x113: uint,x114: uint,x115: uint,x116: uint,x117: uint,x118: uint,x119: uint,x120: uint,x121: uint,x122: uint,x123: uint,x124: uint,x125: uint,x126: uint,x127: uint,x128: uint,x129: uint,x130: uint,x131: uint,x132: uint,x133: uint,x134: uint,x135: uint,x136: uint,x137: uint,x138: uint,x139: uint,x140: uint,x141: uint,x142: uint,x143: uint,x144: uint,x145: uint,x146: uint,x147: uint,x148: uint,x149: uint,x150: uint,x151: uint,x152: uint,x153: uint,x154: uint,x155: uint,x156: uint,x157: uint,x158: uint,x159: uint,x160: uint,x161: uint,x162: uint,x163: uint,x164: uint,x165: uint,x166: uint,x167: uint,x168: uint,x169: uint,x170: uint,x171: uint,x172: uint,x173: uint,x174: uint,x175: uint,x176: uint,x177: uint,x178: uint,x179: uint,x180: uint,x181: uint,x182: uint,x183: uint,x184: uint,x185: uint,x186: uint,x187: uint,x188: uint,x189: uint,x190: uint,x191: uint,x192: uint,x193: uint,x194: uint,x195: uint,x196: uint,x197: uint,x198: uint,x199: uint,x200: uint,x201: uint,x202: uint,x203: uint,x204: uint,x205: uint,x206: uint,x207: uint,x208: uint,x209: uint,x210: uint,x211: uint,x212: uint,x213: uint,x214: uint,x215: uint,x216: uint,x217: uint,x218: uint,x219: uint,x220: uint,x221: uint,x222: uint,x223: uint,x224: uint,x225: uint,x226: uint,x227: uint,x228: uint,x229: uint,x230: uint,x231: uint,x232: uint,x233: uint,x234: uint,x235: uint,x236: uint,x237: uint,x238: uint,x239: uint,x240: uint,x241: uint,x242: uint,x243: uint,x244: uint,x245: uint,x246: uint,x247: uint
+    ) -> uint 
+{
+    let z = x0 + x1 + x2 + x204
+    let y = x3 + x4 + x5 + x206
+    let x = y+z
+    return x
+}
+
+fn test1(runner: TestUnit) {
+
+    let val: uint = 0
+    let len: uint = 10
+    for let i: uint = val; i < len; i += 1 {
+        runner.assert_eq<uint>(i, i)
+        runner.assert_eq<uint>(len, 10)
+    }
+}
+
+
+fn test2(runner: TestUnit) {
+    let res = spilled_func(
+        0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,
+        26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,
+        51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,
+        76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,
+        101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,
+        126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,
+        151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,
+        176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,
+        201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,
+        226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247)
+
+    runner.assert_eq<uint>(425, res)
+}
+
+/**
+ * if-else expressions sometimes cause problems with register allocation
+ * this test ensures that they are handled correctly
+ */
+fn test3(runner: TestUnit) {
+    let x: int = 3
+    let z = if x == 1 => "Hello World" else if x == 2 => "hi" else  "Hello World 2"
+    runner.assert_obj_eq<String>(z, "Hello World 2")
+    x = 2
+    z = if x == 1 => "Hello World" else if x == 2 => "hi" else  "Hello World 2"
+    runner.assert_obj_eq<String>(z, "hi")
+    x = 1
+    z = if x == 1 => "Hello World" else if x == 2 => "hi" else  "Hello World 2"
+    runner.assert_obj_eq<String>(z, "Hello World")
+}
+
+fn main() {
+    let test_1 = new TestUnit("test 1", "Test register allocation with jumps", test1)
+    let test_2 = new TestUnit("test 2", "Test register allocation with spilling", test2)
+    let test_3 = new TestUnit("test 3", "Tests basic if-else expression usage", test3)
+
+    let set = new UnitSet("STD Test 0", "Tests basic language constructors", [test_1, test_2, test_3])
+    return set.run()
+}
+

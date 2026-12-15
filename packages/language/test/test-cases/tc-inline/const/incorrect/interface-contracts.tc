@@ -1,0 +1,86 @@
+// Spec 3.7, "Pure receivers and interfaces": "This holds for every call through an interface, whatever
+// is known about its implementations: the permissions of the call are the declared ones. [...] Where
+// the declaration does not settle a fact, such as which references the method keeps or where its
+// result comes from, the call is treated conservatively, unless every possible target is established".
+// Spec 3.7.2: "Covering the implementations settles what a contract leaves open. It does not replace
+// a declared permission". The accepted counterparts are in `correct/interface-contracts.tc`.
+type St = struct { n: int }
+type Ev = class { let n: int  mut fn init(n: int) { this.n = n } }
+// no class answers `keep`: the receiver may keep its argument
+type Keeps = interface { fn keep(e: Ev) -> void }
+// the one class that answers `hold` keeps its argument
+type Holds = interface { mut fn hold(*e: Ev) -> void }
+type Holder = class Holds {
+    let kept: Ev[]
+    mut fn init() { this.kept = [] }
+    mut fn hold(*e: Ev) -> void { this.kept.push(e) }
+}
+fn keptTwice(mut k: Keeps) {
+    let e = new Ev(0)
+    k.keep(e)
+    k.keep(e)
+}
+fn heldTwice(mut h: Holds) {
+    let e = new Ev(0)
+    h.hold(e)
+    h.hold(e)
+}
+// made before the loop: each round gives the same object
+fn madeBeforeTheLoop(mut k: Keeps) {
+    let e = new Ev(0)
+    foreach i: uint in 0u, 4u { k.keep(e) }
+}
+// an element given in an earlier round
+fn elementReadBack(mut k: Keeps) {
+    let events: Ev[] = []
+    foreach i: uint in 0u, 4u {
+        let e = new Ev(i as int)
+        events.push(e)
+        k.keep(e)
+        k.keep(events[0u])
+    }
+}
+// a local made by `new` answers with its class, and the declaration still lets the call write all its receiver reaches
+type Coll = interface { mut fn take(*x: St) -> void }
+type Bin = class Coll {
+    let items: St[]
+    mut fn init() { this.items = [] }
+    mut fn take(*x: St) -> void { this.items.push(x) }
+}
+fn mkAll() -> St[] = [{n: 1}, {n: 2}]
+fn elementsThroughTheInterface() {
+    let xs = mkAll()
+    let c: Coll = new Bin()
+    foreach x in xs { c.take(x) }
+}
+// Interface dispatch alone proves no aliasing write. A protected caller input is still read-only.
+type Filler = interface { fn fill(mut xs: St[]) -> void }
+type Keeper = class Filler {
+    let items: St[]
+    mut fn init() { this.items = [] }
+    fn fill(mut xs: St[]) -> void { xs.push({n: 4}) }
+}
+fn fillOwn(mut k: Keeper) {
+    let f: Filler = k
+    f.fill(k.items)
+}
+fn fillProtected(k: Keeper) {
+    let f: Filler = k
+    /// @Error(TCE481)
+    f.fill(k.items)
+}
+// one class gives back what its receiver holds: the result keeps conservative origins
+type Mixed = interface { fn *get() -> St }
+type M1 = class Mixed { mut fn init() {}  fn get() -> St = {n: 1} }
+type M2 = class Mixed { let k: St  mut fn init(mut *k: St) { this.k = k }  fn *get() -> St = this.k }
+fn mixedWrite(mut q: Mixed, p: St) {
+    let r = q.get()
+    r.n = 1
+}
+// every class gives back a value it made, holding the argument
+type Wraps = interface { fn wrap(*x: St) -> St[] }
+type Wr = class Wraps { mut fn init() {}  fn wrap(*x: St) -> St[] = [x] }
+fn wrapWrite(mut w: Wraps, p: St) {
+    let r = w.wrap(p)
+    r[0u].n = 1
+}

@@ -1,0 +1,19 @@
+/**
+ * `new T[](length, fill)` (2.9.16): the length is of an integer type, the fill fits T, and
+ * the fill is not omitted.
+ */
+
+fn test_float_size() -> void {
+    /// @Error(TCE021): An array length is of an integer type
+    let arr = new uint[](3.14, 0)
+}
+
+fn test_wrong_arg_count() -> void {
+    /// @Error(TCE020): takes a length and a fill value
+    let arr = new uint[](10)
+}
+
+fn test_wrong_fill() -> void {
+    /// @Error(TCE021): The fill does not fit the element type
+    let arr = new int[](2u, "x")
+}

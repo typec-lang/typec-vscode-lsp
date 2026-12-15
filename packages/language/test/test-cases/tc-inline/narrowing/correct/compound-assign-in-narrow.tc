@@ -1,0 +1,24 @@
+/// Compound assignment via operator overload inside a narrowing guard:
+/// the read side uses the narrowed type (so the operator dispatches), and
+/// the result must be assignable to the *declared* slot type, not the
+/// narrowed one.
+
+type Counter = class {
+    let n: int = 0
+
+    mut fn init() {}
+
+    fn + (other: Counter) -> Counter {
+        let c = new Counter()
+        c.n = this.n + other.n
+        return c
+    }
+}
+
+fn testCompoundOverloadInNullCheck(other: Counter) -> void {
+    let c: Counter? = new Counter()
+    if c != null {
+        /// @Type(c): Counter
+        c += other
+    }
+}

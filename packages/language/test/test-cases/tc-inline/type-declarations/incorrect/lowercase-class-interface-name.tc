@@ -1,0 +1,36 @@
+/**
+ * The name of a class or an interface starts with an uppercase letter, aliases included
+ * [type.lowercase-name] (2.3.1).
+ */
+type Counter = class {
+    let count: int
+    mut fn init() { this.count = 0 }
+}
+type Box<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+}
+namespace shapes {
+    type Shape = interface { fn area() -> int }
+}
+
+/// @Error(TCE145)[5:12]: The name of a class must start with an uppercase letter: 'counter'.
+type counter = class { mut fn init() { } }
+/// @Error(TCE145)[5:14]: The name of an interface must start with an uppercase letter: 'printable'.
+type printable = interface { fn show() -> string }
+/// @Error(TCE145)[5:17]: The name of a class must start with an uppercase letter: 'counterAlias'.
+type counterAlias = Counter
+/// @Error(TCE145)[5:17]: The name of a class must start with an uppercase letter: 'aliasOfAlias'.
+type aliasOfAlias = CounterAgain
+type CounterAgain = Counter
+/// @Error(TCE145)[5:11]: The name of a class must start with an uppercase letter: 'intBox'.
+type intBox = Box<int>
+/// @Error(TCE145)[5:15]: The name of an interface must start with an uppercase letter: 'shapeAlias'.
+type shapeAlias = shapes.Shape
+/// @Error(TCE145)[5:9]: The name of a class must start with an uppercase letter: 'box2'.
+type box2<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+}
+/// @Error(TCE145)[5:13]: The name of a class must start with an uppercase letter: '_Counter'.
+type _Counter = class { mut fn init() { } }

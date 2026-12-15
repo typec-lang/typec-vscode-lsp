@@ -1,0 +1,11 @@
+{
+    "name": "concurrent-test",
+    "version": "1.0.0",
+    "dependencies": {},
+    "compiler": {
+        "target": "runnable",
+        "entry": "main.tc"
+    },
+    "source": "./src",
+    "deps": "./libs"
+}

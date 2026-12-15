@@ -1,0 +1,29 @@
+/**
+ * 2.9.13.1 nearest legal forms: a void-ending chain as a statement; a value chain's type is
+ * its result made nullable, with indexing inside the chain; `?.` and `!` on a value whose
+ * type is a type parameter are not reported (2.9.5, 2.9.13.1), since the parameter may be
+ * nullable in some instances.
+ */
+type Address = struct { city: string }
+type User = struct { address: Address, xs: int[] }
+type Runner = class {
+    mut fn init() { }
+    fn run() -> void { }
+}
+type Named = interface {
+    fn name() -> string
+}
+
+fn nameOf<T: Named>(x: T) -> string? = x?.name()
+fn same<T>(*x: T) -> T = x!
+
+fn check(user: User?, r: Runner?) -> int {
+    r?.run()
+    /// @Type(first): int?
+    let first = user?.xs[0]
+    /// @Type(last): int?
+    let last = user?.xs[-1]
+    /// @Type(city): string?
+    let city = user?.address?.city
+    return 0
+}

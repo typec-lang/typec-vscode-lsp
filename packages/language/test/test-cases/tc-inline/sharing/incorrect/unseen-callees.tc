@@ -1,0 +1,46 @@
+// Code that cannot be seen is not assumed to keep an argument out of a process (3.7.2,
+// 3.10.1): a call through a function value runs any function of its type that is taken as
+// a value here; a payload given to an owner from outside stays shared (3.10.4).
+fn read(xs: int[]) -> uint = xs.length
+fn forget(xs: int[]) { spawn read(xs) }
+fn look(xs: int[]) { let n = xs.length  let m = n }
+fn each(xs: int[], f: fn(x: int[]) -> void) { f(xs) }
+fn same(xs: int[]) -> int[] = xs
+fn make() -> int[] = [1]
+
+fn functionValue(f: fn(xs: int[]) -> void) {
+    let xs = [1]
+    f(xs)
+    xs.push(2)
+}
+fn passedOn(mut xs: int[], f: fn(x: int[]) -> void) {
+    each(xs, f)
+    xs.push(2)
+}
+fn insideLambda(mut xs: int[], f: fn(x: int[]) -> void) {
+    let h = fn() { f(xs) }
+    h()
+    xs.push(2)
+}
+fn namedValueForwards() {
+    let xs = [1]
+    let g = forget
+    g(xs)
+    xs.push(1)
+}
+fn payloadFromOutside() {
+    let xs = [1]
+    let s = shared spawn same(xs)
+    when s as v { v.push(1) }
+    s.close()
+}
+fn ownValue() {
+    let s = shared spawn make()
+    when s as v { v.push(1) }
+    s.close()
+}
+fn bound<F: fn(mut int[]) -> int>(f: F, xs: int[]) {
+    /// @Error(TCE280)
+    let p = spawn f(xs)
+}
+fn main() -> int { return 0 }

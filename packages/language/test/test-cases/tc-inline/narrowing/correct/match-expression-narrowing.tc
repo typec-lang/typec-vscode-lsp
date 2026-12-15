@@ -1,0 +1,37 @@
+/// Test match expression narrowing (as opposed to match statement)
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+    fn purr() -> string { return "purrr" }
+}
+
+/// Match expression narrows target in each arm
+fn testMatchExpressionNarrowing(a: Animal) -> void {
+    let const result = match a {
+        Dog => do {
+            /// @Type(a): Dog
+            let const d = a
+            a.fetch()
+            return 0
+        },
+        Cat => do {
+            /// @Type(a): Cat
+            let const c = a
+            a.purr()
+            return 0
+        },
+        _ => do {
+            a.speak()
+            return 0
+        }
+    }
+}

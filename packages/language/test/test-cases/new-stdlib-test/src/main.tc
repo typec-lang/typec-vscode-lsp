@@ -1,0 +1,26 @@
+from std.testing.test import UnitSet, TestUnit
+from std.io import println
+
+fn main() -> uint {
+    let units: TestUnit[] = [
+        new TestUnit("addition", "basic arithmetic", fn(mut t: TestUnit) -> void {
+            t.assertEq<int>(1 + 1, 2)
+            t.assertEq<int>(10 - 3, 7)
+        }),
+        new TestUnit("strings", "string operations", fn(mut t: TestUnit) -> void {
+            t.assertEq<string>("hello".toUpperCase(), "HELLO")
+            t.assertTrue("hello".contains("ell"))
+            t.assertFalse("hello".contains("xyz"))
+        }),
+        new TestUnit("nullable", "null checks", fn(mut t: TestUnit) -> void {
+            let x: string? = null
+            t.assertNull<string>(x)
+            x = "hi"
+            t.assertNotNull<string>(x)
+            t.assertEq<string>(x!, "hi")
+        })
+    ]
+
+    let suite = new UnitSet("my-suite", "example tests", units)
+    return suite.run()
+}

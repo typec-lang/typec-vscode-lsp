@@ -1,0 +1,8 @@
+/// TCE177: postfix on BNT
+fn test_postfix() {
+    let x: int? = maybeInt()
+    /// @Error(TCE177): Postfix operator '++' cannot be applied to unnarrowed nullable basic type
+    x++
+}
+
+fn maybeInt() -> int? = 5

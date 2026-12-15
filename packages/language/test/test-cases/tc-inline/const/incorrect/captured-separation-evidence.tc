@@ -1,0 +1,92 @@
+// Separation evidence can discharge call obligations. It cannot authorize a closure to write through its capture.
+type Node = class {
+    let n: int
+    let kids: Node?[]
+    let up: Node?
+    let spare: Node?
+    mut fn init() { this.n = 0  this.kids = []  this.up = null  this.spare = null }
+}
+fn setN(mut a: Node, b: Node) -> void { a.n = b.n }
+fn pushKid(mut a: Node, b: Node) -> void { a.kids.push(null) }
+fn built() {
+    let n = new Node()
+    let c = new Node()
+    n.kids.push(c)
+    c.kids.push(new Node())
+    setN(n, n.kids[0u]!)
+    pushKid(n, n.kids[0u]!)
+    setN(n, c)
+}
+fn hang(mut child: Node, *parent: Node) { child.kids.push(parent) }
+fn hungElsewhere() {
+    let n = new Node()
+    let c = new Node()
+    hang(c, new Node())
+    n.kids.push(c)
+    setN(n, c)
+}
+fn mkTree() -> Node { let r = new Node()  let c = new Node()  r.kids.push(c)  return r }
+fn resultTree() {
+    let r = mkTree()
+    setN(r, r.kids[0u]!)
+}
+fn received(mut n: Node) { setN(n, n.kids[0u]!) }
+fn receivedChildAlias(mut n: Node) { let c = n.kids[0u]!  setN(n, c) }
+fn receivedBuilt() {
+    let n = new Node()
+    n.kids.push(new Node())
+    received(n)
+    receivedChildAlias(n)
+    received(mkTree())
+}
+fn receivedPassed(mut n: Node) { received(n) }
+fn lambdaNeverRun() {
+    let n = new Node()
+    n.kids.push(new Node())
+    /// @Error(TCE481)
+    let _f = fn() { n.kids.push(n) }
+    setN(n, n.kids[0u]!)
+}
+// a new object made of a part of the node, and a node made of parts of a child: apart when nothing points back
+type Wrap = class { let k: Node  mut fn init(*k: Node) { this.k = k } }
+fn touch(mut a: Node, w: Wrap) -> void { a.n = w.k.n }
+fn wraps(mut n: Node) { let w = new Wrap(n.kids[0u]!)  touch(n, w) }
+fn wrapsBuilt() {
+    let n = new Node()
+    n.kids.push(new Node())
+    wraps(n)
+}
+fn split(mut *n: Node) -> Node { let right = new Node()  right.kids.push(n.kids[0u])  n.n = 1  return right }
+fn takeChild(mut node: Node, pos: uint, *right: Node?) { node.kids[pos] = right  node.n = node.n + 1 }
+fn insert(mut n: Node, pos: uint) { let child = n.kids[pos]!  let right = split(child)  takeChild(n, pos, right) }
+// a type parameter given an object that holds no back reference, or a basic value
+type Slot<T> = class {
+    let item: T?
+    let n: int
+    mut fn init() { this.item = null  this.n = 0 }
+    mut fn bumpSelf() -> void { bumpC<T>(this, this.item!) }
+}
+fn bumpC<T>(mut a: Slot<T>, b: T) -> void { a.n = 1 }
+fn bumpGen<T>(mut c: Slot<T>) -> void { bumpC<T>(c, c.item!) }
+type Rec = class { let k: Slot<Rec>?  mut fn init() { this.k = null } }
+fn genNoBack() {
+    let c = new Slot<Rec>()
+    c.item = new Rec()
+    bumpGen<Rec>(c)
+    c.bumpSelf()
+    let d = new Slot<int>()
+    d.item = 3
+    bumpGen<int>(d)
+}
+fn putInt<T>(mut a: Slot<T>, v: T) -> void { a.n = 2 }
+fn ownInt(mut c: Slot<int>) { putInt<int>(c, c.item!) }
+// a write of the object a field holds, beside a part read through another field
+fn bumpSpare(mut a: Node, b: Node) -> void { a.spare!.n = b.n }
+fn spareApart(mut n: Node) { bumpSpare(n, n.kids[0u]!) }
+fn spareMade() {
+    let n = new Node()
+    n.kids.push(new Node())
+    n.spare = new Node()
+    bumpSpare(n, n.kids[0u]!)
+    spareApart(n)
+}

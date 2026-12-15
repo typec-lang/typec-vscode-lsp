@@ -1,0 +1,62 @@
+/**
+ * Broken generic contracts: a bound not satisfied where a generic type is written
+ * (generic.bound-not-satisfied TCE143), unused type parameters (generic.unused-parameter
+ * TCE473), generic names without arguments after `is`, `as` and `as?`
+ * (type.argument-count TCE140), and `void?` (TCE03009). Generic checked casts below
+ * remain quiet: each instance answers membership without creating an invalid view.
+ */
+type Keyed = interface { fn key() -> string }
+type KBox<K: Keyed> = struct { k: K }
+type Num<T: int | f64> = struct { v: T }
+type Box<T> = class {
+    let v: T
+    mut fn init(mut v: T) { this.v = v }
+}
+type Cat = class { fn meow() -> int = 1 }
+/// @Error(TCE473)[13:14]: Type parameter 'T' is not used in its definition
+type Phantom<T> = struct { v: int }
+/// @Error(TCE473)[12:13]: Type parameter 'B' is not used in its definition
+type Two<A, B> = struct { a: A }
+type W<T> = struct { v: T? }
+/// @Error(TCE03009)[9:14]: 'void?' is not a valid type
+type V = void?
+
+/// @Error(TCE473)[11:12]: Type parameter 'T' is not used in a parameter type or the result type
+fn unusedT<T>(x: int) -> int = x
+/// @Error(TCE473)[12:13]: Type parameter 'T' is not used in a parameter type or the result type
+fn bodyOnly<T>(x: int) -> int { let _xs: T[] = [] return x }
+/// @Error(TCE473)[19:20]: Type parameter 'U' is not used in a parameter type or the result type
+fn boundOnly<T: U, U: Keyed>(x: T) -> int = 1
+/// @Error(TCE473)[25:27]: Type parameter 'R2' is not used in a parameter type or the result type
+fn constraintOnly<A, R1, R2 || (A + A) -> R1, (A * A) -> R2>(x: A, y: A) -> R1 {
+    let const _product: R2 = x * y
+    return x + y
+}
+type Host = class {
+    /// @Error(TCE473)[9:10]: Type parameter 'U' is not used in a parameter type or the result type
+    fn m<U>(x: int) -> int = x
+}
+/// @Error(TCE143)[25:26]: Type argument 'U' for 'K' of 'KBox' does not satisfy its bound
+fn needsKeyed<U>(b: KBox<U>) -> int = 1
+fn cast<T, U>(mut x: T[]) = x as? U[]
+fn toCat<T>(x: T) = x as? Cat
+fn either<T, U>(x: T) = x as? U
+
+fn main() -> int {
+    /// @Error(TCE143)[17:23]: Type argument 'string' for 'K' of 'KBox' does not satisfy its bound
+    let _a: KBox<string>? = null
+    /// @Error(TCE143)[16:20]: Type argument 'bool' for 'T' of 'Num' does not satisfy its bound
+    let _n: Num<bool>? = null
+    let o: Box<int>? = null
+    /// @Error(TCE140)[22:25]: Type 'Box' expects 1 generic argument(s), but got 0; write them out, e
+    let _isBox = o is Box
+    /// @Error(TCE140)[23:26]: Type 'Box' expects 1 generic argument(s), but got 0; write them out, e
+    let _asBox = o as? Box
+    /// @Error(TCE03009)[14:18]: Type argument 'void' for 'T' of 'W' makes it contain 'void?'; a nullab
+    let _w: W<void>? = null
+    let _z = cast<int, string>([1])
+    let _same = cast<int, int>([1])
+    let _c = toCat(1)
+    let _e = either<int, Cat>(1)
+    return 0
+}

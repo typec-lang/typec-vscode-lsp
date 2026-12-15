@@ -1,0 +1,15 @@
+// A foreach over a value of a type parameter is checked for each instance (2.6.5, 2.10.7):
+// an instance whose source is not iterable is reported at the call that creates it.
+cfn zero() -> int { yield 1  return 2 }
+fn iterateT<T>(source: T) -> void {
+    foreach v in source { }
+}
+fn instances() -> void {
+    /// @Error(TCE530)
+    iterateT<int>(1)
+    /// @Error(TCE530)
+    iterateT<coro() -> int>(coro zero)
+    iterateT<int[]>([1])
+    iterateT<string>("ab")
+}
+fn main() -> int = 0

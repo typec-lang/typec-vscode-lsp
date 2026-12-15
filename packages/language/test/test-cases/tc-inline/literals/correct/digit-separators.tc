@@ -1,0 +1,27 @@
+/**
+ * Digit separators (2.9.9.1, 2.9.9.3): an underscore between two digits groups them and
+ * does not change the value. Controls for literals/incorrect/numeric-spelling.tc.
+ */
+fn main() -> int {
+    /// @Type(a): int
+    let a = 1_000_000
+    /// @Type(b): int
+    let b = 0xFF_FF
+    /// @Type(c): int
+    let c = 0b1010_0101
+    /// @Type(d): int
+    let d = 0o7_7
+    /// @Type(e): uint
+    let e = 1_0u
+    /// @Type(f): f64
+    let f = 1_000.000_1
+    /// @Type(g): f64
+    let g = 6.022_140e23
+    /// @Type(h): f32
+    let h = 1_5.2_5f
+    /// @Type(i): f64
+    let i = 1e1_0
+    let total = a + b + c + d + (e as int)
+    let real = f + g + i + (h as f64)
+    return 0
+}

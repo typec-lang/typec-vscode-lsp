@@ -1,0 +1,75 @@
+// Spec 3.7: "Provably disjoint write targets and protected graphs satisfy the obligation." Where
+// the `init` of a class, or a struct literal, gives a field an object made there and kept nowhere
+// else, a store into that object is not read through another field, also through an alias.
+type St = struct { n: int }
+type Keeper = class {
+    let ps: St[]
+    let qs: St[]
+    mut fn init() { this.ps = []  this.qs = [] }
+    fn count() -> uint = this.ps.length
+}
+fn otherField(p: St) -> void {
+    let k = new Keeper()
+    k.qs.push({n: 0})
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+fn otherFieldThroughAnAlias(p: St) -> void {
+    let k = new Keeper()
+    k.qs.push({n: 0})
+    let a = k.ps
+    a.push(p)
+    k.qs[0u].n = 1
+    let b = k.qs
+    b[0u].n = 1
+}
+fn afterAReadOnlyCall(p: St) -> void {
+    let k = new Keeper()
+    k.qs.push({n: 0})
+    k.ps.push(p)
+    k.count()
+    k.qs[0u].n = 1
+}
+fn aLambdaThatReads(p: St) -> uint {
+    let k = new Keeper()
+    k.qs.push({n: 0})
+    let f = fn() -> uint = k.count()
+    k.ps.push(p)
+    k.qs[0u].n = 1
+    return f()
+}
+fn anotherNewArray(p: St) -> void {
+    let k = new Keeper()
+    k.qs = [{n: 0}]
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+fn twoObjects(p: St) -> void {
+    let k = new Keeper()
+    let j = new Keeper()
+    j.qs.push({n: 0})
+    k.ps.push(p)
+    j.qs[0u].n = 1
+}
+fn mutParameter(mut k: Keeper, mut *p: St) -> void {
+    k.qs.push({n: 0})
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+type Given = class {
+    let ps: St[]
+    let qs: St[]
+    mut fn init(mut *a: St[]) { this.ps = a  this.qs = [] }
+}
+fn itsOwnFieldBesideAGivenOne(p: St) -> void {
+    let k = new Given([])
+    k.qs.push({n: 0})
+    k.ps.push(p)
+    k.qs[0u].n = 1
+}
+type Pair = struct { a: St[], b: St[] }
+fn structLiteral(p: St) -> void {
+    let h: Pair = { a: [], b: [{n: 0}] }
+    h.a.push(p)
+    h.b[0u].n = 1
+}

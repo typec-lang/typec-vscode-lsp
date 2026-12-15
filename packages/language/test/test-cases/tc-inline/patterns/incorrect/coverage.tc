@@ -1,0 +1,31 @@
+/**
+ * Coverage of match arms (2.11.6): a match expression covers every value of its target.
+ */
+type Event = variant { Flag(enabled: bool), Done }
+type Tree = variant { Leaf, Node(left: Tree, right: Tree) }
+type Point = struct { x: int, y: bool }
+type Boxed<T> = variant { One(v: T), Zero }
+
+fn cases(e: Event, t: Tree, b: bool, n: bool?, k: int, xs: int[], p: Point, g: Boxed<bool>) -> int {
+    /// @Error(TCE290)
+    let a = match e { Event.Flag(true) => 1, Event.Done => 2 }
+    /// @Error(TCE290)
+    let c = match t { Tree.Leaf => 0, Tree.Node(Tree.Leaf, Tree.Leaf) => 1, Tree.Node(Tree.Node(_, _), _) => 2 }
+    /// @Error(TCE290)
+    let d = match b { true => 1 }
+    /// @Error(TCE290)
+    let f = match n { true => 1, false => 2 }
+    /// @Error(TCE290)
+    let h = match k { 1 => 1 }
+    /// @Error(TCE290)
+    let i = match k { m if m > 0 => m }
+    /// @Error(TCE290)
+    let j = match xs { [] => 0, [x, ...r] => x }
+    /// @Error(TCE290)
+    let l = match p { { y: true } => 1 }
+    /// @Error(TCE290)
+    let o = match g { Boxed.One(true) => 1, Boxed.Zero => 3 }
+    return a + c + d + f + h + i + j + l + o
+}
+
+fn main() -> int = 0

@@ -1,0 +1,36 @@
+// Spec 2.9.10 / 2.9.11: only a struct can be spread into a struct literal and only an
+// array into an array literal [literal.bad-spread, TCE150]. The error is at the spread
+// source, once. Controls: literals/correct/struct-literal-fields.tc.
+
+type P = struct { x: int }
+type Counter = class {
+    let value: int
+    mut fn init() { this.value = 0 }
+}
+
+fn badSpreads(maybe: P?) {
+    let n = 1
+    /// @Error(TCE150)[18:19]: Struct spread requires a struct type, but got 'int'
+    let bad = {...n, value: 2}
+
+    let a = [1]
+    /// @Error(TCE150)[23:24]: Struct spread requires a struct type, but got 'int[]'
+    let badArray = {...a, length: 5}
+
+    let s = "hi"
+    /// @Error(TCE150)[24:25]: Struct spread requires a struct type, but got 'string'
+    let badString = {...s, length: 10}
+
+    // A nullable struct is not a struct: it may be null
+    /// @Error(TCE150)[26:31]: Struct spread requires a struct type, but got 'P?'
+    let badNullable = {...maybe, x: 2}
+
+    let c = new Counter()
+    /// @Error(TCE150)[23:24]: Struct spread requires a struct type, but got 'Counter'
+    let badClass = {...c, value: 1}
+
+    // A struct spread into an array literal: one error, at the spread
+    let p: P = {x: 1}
+    /// @Error(TCE150)[30:31]: Array spread requires an array type
+    let badArrayLiteral = [...p]
+}

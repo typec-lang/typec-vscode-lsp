@@ -1,0 +1,28 @@
+// Spec B.2: `variant`, `link`, `unlink`, `monitor`, `trapExit` and `recvSignal` are not
+// reserved words. They are ordinary names wherever a name stands.
+
+type Shape = variant { Circle(r: f64), Square(side: f64) }
+type Box<T> = { v: T }
+type Edge = { link: int, variant: int }
+
+fn kind(variant: int, link: int) -> int = variant + link
+
+fn area(s: Shape) -> f64 = match s {
+    Shape.Circle(r) => r * r,
+    Shape.Square(side) => side * side
+}
+
+fn names() -> int {
+    let variant = 1
+    let link = 2
+    let monitor = 3
+    let unlink = 4
+    let trapExit = 5
+    let recvSignal = 6
+    let e: Edge = { link: link, variant: variant }
+    let b: Box<Shape> = { v: Shape.Circle(1.0) }
+    if variant < link { return e.link + e.variant }
+    let m = match variant { 1 => 10, _ => 0 }
+    foreach x in [variant, link] { if x > monitor { return m } }
+    return variant + link + monitor + unlink + trapExit + recvSignal + kind(variant, link)
+}

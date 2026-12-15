@@ -1,0 +1,26 @@
+from std.io import printlnNum
+
+// Rapid channel create-use-discard pattern.
+// 100 iterations: create channel, spawn worker that sends i, read it, discard.
+// Sum all received values. Expected: sum(0..99) = 4950.
+
+fn one_shot(ch: channel<uint>, val: uint) -> void {
+    ch.send(val)
+}
+
+fn main() -> uint {
+    let sum: uint = 0
+
+    foreach i in 0, 100, 1 {
+        let ch = channel<uint>(1)
+        let p = spawn one_shot(ch, i)
+        let (val, status) = ch.recv()
+        sum = sum + val
+        let (pr, ps) = p.await()
+    }
+
+    // Expected: sum(0..99) = 4950
+    printlnNum(sum)
+
+    return 0
+}

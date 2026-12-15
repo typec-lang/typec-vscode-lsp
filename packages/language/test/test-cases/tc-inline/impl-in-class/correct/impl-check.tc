@@ -1,0 +1,80 @@
+
+type Callable<T> = interface {
+    fn () () -> T
+}
+
+type GetX =interface {
+    fn getX() -> uint
+}
+
+type DefaultCallBehavior<T || (T + uint) -> T> = impl GetX (
+    value: T
+) {
+    fn *() ()-> T {
+        return this.value + this.getX()
+    }
+}
+
+type Placeholder<T> = class {
+    let v: T  
+    
+    mut fn init(mut v: T) {
+        this.v = v
+    }
+
+    fn getX() -> uint {
+        return 0
+    }
+
+    impl DefaultCallBehavior<T>(v)
+}
+
+fn test_callable_placeholder() {
+    let p = new Placeholder<uint>(42)
+    let v = p()
+
+    let p2 = new Placeholder<string>("Haha")
+    let v2 = p2()
+}
+
+
+type DefaultGenericImpl<T> = impl (
+        value: T
+    ) {
+        fn *getValue() -> T {
+            return this.value
+        }
+
+        mut fn setValue(mut *newValue: T) -> void {
+            this.value = newValue
+        }
+    }
+
+type GenericContainer<T> = class {
+    let value: T
+
+    impl DefaultGenericImpl<T>(value)
+
+    mut fn init(mut value: T) {
+        this.value = value
+    }
+}
+
+fn test_generic_container() {
+    let container = new GenericContainer<uint>(100)
+
+    /// @Type(v1): uint
+    let v1 = container.getValue()
+
+    container.setValue(200)
+
+    /// @Type(v2): uint
+    let v2 = container.getValue()
+
+    let strContainer = new GenericContainer<string>("Hello")
+
+    /// @Type(v3): string
+    let v3 = strContainer.getValue()
+
+    strContainer.setValue("World")
+}

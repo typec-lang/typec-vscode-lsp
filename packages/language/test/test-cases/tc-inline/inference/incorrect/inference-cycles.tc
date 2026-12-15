@@ -1,0 +1,81 @@
+/**
+ * A type that is inferred from something that needs it has no type (spec 3.1.17, 2.5.1, 2.4.2).
+ * A class attribute without an annotation has its initializer's type; an initializer that reads
+ * the attribute, directly, through a method or a function with an inferred result, through
+ * another class or through a lambda, gives it none: class.untyped-field, at the attribute.
+ * A function reached again through a global whose type is inferred from it declares its result.
+ */
+
+// through a static method with an inferred result
+type Loop = class {
+    /// @Error(TCE210): Attribute 'x' reads itself in its initializer
+    let x = Loop.helper()
+    static fn helper() = new Loop().x
+    mut fn init() { }
+}
+
+// directly
+type Twin = class {
+    /// @Error(TCE210): Attribute 'a' reads itself in its initializer
+    let static const a = Twin.a + 1
+    mut fn init() { }
+}
+
+// two classes reading each other
+type Left = class {
+    /// @Error(TCE210): Attribute 'x' reads itself in its initializer
+    let x = new Right().y
+    mut fn init() { }
+}
+type Right = class {
+    /// @Error(TCE210): Attribute 'y' reads itself in its initializer
+    let y = new Left().x
+    mut fn init() { }
+}
+
+// a function with an inferred result, called by an attribute of the class it builds
+fn build() = new Built().v
+type Built = class {
+    /// @Error(TCE210): Attribute 'v' reads itself in its initializer
+    let v = build()
+    mut fn init() { }
+}
+
+// a lambda with an inferred result, and one called in place
+type Lam = class {
+    /// @Error(TCE210): Attribute 'k' reads itself in its initializer
+    let k = fn() = new Lam().k
+    /// @Error(TCE210): Attribute 'z' reads itself in its initializer
+    let z = (fn() = new Lam().z)()
+    mut fn init() { }
+}
+
+// inside an array
+type Arr = class {
+    /// @Error(TCE210): Attribute 'c' reads itself in its initializer
+    let c = [new Arr().c]
+    mut fn init() { }
+}
+
+// a global initializer and a function result
+/// @Error(TCE05017): Function 'viaGlobal' calls itself: declare its result type
+fn viaGlobal() = cycleGlobal
+/// @Error(TCE04002): The initializer of 'cycleGlobal' depends on itself
+let const cycleGlobal = viaGlobal()
+
+/// @Error(TCE04002): The initializer of 'early' depends on itself
+let const early = later()
+/// @Error(TCE05017): Function 'later' calls itself: declare its result type
+fn later() = early
+
+// methods that call each other, beside an attribute that is not part of it
+type Pair = class {
+    let n = 1
+    mut fn init() { }
+    /// @Error(TCE05017): Method 'f' calls itself: declare its result type
+    fn f() = this.g()
+    /// @Error(TCE05017): Method 'g' calls itself: declare its result type
+    fn g() = this.f()
+}
+
+fn main() -> int = 0

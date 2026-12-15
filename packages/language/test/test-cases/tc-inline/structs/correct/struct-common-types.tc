@@ -1,0 +1,43 @@
+/**
+ * Tests for common type inference with structural subtyping
+ * Type-C allows: largeStruct = smallStruct (extra fields ignored)
+ * But common fields must have EXACT matching types
+ */
+
+// Valid: All arms have common fields with exact types
+/// @Type(getPoint): fn(n: uint) -> struct { x: uint, y: uint }
+fn getPoint(n: uint) {
+    return match n {
+        0 => ({x: 1u, y: 2u}),
+        1 => ({x: 3u, y: 4u, z: 5u}),
+        _ => ({x: 6u, y: 7u, z: 8u, w: 9u})
+    }
+}
+
+// Valid: All fields present in all arms
+/// @Type(getAllFields): fn(n: uint) -> struct { a: uint, b: uint }
+fn getAllFields(n: uint) {
+    return match n {
+        0 => ({a: 1u, b: 2u}),
+        _ => ({a: 3u, b: 4u})
+    }
+}
+
+// Valid: Single field common across all arms
+/// @Type(getSingleField): fn(n: uint) -> struct { value: uint }
+fn getSingleField(n: uint) {
+    return match n {
+        0 => ({value: 10u}),
+        1 => ({value: 20u, extra: 30u}),
+        _ => ({value: 40u, extra: 50u, more: 60u})
+    }
+}
+
+fn main() -> void {
+    /// @Type(p): struct { x: uint, y: uint }
+    let p = getPoint(0)
+    /// @Type(all): struct { a: uint, b: uint }
+    let all = getAllFields(0)
+    /// @Type(single): struct { value: uint }
+    let single = getSingleField(0)
+}

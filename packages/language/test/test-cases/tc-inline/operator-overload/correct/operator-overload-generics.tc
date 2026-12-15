@@ -1,0 +1,60 @@
+// Test operator overloading with generics and overload resolution
+
+type Container<T> = class {
+    let value: T
+
+    mut fn init(mut v: {value: T}){
+        this.value = v.value
+    }
+
+
+    // Operator overload with generic return type
+    fn + (other: Container<T>) -> Container<T> {
+        return new Container<T>({ value: this.value })
+    }
+}
+
+type Matrix = class {
+    let data: f32[]
+
+    mut fn init(mut *_data: f32[]){
+        this.data = _data
+    }
+
+    // Multiple operator overloads - overload resolution should pick the right one
+    fn * (scalar: f32) -> f32 {
+        return 1.0f
+    }
+
+    fn * * (other: Matrix) -> Matrix {
+        return this
+    }
+
+    fn *+ (other: Matrix) -> Matrix {
+        return this
+    }
+
+    fn + (scalar: f32) -> f32 {
+        return 1.0f
+    }
+}
+
+fn main() -> void {
+    let c1 = new Container<uint>({ value: 10 })
+    let c2 = new Container<uint>({ value: 20 })
+    
+    /// @Type(c3): Container<uint>
+    let c3 = c1 + c2
+    
+    let m1 = new Matrix([])
+    let m2 = new Matrix([])
+    
+    /// @Type(m3): f32
+    let m3 = m1 * 2.0f
+    
+    /// @Type(m4): Matrix
+    let m4 = m1 * m2
+    
+    /// @Type(m5): Matrix
+    let m5 = m1 + m2
+}

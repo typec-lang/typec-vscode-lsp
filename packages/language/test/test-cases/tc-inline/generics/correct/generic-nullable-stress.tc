@@ -1,0 +1,176 @@
+
+type Box<T> = class {
+    let value: T
+
+    mut fn init(mut *value: T) {
+        this.value = value
+    }
+
+    fn *get() -> T {
+        return this.value
+    }
+}
+
+type MaybeBox<T> = class {
+    let value: T?
+
+    mut fn init(mut *value: T?) {
+        this.value = value
+    }
+
+    fn *getOr(*fallback: T) -> T {
+        return this.value ?? fallback
+    }
+
+    fn *getOptional() -> T? {
+        return this.value
+    }
+}
+
+type Number<T> = class {
+    let v: T
+
+    mut fn init(mut value: T) {
+        this.v = value
+    }
+
+    fn get() -> T {
+        return this.v
+    }
+}
+
+/// Test 1: Single-level optional chaining on nullable generic field
+fn test_single_level() {
+    let box: MaybeBox<Number<uint>>? = new MaybeBox<Number<uint>>(new Number<uint>(42))
+
+    /// @Type(result): Number<uint>?
+    let result = box?.value
+}
+
+/// Test 2: Multi-level nested generic classes with optional chaining
+fn test_multi_level() {
+    let nested: Box<Box<Box<uint>>>? = new Box<Box<Box<uint>>>(new Box<Box<uint>>(new Box<uint>(1)))
+
+    /// @Type(a): Box<Box<uint>>?
+    let a = nested?.value
+
+    /// @Type(b): Box<uint>?
+    let b = nested?.value?.value
+
+    /// @Type(c): uint
+    let c = nested?.value?.value?.value ?? 0
+}
+
+/// Test 3: Field already nullable + optional chain should NOT double-wrap
+fn test_no_double_nullable() {
+    let nested: MaybeBox<MaybeBox<Number<uint>>>? = new MaybeBox<MaybeBox<Number<uint>>>(new MaybeBox<Number<uint>>(new Number<uint>(11)))
+
+    /// The field `value` in MaybeBox has type T?, and T=MaybeBox<Number<uint>>
+    /// So value is MaybeBox<Number<uint>>?, and ?. should NOT wrap again
+    /// @Type(step1): MaybeBox<Number<uint>>?
+    let step1 = nested?.value
+
+    /// Accessing .value on MaybeBox<Number<uint>>? should give Number<uint>?
+    /// @Type(step2): Number<uint>?
+    let step2 = nested?.value?.value
+
+    /// Unwrap with ??
+    /// @Type(step3): Number<uint>
+    let step3 = nested?.value?.value ?? new Number<uint>(0)
+}
+
+/// Test 4: Mixed nullable and non-nullable fields
+type MixedBox<T> = class {
+    let required: T
+    let optional: T?
+
+    mut fn init(mut *required: T, mut *optional: T?) {
+        this.required = required
+        this.optional = optional
+    }
+}
+
+fn test_mixed_fields() {
+    let box: MixedBox<Number<uint>>? = new MixedBox<Number<uint>>(new Number<uint>(1), new Number<uint>(2))
+
+    /// Non-nullable field accessed via ?. becomes nullable
+    /// @Type(req): Number<uint>?
+    let req = box?.required
+
+    /// Already-nullable field accessed via ?. stays nullable (no double wrap)
+    /// @Type(opt): Number<uint>?
+    let opt = box?.optional
+}
+
+/// Test 5: Optional chaining on method returns
+fn test_method_returns() {
+    let box: MaybeBox<Number<uint>>? = new MaybeBox<Number<uint>>(new Number<uint>(42))
+
+    /// getOptional() returns T?, so box?.getOptional() should be T? not T??
+    /// @Type(result): Number<uint>?
+    let result = box?.getOptional()
+}
+
+/// Test 6: Generic with explicit nullable type arg
+/// Box<Number<uint>?> where field is T (not T?), access via ?.
+fn test_explicit_nullable_type_arg() {
+    let box: MaybeBox<Number<uint>>? = new MaybeBox<Number<uint>>(new Number<uint>(10))
+
+    /// value field is T?, and T=Number<uint>, so field type is Number<uint>?
+    /// Accessing via ?. should NOT create Number<uint>??
+    /// @Type(v): Number<uint>?
+    let v = box?.value
+}
+
+/// Test 7: Deep chain (4+ levels)
+fn test_deep_chain() {
+    let deep: Box<Box<Box<Box<Number<uint>>>>>? = new Box<Box<Box<Box<Number<uint>>>>>(
+        new Box<Box<Box<Number<uint>>>>(
+            new Box<Box<Number<uint>>>(
+                new Box<Number<uint>>(
+                    new Number<uint>(99)
+                )
+            )
+        )
+    )
+
+    /// @Type(l1): Box<Box<Box<Number<uint>>>>?
+    let l1 = deep?.value
+
+    /// @Type(l2): Box<Box<Number<uint>>>?
+    let l2 = deep?.value?.value
+
+    /// @Type(l3): Box<Number<uint>>?
+    let l3 = deep?.value?.value?.value
+
+    /// @Type(l4): Number<uint>?
+    let l4 = deep?.value?.value?.value?.value
+
+    /// Unwrap at the end
+    /// @Type(l5): uint
+    let l5 = deep?.value?.value?.value?.value?.v ?? 0
+}
+
+/// Test 8: Nullable MaybeBox chain — the hardest case
+/// MaybeBox has T? field, and T itself is MaybeBox which also has T? field
+fn test_maybe_chain() {
+    let m: MaybeBox<MaybeBox<MaybeBox<Number<uint>>>>? = new MaybeBox<MaybeBox<MaybeBox<Number<uint>>>>(
+        new MaybeBox<MaybeBox<Number<uint>>>(
+            new MaybeBox<Number<uint>>(
+                new Number<uint>(7)
+            )
+        )
+    )
+
+    /// @Type(a): MaybeBox<MaybeBox<Number<uint>>>?
+    let a = m?.value
+
+    /// @Type(b): MaybeBox<Number<uint>>?
+    let b = m?.value?.value
+
+    /// @Type(c): Number<uint>?
+    let c = m?.value?.value?.value
+
+    /// @Type(d): uint
+    let d = m?.value?.value?.value?.v ?? 0
+}

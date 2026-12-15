@@ -1,0 +1,33 @@
+// Host dependency scope (spec 3.1.18, 3.1.19): an implementation body reaches its declared
+// attribute requirements, its own methods and every method its interface requirements
+// promise, inherited ones and join operands included, through `this` and through a Self
+// value alike.
+
+type Base = interface { fn base() -> int }
+type Middle = interface Base { fn middle() -> int }
+type Top = interface Middle { fn top() -> int }
+type Extra = interface { fn extra() -> int }
+type Joined = Top & Extra
+
+type UsesAll = impl Joined (weight: int) {
+    fn total() -> int = this.base() + this.middle() + this.top() + this.extra() + this.weight
+    fn twice() -> int = this.total() * 2
+    fn compare(mut other: Self) -> int = other.total() - this.weight + other.base()
+}
+
+type Host = class {
+    let weight: int = 1
+    let local secret: int = 7
+    fn base() -> int = 1
+    fn middle() -> int = 2
+    fn top() -> int = 3
+    fn extra() -> int = 4
+    impl UsesAll(weight)
+}
+
+fn main() -> void {
+    let host = new Host()
+    /// @Type(_t): int
+    let _t = host.twice()
+    let _c = host.compare(new Host())
+}

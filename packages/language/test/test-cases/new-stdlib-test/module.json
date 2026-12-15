@@ -1,0 +1,12 @@
+{
+    "name": "newstdlibtest",
+    "version": "1.0.0",
+    "author": "test",
+    "dependencies": [],
+    "description": "new stdlib test",
+    "compiler": {
+        "target": "runnable",
+        "entry": "main.tc"
+    },
+    "source": "./src"
+}

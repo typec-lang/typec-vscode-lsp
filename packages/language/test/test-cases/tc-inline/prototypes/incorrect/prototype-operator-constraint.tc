@@ -1,0 +1,29 @@
+/**
+ * A prototype's operators belong to its type name (2.8.1): a struct with the same
+ * structure but no prototype does not satisfy `(T + T) -> T` (TCE240), nor does a
+ * prototype whose `+` takes another operand type. The nearest legal form, Vec2 with its
+ * own `+`: prototypes/correct/prototype-operator-constraint.tc.
+ */
+type Vec2 = struct { x: f32, y: f32 }
+type Twin = struct { x: f32, y: f32 }
+type Scaled = struct { k: f32 }
+
+prototype Vec2 {
+    fn +(other: Vec2) -> Vec2 = { x: this.x + other.x, y: this.y + other.y }
+}
+
+prototype Scaled {
+    fn +(other: f32) -> Scaled = { k: this.k + other }
+}
+
+fn twice<T || (T + T) -> T>(a: T) -> T = a + a
+
+fn main() -> int {
+    let t: Twin = { x: 1.0f, y: 2.0f }
+    /// @Error(TCE240)[12:20]: Operator constraint not satisfied: Type 'Twin' does not support binary operator '+' with 'Twin'
+    let d = twice(t)
+    let s: Scaled = { k: 1.0f }
+    /// @Error(TCE240)[12:20]: Operator constraint not satisfied: Type 'Scaled' does not support binary operator '+' with 'Scaled'
+    let e = twice(s)
+    return 0
+}

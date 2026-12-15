@@ -1,0 +1,65 @@
+/**
+ * Recursive structural identity over fully substituted states (spec 3.2).
+ *
+ * Templates whose recursive edges apply the same argument transformation on both
+ * sides are identical when their complete contracts match: a finite symbolic proof
+ * covers every nesting level without expanding GrowingA<int[][]...> forever.
+ */
+
+// The spec's example, exactly.
+type GrowingA<T> = struct { value: T, next: GrowingA<T[]>? }
+type GrowingB<T> = struct { value: T, next: GrowingB<T[]>? }
+fn equivalent(*x: GrowingB<int>) -> GrowingA<int> = x
+
+// Stored positions are invariant, so these need identity, not a value fit.
+fn inArrays(*xs: GrowingB<int>[]) -> GrowingA<int>[] = xs
+fn inNullable(*x: GrowingB<string>?) -> GrowingA<string>? = x
+
+// Mutual recursion across two declarations on each side.
+type TreeA<T> = struct { value: T, kids: ForestA<T[]>? }
+type ForestA<T> = struct { first: TreeA<T>, rest: ForestA<T>? }
+type TreeB<T> = struct { value: T, kids: ForestB<T[]>? }
+type ForestB<T> = struct { first: TreeB<T>, rest: ForestB<T>? }
+fn mutual(*x: TreeB<int>) -> TreeA<int> = x
+
+// Variants match irrespective of constructor order, through growing payloads.
+type ShapeA<T> = variant { Leaf(value: T), Node(child: ShapeA<T[]>) }
+type ShapeB<T> = variant { Node(child: ShapeB<T[]>), Leaf(value: T) }
+fn variants(*x: ShapeA<int>) -> ShapeB<int> = x
+
+// Two arguments related across positions: K and V swap places in the declarations.
+type PairA<K, V> = struct { k: K, v: V, next: PairA<K[], V>? }
+type PairB<V, K> = struct { k: K, v: V, next: PairB<V, K[]>? }
+fn swapped(*x: PairA<int, string>) -> PairB<string, int> = x
+
+// A non-growing recursion that changes arguments still closes on revisited states.
+type FlipA<T> = struct { value: T, other: FlipA<string>? }
+type FlipB<T> = struct { value: T, other: FlipB<string>? }
+fn flip(*x: FlipA<int>) -> FlipB<int> = x
+
+// Aliases are expanded inside arguments: Meters is int.
+type Meters = int
+type Box<T> = struct { value: T }
+fn aliasArgument(*xs: Box<Meters>[]) -> Box<int>[] = xs
+
+// Growing interfaces and a growing class conform through the same finite proof.
+type Grows<T> = interface { fn *get() -> T  fn grow() -> Grows<T[]> }
+type GrowsToo<T> = interface { fn *get() -> T  fn grow() -> GrowsToo<T[]> }
+type OnlyGrows<T> = interface { fn grow() -> OnlyGrows<T[]> }
+type Cell<T> = class Grows<T> {
+    let v: T
+    mut fn init(mut *v: T) { this.v = v }
+    fn *get() -> T = this.v
+    fn grow() -> Cell<T[]> = throw "no larger cell"
+}
+fn interfaces(*x: Grows<int>) -> GrowsToo<int> = x
+fn fewerMethods(*x: Grows<int>) -> OnlyGrows<int> = x
+fn classConforms(*x: Cell<int>) -> Grows<int> = x
+
+// A template nested inside its own argument: the recursive edge's arguments are the pair
+// being compared, which closes on it (3.2).
+type NestA<T> = struct { v: T, n: NestA<NestA<T>>? }
+type NestB<T> = struct { v: T, n: NestB<NestB<T>>? }
+fn nesting(*a: NestA<int>) -> NestB<int> = a
+
+fn main() -> int = 0

@@ -1,0 +1,36 @@
+
+type MaybeBox<T> = class {
+    let value: T?
+
+    mut fn init(mut *value: T?) {
+        this.value = value
+    }
+
+    mut fn set(mut *value: T?) {
+        this.value = value
+    }
+
+    fn *getOr(*fallback: T) -> T {
+        return this.value ?? fallback
+    }
+}
+
+type Number<T> = class {
+    let v: T
+
+    mut fn init(mut value: T) {
+        this.v = value
+    }
+
+    fn get() -> T {
+        return this.v
+    }
+}
+
+fn test_case_1() {
+    let nested: MaybeBox<MaybeBox<Number<uint>>>? = new MaybeBox<MaybeBox<Number<uint>>>(new MaybeBox<Number<uint>>(new Number<uint>(11)))
+    /// When I hover here on `something` I get T??, but that is just hover provider. Still double `??` is suspicious, because we shouldnt wrap double optionals.
+  
+    /// @Type(something): Number<uint>?
+    let something = nested?.value?.value
+}

@@ -1,0 +1,66 @@
+/// Test that type mismatches still occur outside narrowing scope
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+}
+
+type Box = class {
+    let value: uint = 0
+}
+
+/// Assigning Animal to Dog without narrowing should error
+fn testAnimalToDog(a: Animal) -> void {
+    /// @Error: is not assignable to
+    let d: Dog = a
+}
+
+/// After if scope, assigning Animal to Dog should still error
+fn testAnimalToDogAfterScope(a: Animal) -> void {
+    if a is Dog {
+        let const d: Dog = a
+    }
+    /// @Error: is not assignable to
+    let const d2: Dog = a
+}
+
+/// Assigning nullable to non-nullable without narrowing should error
+fn testNullableToNonNullable(x: Box?) -> void {
+    /// @Error: is not assignable to
+    let b: Box = x
+}
+
+/// After early exit scope, non-narrowed var fails
+fn testNullableAfterUnrelatedExit(x: Box?, y: Box?) -> void {
+    if y == null {
+        return
+    }
+    // x was never guarded
+    /// @Error: is not assignable to
+    let b: Box = x
+}
+
+/// Passing Animal where Dog expected should error
+fn takeDog(d: Dog) -> void {}
+
+fn testPassAnimalAsDog(a: Animal) -> void {
+    /// @Error: is not assignable to
+    takeDog(a)
+}
+
+/// After is-check scope, passing as subtype should error
+fn testPassAfterScope(a: Animal) -> void {
+    if a is Dog {
+        takeDog(a)
+    }
+    /// @Error: is not assignable to
+    takeDog(a)
+}

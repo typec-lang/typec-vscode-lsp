@@ -1,0 +1,18 @@
+/**
+ * Spec 3.7.1, 2.10.2.2: a local that holds const data has a const part in its inferred type; a
+ * lambda that returns it through a result type that is not const lets that restriction go
+ * [mutability.const-escape], as a function does.
+ */
+type St = struct { n: int }
+fn made(c: const St) -> int {
+    let xs = [c]
+    /// @Error(TCE195): Lambda return type mismatch
+    let l = fn() -> St[] = xs
+    /// @Error(TCE195): Return type mismatch
+    let m = fn() -> St[] { return xs }
+    let ok = fn() -> (const St)[] = xs
+    let ys = [{ n: 1 }]
+    let fine = fn() -> St[] = ys
+    return (l().length + m().length + ok().length + fine().length) as int
+}
+fn main() -> int = 0

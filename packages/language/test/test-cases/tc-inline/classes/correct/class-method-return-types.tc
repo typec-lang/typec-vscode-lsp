@@ -1,0 +1,56 @@
+// Test class method return type validation - correct cases
+
+type Calculator = class {
+    // Explicit return type
+    static fn add(a: uint, b: uint) -> uint = a + b
+
+    // Inferred return type from expression
+    static fn subtract(a: uint, b: uint) {
+        return a - b
+    }
+
+    // Inferred return type from conditional
+    fn abs(n: int) = if n < 0 => (0 - n as uint) else n as uint
+
+    fn x() {
+        /// @Type(z): uint
+        let z = this.abs(1)
+        /// @Type(z2): uint
+        let z2 = Calculator.add(1, 2)
+    }
+
+    // Multiple returns with same type in block
+    static fn max(a: uint, b: uint) =
+        if a > b => a
+        else b
+    
+
+    // Void return type (no explicit returns)
+    static fn logResult(value: uint) {
+        // No return statement - implicitly void
+    }
+
+    // Match expression with consistent type
+    static fn classify(n: uint) = match n {
+        0 => "zero",
+        1 => "one",
+        _ => "many"
+    }
+
+    // Static method with inferred type
+    static fn helper() = 100
+
+    // Static method with explicit type
+    static fn compute(x: uint, y: uint) -> uint = x + y
+
+    static {
+        /// @Type(add): fn(a: uint, b: uint) -> uint
+        Calculator.add(1, 2)
+
+        /// @Type(z1): uint
+        let z1 = Calculator.subtract(1, 2)
+
+        /// @Type(z2): uint
+        let z2 = Calculator.subtract(1, 2)
+    }
+}

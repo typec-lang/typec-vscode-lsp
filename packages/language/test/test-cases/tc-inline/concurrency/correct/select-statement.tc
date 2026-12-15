@@ -1,0 +1,57 @@
+/// Select statement (statement form):
+/// - Uses block bodies { ... }
+/// - Default case is optional
+/// - recv: variable << channel =>? { ... }
+/// - send: channel >> value =>? { ... }
+/// - default: _ =>? { ... }
+
+fn main() {
+    let ch1 = channel<uint>(1)
+    let ch2 = channel<string>(1)
+    let output = channel<uint>(1)
+
+    ch1.send(42)
+
+    // Select statement with recv cases and default
+    let result: uint = 0
+    select {
+        x << ch1 {
+            result = x + 1
+        }
+        s << ch2 {
+            result = 99
+        }
+        _ {
+            result = 0
+        }
+    }
+
+    // Select statement without default (blocking)
+    ch1.send(10)
+    select {
+        x << ch1 {
+            result = x
+        }
+    }
+
+    // Select statement with send case
+    select {
+        x << ch1 {
+            result = x
+        }
+        output >> 42 {
+            result = 0
+        }
+    }
+
+    // Select statement: block-body arms have no `=>`
+    ch1.send(5)
+    select {
+        x << ch1 {
+            result = x * 2
+        }
+        _ {
+            result = 0
+        }
+    }
+}

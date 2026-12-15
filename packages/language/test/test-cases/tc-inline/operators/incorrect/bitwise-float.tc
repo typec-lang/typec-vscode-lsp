@@ -1,0 +1,20 @@
+/**
+ * 2.9.3: the bitwise operators `&`, `|`, `^`, `~`, `<<` and `>>` take integers only; a
+ * floating-point operand is an error [expr.bitwise-float, TCE381]. `%` on floats is the
+ * floating-point remainder (operators/correct/operand-typing.tc).
+ */
+fn check(x: f64, g: f32) -> int {
+    /// @Error(TCE381)[12:17]: Bitwise operator '&' takes integers only, but got the floating-point type 'f64'
+    let a = x & x
+    /// @Error(TCE381)[12:17]: Bitwise operator '|' takes integers only, but got the floating-point type 'f64'
+    let b = x | x
+    /// @Error(TCE381)[12:17]: Bitwise operator '^' takes integers only, but got the floating-point type 'f32'
+    let c = g ^ g
+    /// @Error(TCE381)[12:18]: Bitwise operator '<<' takes integers only, but got the floating-point type 'f64'
+    let d = x << 1
+    /// @Error(TCE381)[12:18]: Bitwise operator '>>' takes integers only, but got the floating-point type 'f32'
+    let e = g >> 2
+    /// @Error(TCE381)[12:14]: Bitwise operator '~' takes integers only, but got the floating-point type 'f64'
+    let f = ~x
+    return 0
+}

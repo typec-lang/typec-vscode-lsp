@@ -1,0 +1,31 @@
+/// Test non-exhaustive match expressions produce errors
+
+type Color = variant {
+    Red,
+    Green,
+    Blue
+}
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+/// Missing Blue case
+fn missingCase(c: Color) -> string {
+    /// @Error(TCE290): Match expression is not exhaustive
+    let const result = match c {
+        Color.Red => "red",
+        Color.Green => "green"
+    }
+    return result
+}
+
+/// Missing Err case
+fn missingErr(r: Result<uint, string>) -> uint {
+    /// @Error(TCE290): Match expression is not exhaustive
+    let const result = match r {
+        Result.Ok(value) => value
+    }
+    return result
+}

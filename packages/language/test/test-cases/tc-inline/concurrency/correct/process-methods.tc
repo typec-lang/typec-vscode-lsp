@@ -1,0 +1,37 @@
+/// Process method type inference:
+/// - await returns tuple (T, ProcessStatus) via unpacking
+/// - kill, pid
+/// - process.yield()
+from std.concurrent.primitives import ProcessStatus
+
+fn worker(x: uint) -> uint { return x * 2 }
+fn background() -> void {}
+
+fn main() {
+    let p = spawn worker(21)
+
+    // await: returns (T, ProcessStatus) — must unpack
+    let (result, status) = p.await()
+    if status != ProcessStatus.Ok { return }
+    /// @Type(result): uint
+    let _r = result
+
+    // kill returns void
+    let p2 = spawn background()
+    p2.kill(1)
+
+    // pid returns uint
+    /// @Type(id): uint
+    let id = p.pid()
+
+    // process.yield() is void
+    process.yield()
+
+    // spawn.link — atomically spawns and links
+    /// @Type(linked): process<void>
+    let linked = spawn.link background()
+
+    // spawn.monitor — atomically spawns and monitors
+    /// @Type(monitored): process<uint>
+    let monitored = spawn.monitor worker(5)
+}

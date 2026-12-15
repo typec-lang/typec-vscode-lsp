@@ -1,0 +1,16 @@
+{
+    "name": "package-aware-workspace",
+    "version": "1.0.0",
+    "author": "type-c-tests",
+    "description": "Workspace fixture for package-aware dependency import resolution tests",
+    "compiler": {
+        "target": "runnable",
+        "entry": "src/app/main.tc"
+    },
+    "source": "src",
+    "deps": "deps",
+    "dependencies": {
+        "acme/greet": "1.0.0",
+        "acme/legacy": "1.0.0"
+    }
+}

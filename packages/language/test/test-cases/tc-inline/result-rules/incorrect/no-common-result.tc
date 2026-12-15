@@ -1,0 +1,76 @@
+// Spec 2.5.1, Appendix A: returned values with no common type are reported once, at the
+// first value that has none with the ones before it. A value whose type is an error reported
+// elsewhere takes no part, and a call of the function reports nothing more.
+
+/// @Error(TCE013): Requires numeric operands
+fn bad() = 1 - "x"
+
+fn clash(c: bool) {
+    /// @NoError
+    if c { return bad() }
+    /// @NoError
+    if !c { return "s" }
+    /// @Error(TCE040): Cannot infer common type
+    return 1
+}
+
+type K = class {
+    mut fn init() {}
+    /// @Error(TCE013): Requires numeric operands
+    fn bad() = 1 - "x"
+    fn clash(c: bool) {
+        /// @NoError
+        if c { return this.bad() }
+        /// @NoError
+        if !c { return "s" }
+        /// @Error(TCE044): Cannot infer common type
+        return 1
+    }
+}
+
+fn pick(c: bool) {
+    if c { return 1 }
+    /// @Error(TCE040): Cannot infer common type
+    return "one"
+}
+
+fn frozen(c: bool) -> const {
+    if c { return [1] }
+    /// @Error(TCE040): Cannot infer common type
+    return "one"
+}
+
+fn uses(c: bool) -> int {
+    /// @NoError
+    let y = pick(c)
+    /// @NoError
+    let n = pick(c) + 1
+    /// @NoError
+    let z = y
+    /// @NoError
+    let f = frozen(c)
+    let k = new K()
+    /// @NoError
+    let m = k.clash(c)
+    /// @NoError
+    pick(c)
+    /// @NoError
+    if c { return n + z }
+    /// @NoError
+    if !c { return m }
+    /// @NoError
+    return f
+}
+
+fn before() -> int {
+    /// @NoError
+    let y = later(true)
+    /// @NoError
+    return y
+}
+
+fn later(c: bool) {
+    if c { return 1 }
+    /// @Error(TCE040): Cannot infer common type
+    return "one"
+}

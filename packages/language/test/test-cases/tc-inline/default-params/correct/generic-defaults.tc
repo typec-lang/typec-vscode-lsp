@@ -1,0 +1,10 @@
+// Test: Default parameters with generic type parameters
+
+fn wrap<T>(val: T, tag: string = "default") -> string {
+    return tag
+}
+
+fn main() -> void {
+    let a = wrap<uint>(42)
+    let b = wrap<uint>(42, "custom")
+}

@@ -1,0 +1,46 @@
+/**
+ * Nearest legal cases for decl.used-before-declaration (2.5.9, 3.8): reads after the
+ * declaration, a nested function calling itself, top-level declarations visible in their
+ * whole scope, and an inner block reading an outer variable after it.
+ */
+fn afterDeclaration() -> int {
+    let x = 1
+    let y = x + 1
+    if true {
+        let w = y
+        return w
+    }
+    return y
+}
+
+fn lambdaAfterDeclaration() -> int {
+    let z = 1
+    let g = fn() -> int { return z }
+    return g()
+}
+
+fn nestedFunctionCallsItself() -> int {
+    fn countdown(n: int) -> int {
+        if n <= 0 { return 0 }
+        return countdown(n - 1)
+    }
+    return countdown(3)
+}
+
+fn nestedFunctionAfterDeclaration() -> int {
+    fn helper() -> int = 1
+    return helper()
+}
+
+// a top-level function is visible in its whole scope
+fn callsLater() -> int = definedLater()
+fn definedLater() -> int = 2
+
+fn innerReadsOuter() -> int {
+    let v = 1
+    {
+        let u = v + 1
+        return u
+    }
+    return v
+}

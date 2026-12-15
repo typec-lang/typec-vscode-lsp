@@ -1,0 +1,20 @@
+/**
+ * 2.9.13.1: a chain ending in a void call has type void and cannot be stored
+ * [TCE334]; it never becomes `void?`. Parentheses end a chain: `(user?.address).city` reads
+ * a nullable receiver with `.` [member.nullable-receiver, TCE070]. Nearest legal forms:
+ * optional-chaining/correct/chain-results.tc.
+ */
+type Address = struct { city: string }
+type User = struct { address: Address }
+type Runner = class {
+    mut fn init() { }
+    fn run() -> void { }
+}
+
+fn check(user: User?, r: Runner?) -> int {
+    /// @Error(TCE334)[15:23]: 'void' has no value - it cannot be bound to a name.
+    let done = r?.run()
+    /// @Error(TCE070)[31:35]: Cannot access member of nullable type 'Address?' using '.'
+    let city = (user?.address).city
+    return 0
+}

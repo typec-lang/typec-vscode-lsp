@@ -1,0 +1,95 @@
+// Test: Complex correct cases for const struct spreading.
+
+type Point = struct {
+    x: uint,
+    y: uint
+}
+
+type Color = enum {
+    Red,
+    Green,
+    Blue
+}
+
+// === Type aliases resolving to flat types ===
+
+fn testTypeAliasFlat() {
+    let const p: Point = {x: 1u, y: 2u}
+    // Point fields are uint (flat) — spread is safe
+    /// @NoError
+    let _m = {...p, x: 10u}
+}
+
+// === Deeply nested struct construction ===
+
+fn testDeepNesting() {
+    let const flat = {a: 1u, b: 2u}
+    // Nested struct construction: inner spread is in a mutable outer context,
+    // but all fields are flat
+    /// @NoError
+    let _outer = {inner: {...flat, a: 10u}, extra: 3u}
+}
+
+// === Spreading in const-to-const nested context ===
+
+fn testConstNestedContext() {
+    let const data = {name: "test", items: [1u, 2u]}
+    // Outer is const — even though items is non-flat, const-to-const is safe
+    /// @NoError
+    let const _outer = {wrapped: {...data, name: "new"}}
+}
+
+// === Multiple spreads, mixed mutability sources ===
+
+fn testMixedSources() {
+    let const constSrc = {x: 1u, y: 2u}
+    let mutSrc = {z: 3u, w: 4u}
+    // Both sources have only flat fields
+    /// @NoError
+    let _m = {...constSrc, ...mutSrc}
+}
+
+// === Spread from mutable source with non-flat fields (always OK) ===
+
+fn testMutableSourceNonFlat() {
+    let data = {name: "test", items: [1u, 2u]}
+    // Source is mutable, so spreading is always OK
+    /// @NoError
+    let _m = {...data, name: "other"}
+}
+
+// === Passing spread to function with non-mut param ===
+
+fn consume(data: Point) -> uint {
+    return data.x
+}
+
+fn testNonMutParam() {
+    let const p = {x: 1u, y: 2u}
+    // Non-mut parameter — immutable context, no aliasing concern
+    /// @NoError
+    let _r = consume({...p, x: 10u})
+}
+
+// === Overriding all non-flat fields in various positions ===
+
+fn testOverridePositions() {
+    let const data = {a: 1u, arr: [1u], b: 2u}
+
+    // Override non-flat at end
+    /// @NoError
+    let _m1 = {...data, arr: [2u]}
+
+    // Override non-flat with additional fields
+    /// @NoError
+    let _m2 = {...data, a: 10u, arr: [3u], b: 20u}
+}
+
+// === Empty spread (struct with no fields from spread) ===
+
+fn testEmptySpread() {
+    let const empty = {x: 1u}
+    // Only field is flat
+    /// @NoError
+    let _m = {...empty}
+}

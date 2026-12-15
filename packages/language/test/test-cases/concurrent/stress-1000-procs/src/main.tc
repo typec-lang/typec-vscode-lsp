@@ -1,0 +1,40 @@
+from std.io import printlnNum
+
+// Spawn 1000 processes via 10 batch spawners.
+// Each batcher spawns 100 workers. Each worker sends 1 to shared channel.
+// Main reads 1000 values. Sum = 1000.
+
+fn worker(ch: channel<uint>) -> void {
+    ch.send(1)
+}
+
+fn batcher(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        spawn worker(ch)
+    }
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(256)
+    let num_batchers: uint = 10
+    let per_batch: uint = 100
+    let total: uint = num_batchers * per_batch
+
+    // Spawn 10 batchers, each spawns 100 workers
+    foreach b in 0, num_batchers, 1 {
+        let pb = spawn batcher(ch, per_batch)
+        let (br, bs) = pb.await()
+    }
+
+    // Read all 1000 values
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+
+    // Expected: 1000
+    printlnNum(sum)
+
+    return 0
+}

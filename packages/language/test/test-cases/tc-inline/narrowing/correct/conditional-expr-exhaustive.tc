@@ -1,0 +1,63 @@
+/// Exhaustive conditional expression narrowing tests
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+fn getZero() -> uint {
+    return 0
+}
+
+/// 1. Simple conditional: true branch narrows (null check)
+fn testCondNullTrue(x: Box?) -> uint {
+    /// @Type(x): Box
+    return if x != null => x.value else getZero()
+}
+
+/// 2. Conditional with truthiness
+fn testCondTruthiness(x: Box?) -> uint {
+    /// @Type(x): Box
+    return if x => x.value else getZero()
+}
+
+/// 3. Conditional preserves outer narrowing
+fn testCondPreservesOuter(x: Box?, y: Box?) -> uint {
+    if x != null {
+        /// @Type(x): Box
+        return if y != null => x.value else getZero()
+    }
+    return getZero()
+}
+
+/// 4. Nested conditional inside if
+fn testCondInsideIf(x: Box?) -> uint {
+    if x != null {
+        /// @Type(x): Box
+        let const v = if x.value > 0 => x.value else getZero()
+        return v
+    }
+    return getZero()
+}
+
+/// 5. Conditional after early exit
+fn testCondAfterEarlyExit(x: Box?) -> uint {
+    if x == null {
+        return getZero()
+    }
+    /// @Type(x): Box
+    return if x.value > 0 => x.value else getZero()
+}
+
+/// 6. Conditional with non-nullable condition
+fn testCondNonNullable(x: Box) -> uint {
+    return if x.value > 0 => x.value else getZero()
+}

@@ -1,0 +1,8 @@
+// The arms of an `if` combine the results the called methods infer (2.9.20, 3.4.4).
+type K = class {
+    mut fn init() {}
+    /// @Error(TCE471): Cannot infer common type: found int, string
+    fn mixed(c: bool) = if c => this.good() else "s"
+    fn good() = 1
+}
+fn main() -> int = 0

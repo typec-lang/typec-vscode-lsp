@@ -1,0 +1,29 @@
+/**
+ * A prototype method may not be named like a field of its struct (2.8.2)
+ * [prototype.method-shadows-field], reported at the method name: in
+ * `prototype Vec2 { fn x() … }`, `a.x` would name both. A method with a name of its own
+ * is the nearest legal form (`lengthSq`); so is an alias's prototype, where the alias's
+ * struct fields count the same way.
+ */
+type Vec2 = struct { x: f32, y: f32 }
+
+prototype Vec2 {
+    /// @Error(TCE351)[7:8]: prototype method 'x' has the name of a field of 'Vec2' - '.x' would name both
+    fn x() -> f32 = this.x
+
+    fn lengthSq() -> f32 = this.x * this.x + this.y * this.y
+
+    /// @Error(TCE351)[15:16]: prototype method 'y' has the name of a field of 'Vec2' - '.y' would name both
+    fn scale | y(k: f32) -> void {
+        this.x = this.x * k
+    }
+}
+
+type Point = Vec2
+
+prototype Point {
+    fn norm() -> f32 = this.x + this.y
+
+    /// @Error(TCE351)[7:8]: prototype method 'y' has the name of a field of 'Point' - '.y' would name both
+    fn y() -> f32 = this.y
+}

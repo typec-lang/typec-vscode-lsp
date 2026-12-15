@@ -1,0 +1,36 @@
+from std.io import printlnNum
+
+// Select with only one case — acts like recv but through select machinery.
+// 1 channel, 1 producer sends 0..99.
+// Worker does 100 selects with single case, sums values.
+// Expected: 0+1+2+...+99 = 4950
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i)
+    }
+}
+
+fn worker(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        select {
+            v << ch => sum = sum + v
+        }
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(128)
+
+    spawn producer(ch, 100)
+
+    let p = spawn worker(ch, 100)
+    let (result, status) = p.await()
+
+    // 0+1+2+...+99 = 4950
+    printlnNum(result)
+
+    return 0
+}

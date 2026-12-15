@@ -1,0 +1,39 @@
+from std.io import printlnNum
+
+// Receive struct from channel, access every field individually.
+// Struct with 4 fields (a,b,c,d). 50 structs, each a=1,b=2,c=3,d=4.
+// Sum all 4 fields from all 50 structs = 50 * (1+2+3+4) = 500.
+
+fn producer(ch: channel<{a: uint, b: uint, c: uint, d: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({a: 1, b: 2, c: 3, d: 4})
+    }
+}
+
+fn consumer(ch: channel<{a: uint, b: uint, c: uint, d: uint}>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        // Access every field individually
+        let fa: uint = val.a
+        let fb: uint = val.b
+        let fc: uint = val.c
+        let fd: uint = val.d
+        sum = sum + fa + fb + fc + fd
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<{a: uint, b: uint, c: uint, d: uint}>(64)
+    let count: uint = 50
+
+    spawn producer(ch, count)
+    let p = spawn consumer(ch, count)
+    let (result, status) = p.await()
+
+    // Expected: 500
+    printlnNum(result)
+
+    return 0
+}

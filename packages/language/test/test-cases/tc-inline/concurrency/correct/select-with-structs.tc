@@ -1,0 +1,54 @@
+/// Select with struct-typed channels:
+/// - Recv from struct channels and access fields
+/// - Send structs via select
+
+type Point = struct {
+    x: f32,
+    y: f32
+}
+
+type Event = struct {
+    kind: uint,
+    data: string
+}
+
+fn main() {
+    let points = channel<Point>(4)
+    let events = channel<Event>(4)
+
+    points.send({x: 1.0f, y: 2.0f})
+
+    // Select expression receiving structs
+    let px = select {
+        p << points => p.x,
+        e << events => 0.0f,
+        _ => -1.0f
+    }
+
+    // Select statement receiving structs
+    events.send({kind: 1, data: "click"})
+    let eventKind: uint = 0
+    select {
+        p << points {
+            // access struct fields from received value
+            let sum = p.x + p.y
+        }
+        e << events {
+            eventKind = e.kind
+        }
+        _ {
+            eventKind = 0
+        }
+    }
+
+    // Send struct via select statement
+    let outCh = channel<Point>(1)
+    select {
+        outCh >> {x: 5.0f, y: 10.0f} {
+            // sent successfully
+        }
+        _ {
+            // default
+        }
+    }
+}

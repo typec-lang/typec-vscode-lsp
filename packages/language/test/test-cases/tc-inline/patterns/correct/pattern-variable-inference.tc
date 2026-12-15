@@ -1,0 +1,286 @@
+// Test cases for pattern variable type inference in match expressions
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+type Option<T> = variant {
+    Some(value: T),
+    None
+}
+
+type Point = struct {
+    x: f32,
+    y: f32,
+    z: f32
+}
+
+type Person = struct {
+    name: string,
+    age: uint,
+    city: string
+}
+
+// ============================================================================
+// Array Pattern Variables
+// ============================================================================
+
+/// @Type(testArrayPattern1): fn(arr: uint[]) -> uint
+fn testArrayPattern1(arr: uint[]) {
+    return match arr {
+        [
+            /// @Type(first): uint
+            first, 
+            /// @Type(second): uint
+            second
+        ] => first,  // first: uint
+        _ => 0u
+    }
+}
+
+/// @Type(testArrayPattern2): fn(arr: uint[]) -> uint
+fn testArrayPattern2(arr: uint[]) {
+    return match arr {
+        [first, second] => second,  // second: uint
+        _ => 0u
+    }
+}
+
+/// @Type(testArrayTrailPattern1): fn(arr: uint[]) -> uint[]
+fn testArrayTrailPattern1(arr: uint[]) -> uint[] {
+    return match arr {
+        /// @Type(rest): uint[]
+        [first, ...rest] => rest,  // rest: uint[]
+        _ => []
+    }
+}
+
+/// @Type(testArrayTrailPattern2): fn(arr: uint[]) -> uint
+fn testArrayTrailPattern2(arr: uint[]) {
+    return match arr {
+        [first, ...rest] => first,  // first: uint
+        _ => 0u
+    }
+}
+
+/// @Type(testArrayStringPattern): fn(arr: string[]) -> string
+fn testArrayStringPattern(arr: string[]) {
+    return match arr {
+        [first, second, third] => second,  // second: string
+        _ => ""
+    }
+}
+
+// Nested array pattern
+/// @Type(testNestedArrayPattern): fn(matrix: uint[][]) -> uint
+fn testNestedArrayPattern(matrix: uint[][]) {
+    return match matrix {
+        [[a, b], [c, d]] => a,  // a: uint
+        _ => 0u
+    }
+}
+
+// ============================================================================
+// Struct Pattern Variables
+// ============================================================================
+
+/// @Type(testStructPattern1): fn(p: Point) -> f32
+fn testStructPattern1(p: Point) {
+    return match p {
+        {x: xVal, y: yVal, z: zVal} => xVal,  // xVal: f32
+        _ => 0.0f
+    }
+}
+
+/// @Type(testStructPattern2): fn(p: Point) -> f32
+fn testStructPattern2(p: Point) {
+    return match p {
+        {x: xVal, y: yVal, z: zVal} => yVal,  // yVal: f32
+        _ => 0.0f
+    }
+}
+
+/// @Type(testStructPatternPerson): fn(person: Person) -> string
+fn testStructPatternPerson(person: Person) {
+    return match person {
+        {name: n, age: a, city: c} => n,  // n: string
+        _ => ""
+    }
+}
+
+/// @Type(testStructPatternAge): fn(person: Person) -> uint
+fn testStructPatternAge(person: Person) {
+    return match person {
+        {name: n, age: a, city: c} => a,  // a: uint
+        _ => 0u
+    }
+}
+
+// ============================================================================
+// Struct Pattern with Spread Variables
+// ============================================================================
+
+/// @Type(testStructSpreadPattern1): fn(person: Person) -> struct { age: uint, city: string }
+fn testStructSpreadPattern1(person: Person) {
+    return match person {
+        {name: name, ...rest} => rest,  // rest: {age: uint, city: string}
+        _ => ({age: 0u, city: ""})
+    }
+}
+
+/// @Type(testStructSpreadPattern2): fn(person: Person) -> string
+fn testStructSpreadPattern2(person: Person) {
+    return match person {
+        /// TODO: allow {name, ...}
+        {name: name, ...rest} => name,  // name: string (from field binding)
+        _ => ""
+    }
+}
+
+/// @Type(testStructSpreadPattern3): fn(p: Point) -> struct { z: f32 }
+fn testStructSpreadPattern3(p: Point) {
+    return match p {
+        {x: x, y: y, ...rest} => rest,  // rest: {z: f32}
+        _ => ({z: 0.0f})
+    }
+}
+
+// ============================================================================
+// Variant Constructor Pattern Variables
+// ============================================================================
+
+/// @Type(testVariantPattern1): fn(result: Result<uint, string>) -> uint
+fn testVariantPattern1(result: Result<uint, string>) {
+    return match result {
+        Result.Ok(value) => value,  // value: uint
+        Result.Err(error) => 0u
+    }
+}
+
+/// @Type(testVariantPattern2): fn(result: Result<uint, string>) -> string
+fn testVariantPattern2(result: Result<uint, string>) {
+    return match result {
+        Result.Ok(value) => "",
+        Result.Err(error) => error  // error: string
+    }
+}
+
+/// @Type(testVariantPattern3): fn(opt: Option<int>) -> int
+fn testVariantPattern3(opt: Option<int>) {
+    return match opt {
+        Option.Some(value) => value,  // value: int
+        Option.None => 0
+    }
+}
+
+// Multiple generic parameters
+/// @Type(testVariantPatternMultiGeneric1): fn(result: Result<f32, bool>) -> f32
+fn testVariantPatternMultiGeneric1(result: Result<f32, bool>) {
+    return match result {
+        Result.Ok(val) => val,  // val: f32
+        Result.Err(err) => 0.0f
+    }
+}
+
+/// @Type(testVariantPatternMultiGeneric2): fn(result: Result<f32, bool>) -> bool
+fn testVariantPatternMultiGeneric2(result: Result<f32, bool>) {
+    return match result {
+        Result.Ok(val) => false,
+        Result.Err(err) => err  // err: bool
+    }
+}
+
+// ============================================================================
+// Nested Variant Patterns
+// ============================================================================
+
+/// @Type(testNestedVariantPattern): fn(nested: Result<Option<uint>, string>) -> uint
+fn testNestedVariantPattern(nested: Result<Option<uint>, string>) {
+    return match nested {
+        Result.Ok(Option.Some(value)) => value,  // value: uint
+        Result.Ok(Option.None) => 0u,
+        Result.Err(error) => 0u
+    }
+}
+
+/// @Type(testNestedVariantPattern2): fn(nested: Result<Option<uint>, string>) -> string
+fn testNestedVariantPattern2(nested: Result<Option<uint>, string>) {
+    return match nested {
+        Result.Ok(opt) => "",
+        Result.Err(error) => error  // error: string
+    }
+}
+
+// ============================================================================
+// Mixed Patterns
+// ============================================================================
+
+// Array of structs
+/// @Type(testArrayOfStructs): fn(points: Point[]) -> f32
+fn testArrayOfStructs(points: Point[]) {
+    return match points {
+        [{x: xVal, y: y, z: z}] => xVal,  // xVal: f32
+        _ => 0.0f
+    }
+}
+
+// Struct containing arrays
+type Container = struct {
+    values: uint[],
+    name: string
+}
+
+/// @Type(testStructWithArray): fn(*c: Container) -> uint[]
+fn testStructWithArray(*c: Container) -> uint[] {
+    return match c {
+        {values: vals, name: n} => vals,  // vals: uint[]
+        _ => []
+    }
+}
+
+/// @Type(testStructWithArray2): fn(c: Container) -> string
+fn testStructWithArray2(c: Container) {
+    return match c {
+        {values: vals, name: n} => n,  // n: string
+        _ => ""
+    }
+}
+
+// ============================================================================
+// Edge Cases
+// ============================================================================
+
+// Empty array pattern (should handle gracefully)
+fn testEmptyPattern(arr: uint[])  {
+    return match arr {
+        [] => true,
+        _ => false
+    }
+}
+
+// Wildcard pattern (no variable binding)
+fn testWildcardPattern(arr: uint[]) {
+    match arr {
+        [_, second] { }  // second: uint
+        _ { }
+    }
+}
+
+// Simple variable pattern (whole value)
+/// @Type(testSimpleVariablePattern): fn(*arr: uint[]) -> uint[]
+fn testSimpleVariablePattern(*arr: uint[])-> uint[] {
+    return match arr {
+        value => value,  // value: uint[]
+        _ => []
+    }
+}
+
+// Direct variant matching (no params)
+/// @Type(testVariantNoParams): fn(opt: Option<uint>) -> uint
+fn testVariantNoParams(opt: Option<uint>) {
+    return match opt {
+        Option.None => 0u,
+        Option.Some(v) => v
+    }
+}

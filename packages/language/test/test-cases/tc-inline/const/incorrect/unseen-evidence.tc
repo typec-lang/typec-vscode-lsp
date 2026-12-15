@@ -1,0 +1,163 @@
+// Spec 3.7: "Sound evidence that follows the flow of the program may establish separation as well";
+// "Unknown callback effects cannot be assumed harmless"; "Distinct argument variables or distinct root
+// objects alone do not establish disjointness". What this body stored into an object it made is
+// evidence until code that is not seen can reach the object and runs, and a write through another
+// parameter may land in it unless the callers keep the two apart. The accepted counterparts are in
+// `correct/unseen-evidence.tc`.
+type Node = class {
+    let n: int
+    let kids: Node?[]
+    mut fn init() { this.n = 0  this.kids = [] }
+}
+fn setN(mut a: Node, b: Node) -> void { a.n = b.n }
+type Keeper = class { let node: Node?  let other: Node?  mut fn init() { this.node = null  this.other = null } }
+type TwoHold = class { let h: Keeper  mut fn init(mut *h: Keeper) { this.h = h } }
+fn madeTree() -> Node { let r = new Node()  r.kids.push(new Node())  return r }
+fn hang(mut h: Keeper) { h.node!.kids[0u]!.kids.push(h.node) }
+fn hangTwo(mut t: TwoHold) { t.h.node!.kids[0u]!.kids.push(t.h.node) }
+// kept in a `mut` parameter, then a function value runs: it may have captured the parameter
+fn heldThenCalled(mut p: Keeper, mut g: fn() -> void) {
+    let n = madeTree()
+    p.node = n
+    g()
+    setN(n, n.kids[0u]!)
+}
+// a part of a parameter taken without `mut` is protected with it
+fn partOfProtected(n: Node) {
+    /// @Error(TCE481)
+    n.kids[0u]!.n = 1
+}
+// given to a function value, then another one runs
+fn givenThenCalled(mut g: fn(x: Node) -> void, mut h: fn() -> void) {
+    let n = madeTree()
+    g(n)
+    h()
+    setN(n, n.kids[0u]!)
+}
+// the function value may have put it into what the parameter holds
+fn givenThenOther(mut p: Keeper, mut g: fn(x: Node) -> void) {
+    let n = madeTree()
+    g(n)
+    setN(n, p.other!)
+}
+// given twice to one function value: it may have kept it the first time and write it the second
+fn givenTwice(mut g: fn(x: Node) -> void) {
+    let n = madeTree()
+    g(n)
+    g(n)
+}
+// a function value given a `mut` argument that holds it
+fn givenItsHolder(mut g: fn(mut x: Keeper) -> void) {
+    let n = madeTree()
+    let o = new Keeper()
+    o.node = n
+    g(o)
+    setN(n, n.kids[0u]!)
+}
+// a known callee makes it point back through a local that holds it
+fn heldByALocal() {
+    let n = madeTree()
+    let o = new Keeper()
+    o.node = n
+    hang(o)
+    setN(n, n.kids[0u]!)
+}
+// given to a function value, which may have put it into the parameter; a known callee then makes it point back
+fn givenThenHung(mut p: Keeper, mut g: fn(x: Node) -> void) {
+    let n = madeTree()
+    g(n)
+    hang(p)
+    setN(n, n.kids[0u]!)
+}
+// an interface method no class answers
+type Ticks = interface { fn tick() -> void }
+fn uncovered(mut p: Keeper, mut t: Ticks) {
+    let n = madeTree()
+    p.node = n
+    t.tick()
+    setN(n, n.kids[0u]!)
+}
+// kept in the receiver, then a function value the receiver holds runs
+type Svc = class {
+    let node: Node?
+    let cb: fn() -> void
+    let f: fn(xs: int[]) -> int
+    let total: int
+    mut fn init(mut *cb: fn() -> void, mut *f: fn(xs: int[]) -> int) { this.node = null  this.cb = cb  this.f = f  this.total = 0 }
+    fn heldThenOwnCallback() -> void {
+        let n = madeTree()
+        this.node = n
+        this.cb()
+        setN(n, n.kids[0u]!)
+    }
+    // the same array every round: the function value may have kept it in an earlier one
+    fn sameEachRound(k: int) -> void {
+        let xs: int[] = [k]
+        let i = 0
+        while i < k {
+            this.total = this.total + this.f(xs)
+            i = i + 1
+        }
+    }
+}
+// a write through one root lands in an object the body made and stored in another: the callers keep the two apart
+fn throughOther(mut p: Keeper, mut t: TwoHold) {
+    let n = madeTree()
+    p.node = n
+    hangTwo(t)
+    setN(n, n.kids[0u]!)
+}
+fn throughHeld(mut t: TwoHold, mut h: Keeper) {
+    let n = madeTree()
+    t.h.node = n
+    hang(h)
+    setN(n, n.kids[0u]!)
+}
+fn throughOtherInLambda(mut p: Keeper, mut t: TwoHold) {
+    let n = madeTree()
+    p.node = n
+    let k = fn(mut q: TwoHold) { hangTwo(q)  setN(n, n.kids[0u]!) }
+    k(t)
+}
+fn passesItOn(mut a: Keeper, mut b: TwoHold) { throughOther(a, b) }
+type Owner = class {
+    let h: Keeper
+    mut fn init(mut *h: Keeper) { this.h = h }
+    fn hangOwn() -> void { this.h.node!.kids[0u]!.kids.push(this.h.node) }
+    fn throughThis(mut p: Keeper) -> void {
+        let n = madeTree()
+        p.node = n
+        this.hangOwn()
+        setN(n, n.kids[0u]!)
+    }
+}
+fn oneInsideTheOther() {
+    let h = new Keeper()
+    throughOther(h, new TwoHold(h))
+    let h2 = new Keeper()
+    throughHeld(new TwoHold(h2), h2)
+    let h3 = new Keeper()
+    throughOtherInLambda(h3, new TwoHold(h3))
+    let h4 = new Keeper()
+    passesItOn(h4, new TwoHold(h4))
+    let h5 = new Keeper()
+    let o = new Owner(h5)
+    o.throughThis(h5)
+}
+// a lambda run here whose node points back
+fn lambdaBack() {
+    let n = new Node()
+    let c = new Node()
+    n.kids.push(c)
+    c.kids.push(n)
+    let k = fn() {
+        setN(n, n.kids[0u]!)
+    }
+    k()
+}
+// a lambda given with `mut` may give the object to code that writes it
+fn mutLambdaGivesItBack(mut sink: fn(mut f: fn() -> Node) -> void) {
+    let n = madeTree()
+    sink(fn() -> Node = n)
+    setN(n, n.kids[0u]!)
+}

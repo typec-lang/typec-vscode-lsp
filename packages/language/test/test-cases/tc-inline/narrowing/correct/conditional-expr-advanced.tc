@@ -1,0 +1,25 @@
+/// Test advanced conditional expression narrowing
+
+type Box = class {
+    let value: uint = 0
+}
+
+fn getDefault() -> uint {
+    return 0
+}
+
+/// Conditional expression narrows in true branch
+fn testConditionalTrueBranch(x: Box?) -> uint {
+    /// @Type(x): Box
+    return if x != null => x.value else getDefault()
+}
+
+/// Conditional expression narrows in else (false) branch
+fn testConditionalElseBranch(*x: Box?) -> Box {
+    if x == null {
+        return new Box()
+    }
+    /// @Type(x): Box
+    let y = x
+    return y
+}

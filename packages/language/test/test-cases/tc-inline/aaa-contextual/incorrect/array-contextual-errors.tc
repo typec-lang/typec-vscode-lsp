@@ -1,0 +1,174 @@
+// Test cases for array contextual typing errors
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+type Point = struct {
+    x: f32,
+    y: f32
+}
+
+// ERROR: Empty array without type context
+fn test1() {
+    // ERROR: Cannot infer type of empty array
+    let arr = []
+}
+
+// ERROR: Array element type mismatch
+fn test2() {
+    // ERROR: Cannot have mixed int and string in same array
+    let arr: int[] = [1, 2, "hello"]
+}
+
+// ERROR: Array type doesn't match declaration
+fn test3() {
+    // ERROR: Array of strings but declared as int[]
+    let arr: int[] = ["hello", "world"]
+}
+
+// ERROR: Nested array depth mismatch
+fn test4() {
+    // ERROR: Expected int[][] but got int[][][]
+    let matrix: int[][] = [[[1, 2], [3, 4]]]
+}
+
+// ERROR: Array with wrong struct element type
+fn test5() {
+    // ERROR: Point expects f32 but got int
+    let points: Point[] = [
+        {x: 1.0f, y: 2.0f},
+        {x: 3, y: 4.0f}
+    ]
+}
+
+// ERROR: Array in function parameter with wrong type
+fn sum(arr: int[]) -> int {
+    return 0
+}
+
+fn test6() {
+    // ERROR: Passing string[] where int[] expected
+    let total = sum(["hello", "world"])
+}
+
+// ERROR: Generic function array type mismatch
+fn map<T, U>(arr: T[], f: fn(a: T) -> U) -> U[] {
+    let result: U[] = []
+    return result
+}
+
+fn test7() {
+    // ERROR: Function expects int but array has strings
+    let result = map(["hello", "world"], fn(x: int) = x * 2)
+}
+
+// ERROR: Array of lambdas with wrong signature
+fn test8() {
+    // ERROR: Second lambda has wrong return type
+    let operations: fn(a: int) -> int[] = [
+        fn(x: int) = x + 1,
+        fn(x: int) = "hello"
+    ]
+}
+
+// ERROR: Multi-dimensional array element type mismatch
+fn test9() {
+    // ERROR: Inner arrays have mixed types
+    let grid: int[][] = [
+        [1, 2, 3],
+        ["a", "b", "c"]
+    ]
+}
+
+// ERROR: Array with nullable elements type mismatch
+fn test10() {
+    // ERROR: Array expects int? but got string
+    let arr: int?[] = [1, 2, "hello"]
+}
+
+// ERROR: Array return type mismatch
+fn makeArray() -> uint[] {
+    // ERROR: Returns int[] but declared as uint[]
+    return [1, 2, 3]
+}
+
+fn test11() {
+    let arr = makeArray()
+}
+
+// ERROR: Array with tuple elements type mismatch
+fn test12() {
+    // Invalid syntax.
+    /*let pairs: int, string)[] = [
+        (1, "one"),
+        ("two", 2)
+    ]*/
+}
+
+// ERROR: Array with variant elements wrong type
+fn test13() {
+    // ERROR: Cannot unify Result<int, never> with Result<string, never>
+    let results: Result<int, string>[] = [
+        Result.Ok(1),
+        Result.Ok("hello")
+    ]
+}
+
+// ERROR: Array filter with wrong predicate return type
+fn filter<T>(arr: T[], predicate: fn(a: T) -> bool) -> T[] {
+    let result: T[] = []
+    return result
+}
+
+fn test14() {
+    // ERROR: Predicate returns int instead of bool
+    let filtered = filter([1, 2, 3, 4], fn(x: int) = x * 2)
+}
+
+// ERROR: Array size mismatch in assignment
+fn test15() {
+    // ERROR: Array literal has wrong element types
+    let arr: uint[] = [1, 2, "three"]
+}
+
+// ERROR: Array with incompatible generic types
+fn test16() {
+    // ERROR: Result<int, string> not compatible with Result<int, bool>
+    let arr: Result<int, bool>[] = [
+        Result.Ok(1),
+        Result.Err("error")
+    ]
+}
+
+// ERROR: Nested array with wrong inner type
+fn test17() {
+    // ERROR: Inner arrays have wrong types
+    let nested: uint[][] = [
+        [1, 2],
+        ["hello", "world"]
+    ]
+}
+
+// ERROR: Array construction in lambda with wrong type
+fn test18() {
+    // ERROR: Lambda returns string[] but declared as int[]
+    let f: fn() -> int[] = fn() = ["hello", "world"]
+}
+
+// ERROR: Array method call with wrong type
+fn test19() {
+    let arr: int[] = [1, 2, 3]
+    // ERROR: map expects fn(int) -> T but got fn(string) -> string
+    // Note: This would be caught by method validation, not array validation
+}
+
+// ERROR: Complex nested structure with array type error
+fn test20() {
+    // ERROR: Inner Result has wrong error type
+    let complex: Result<Point[], string>[] = [
+        Result.Ok([{x: 1.0f, y: 2.0f}]),
+        Result.Err(404)
+    ]
+}

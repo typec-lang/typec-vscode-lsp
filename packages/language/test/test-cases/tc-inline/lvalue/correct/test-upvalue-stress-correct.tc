@@ -1,0 +1,89 @@
+// Stress test: complex read-only upvalue patterns must produce zero diagnostics
+
+fn apply(f: fn() -> void) -> void { f() }
+
+// 1. Closure factory — captures param, reads it in returned lambda
+fn make_adder(base: int) -> fn(int) -> int {
+    return fn(x: int) -> int = base + x
+}
+
+// 2. Multiple read-only captures inside one lambda
+fn test_multi_read() {
+    let a = 1
+    let b = 2
+    let c = 3
+    let f = fn() -> int = a + b + c
+}
+
+// 3. Deep nesting — each level reads from outer, never writes
+fn test_deep_read() {
+    let x = 10
+    let level1 = fn() -> int {
+        let level2 = fn() -> int {
+            let level3 = fn() -> int { return x * 2 }
+            return level3()
+        }
+        return level2()
+    }
+}
+
+// 4. Lambda writing to its OWN locals (not captures) is fine
+fn test_local_mutation() {
+    let x = 5
+    let f = fn() -> int {
+        let y = x + 1
+        y = y * 3
+        y = y - 2
+        return y
+    }
+}
+
+// 5. Captured variable used in compound expression (read-only)
+fn test_capture_in_expr() {
+    let multiplier = 7
+    let offset = 3
+    let f = fn(n: int) -> int = n * multiplier + offset
+}
+
+// 6. Higher-order: lambda passed as arg, only reads capture
+fn test_hof_read() {
+    let threshold = 5
+    let check = fn(n: int) -> bool = n > threshold
+    let nums: int[] = []
+}
+
+// 7. Closure factory from parameter
+fn make_multiplier(factor: int) -> fn(int) -> int {
+    return fn(x: int) -> int = x * factor
+}
+
+// 8. Named nested function reads capture
+fn test_named_nested_read() {
+    let base = 100
+    fn compute(x: int) -> int {
+        return base + x
+    }
+}
+
+// 9. Lambda parameter shadows captured name — writing to the param is fine
+fn test_shadow() {
+    let x = 5
+    // The 'mut x' here is the lambda parameter, not the outer 'x'
+    let f = fn(mut x: int) -> int {
+        x = x * 2
+        return x
+    }
+}
+
+// 10. Lambda that only reads multiple upvalues in a complex expression
+fn test_complex_read() {
+    let a = 1
+    let b = 2
+    let c = 3
+    let d = 4
+    let f = fn() -> int {
+        let sum = a + b
+        let product = c * d
+        return sum + product
+    }
+}

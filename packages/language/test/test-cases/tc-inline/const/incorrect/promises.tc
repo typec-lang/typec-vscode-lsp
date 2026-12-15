@@ -1,0 +1,715 @@
+/**
+ * Const group 16, the promises a call must keep (spec 3.7; design section 5d). A callee's
+ * effects on its parameters are summarized: what it writes through, what it keeps in
+ * mutable storage, what it calls. At a call, an unmarked argument stays apart from every
+ * write (TCE481); a const actual is not kept in a mutable slot (TCE195); a callback passed
+ * without `mut` does not write what it captures (TCE481); a closure read through const
+ * data does not write its captured graph (TCE481); a user `[]=` that writes its receiver
+ * is a write through the indexed value (TCE481); a pointer-backed opaque handle is an
+ * object (2.7.2).
+ */
+type In = struct { v: int }
+type P = struct { x: int, inner: In }
+type Resource = opaque<ptr>
+type Keeper = class {
+    let p: P
+    let xs: P[]
+    let ro: const P
+    mut fn init(*p: P) { this.p = p  this.xs = []  this.ro = p }
+    mut fn set(*p: P) { this.p = p }
+    mut fn setInner(*p: P) { this.p.inner = p.inner }
+    mut fn push(*p: P) { this.xs.push(p) }
+    mut fn keepVia(*p: P) { this.set(p) }
+    mut fn setThenWrite(*p: P) {
+        this.p = p
+        this.p.x = 1
+    }
+    mut fn pushThenWrite(*p: P) {
+        this.xs.push(p)
+        this.xs[0u].x = 1
+    }
+}
+type Cells = class {
+    let n: int
+    mut fn init() { this.n = 0 }
+    fn [](i: uint) -> int = this.n
+    mut fn []=(i: uint, v: int) { this.n = v }
+}
+type Sink = interface { mut fn []=(i: uint, v: int) }
+type Writer = interface { fn write() -> int }
+type Actions = struct { run: fn() -> void, read: fn() -> int }
+extern lib from "lib" = {
+    fn close(mut r: Resource) -> void
+    fn overlap(mut a: P, b: P) -> void
+}
+
+fn two(mut a: P, b: P) { a.x = b.x + 1 }
+fn twoIn(mut a: In, b: P) { a.v = b.x }
+fn inArray(xs: P[], mut b: P) { b.x = 1 }
+fn sepWrapped(mut a: P, b: P) { two(a, b) }
+fn run(f: fn() -> void) { f() }
+fn each(xs: int[], mut f: fn(x: int) -> void) { foreach x in xs { f(x) } }
+fn viaExtern(mut p: P, q: P) { lib.overlap(p, q) }
+
+// argument separation
+fn sepSame() {
+    let a: P = { x: 0, inner: { v: 0 } }
+    two(a, a)
+}
+fn sepAlias() {
+    let a: P = { x: 0, inner: { v: 0 } }
+    let b = a
+    two(a, b)
+}
+fn sepNested() {
+    let a: P = { x: 0, inner: { v: 0 } }
+    twoIn(a.inner, a)
+}
+fn sepElements() {
+    let xs: P[] = [{ x: 0, inner: { v: 0 } }, { x: 1, inner: { v: 1 } }]
+    two(xs[0u], xs[1u])
+}
+fn sepLiteral(mut x: P) {
+    inArray([x], x)
+}
+fn sepWrappedBad() {
+    let a: P = { x: 0, inner: { v: 0 } }
+    sepWrapped(a, a)
+}
+fn sepExtern(mut p: P) {
+    lib.overlap(p, p)
+    viaExtern(p, p)
+}
+
+// a const actual kept in a mutable slot
+fn retainConst(mut k: Keeper, c: const P) {
+    /// @Error(TCE195)
+    k.set(c)
+    /// @Error(TCE195)[+1:15:16]
+    k.setInner(c)
+    /// @Error(TCE195)
+    k.push(c)
+    /// @Error(TCE195)
+    k.keepVia(c)
+    /// @Error(TCE195)
+    let _other = new Keeper(c)
+}
+fn retainConstLocal() {
+    let const c: P = { x: 0, inner: { v: 0 } }
+    /// @Error(TCE195)
+    let _k = new Keeper(c)
+}
+
+// what a variable holds after a store
+fn retainedThenWrite(*xs: int[], mut out: int[][]) {
+    out.push(xs)
+    out[0u].push(1)
+}
+
+// callbacks and closures
+fn callbackWrites() {
+    let c: P = { x: 0, inner: { v: 0 } }
+    run(fn() { c.x = 1 })
+}
+fn callbackWritesInput() {
+    let xs = [1]
+    each(xs, fn(x) { xs.push(x) })
+}
+fn closureThroughConst() {
+    let counter: P = { x: 0, inner: { v: 0 } }
+    let actions: Actions = { run: fn() { counter.x = counter.x + 1 }, read: fn() -> int = counter.x }
+    let const view = actions
+    /// @Error(TCE481)
+    view.run()
+    let saved = view.run
+    /// @Error(TCE481)
+    saved()
+}
+
+// a user setter that writes its receiver, and an interface setter without `pure`
+fn setterWrites(c: Cells, s: Sink) {
+    /// @Error(TCE481)
+    c[0u] = 1
+    /// @Error(TCE481)
+    c[0u] += 1
+    /// @Error(TCE481)
+    s[0u] = 1
+}
+
+// a pointer-backed opaque handle
+fn handles(r: Resource) {
+    /// @Error(TCE481)
+    lib.close(r)
+    let const held = r
+    /// @Error(TCE481)
+    lib.close(held)
+}
+
+// a function value an opaque call returned may write what it captured: the receiver it
+// was reached through stays apart from the protected parameter, at each caller (3.7)
+type St = struct { n: int }
+type Maker = fn() -> fn(*St) -> St
+type Swapping = class {
+    let f: fn(*St) -> St
+    let make: Maker
+    let last: St
+    mut fn init(*f: fn(*St) -> St, *make: Maker) { this.f = f  this.make = make  this.last = { n: 0 } }
+    mut fn call(*a: St) -> void {
+        this.f = this.make()
+        let _r = this.f(a)
+    }
+}
+fn made(mk: Maker, *a: St) -> void {
+    let g = mk()
+    let _r = g(a)
+}
+fn madeOwnPart(mut *s: Swapping) -> void {
+    s.call(s.last)
+}
+let const globalMaker: Maker = fn() -> fn(*St) -> St = fn(*a: St) -> St = a
+fn madeNowhere(a: St) -> void {
+    let g = globalMaker()
+    let _r = g(a)
+}
+
+// what the function values an object holds captured is reached by a call through the object:
+// the obligation of 'call' (receiver apart from 'a') is checked against it at each caller (3.7)
+type Keeping = class {
+    let f: fn(*St) -> St
+    let make: Maker
+    let keep: St
+    mut fn init(*f: fn(*St) -> St, *make: Maker) { this.f = f  this.make = make  this.keep = { n: 0 } }
+    mut fn call(*a: St) -> void {
+        this.f = this.make()
+        let _r = this.f(a)
+    }
+    mut fn *tick() -> void {
+        this.f = this.make()
+        let _r = this.f(this.keep)
+    }
+    mut fn *viaTick(a: St) -> void { this.tick() }
+    mut fn setKeep(mut *k: St) -> void { this.keep = k }
+    mut fn install(mut *p: St) -> void {
+        this.make = fn() -> fn(*St) -> St = fn(*y: St) -> St { p.n = 1  return y }
+    }
+    fn *getF() -> fn(*St) -> St = this.f
+    mut fn installOwn() -> void {
+        this.make = fn() -> fn(*St) -> St = fn(*y: St) -> St { this.keep.n = 1  return y }
+    }
+    mut fn lambdaParameter() -> void {
+        let _l = fn(*x: St) -> void {
+            this.f = this.make()
+            let _r = this.f(x)
+        }
+    }
+}
+type KeepCaller = interface { mut fn call(*a: St) -> void }
+type KeepWrap = class {
+    let sw: Keeping
+    mut fn init(*sw: Keeping) { this.sw = sw }
+    mut fn outer(*a: St) -> void { this.sw.call(a) }
+}
+fn keepSame(*x: St) -> St = x
+fn keepMakeSame() -> fn(*St) -> St = keepSame
+fn writesTheArgument() -> void {
+    let p: St = { n: 0 }
+    let sw = new Keeping(keepSame, fn() -> fn(*St) -> St = fn(*y: St) -> St { p.n = 1  return y })
+    sw.call(p)
+}
+fn givenBack() -> void {
+    let p: St = { n: 0 }
+    let w = fn(*y: St) -> St { p.n = 1  return y }
+    let sw = new Keeping(keepSame, fn() -> fn(*St) -> St = w)
+    sw.call(p)
+}
+fn keptByAMethod() -> void {
+    let p: St = { n: 0 }
+    let sw = new Keeping(keepSame, keepMakeSame)
+    sw.install(p)
+    sw.call(p)
+}
+fn keptWritesWhatItHolds() -> void {
+    let p: St = { n: 0 }
+    let sw = new Keeping(keepSame, keepMakeSame)
+    sw.installOwn()
+    sw.setKeep(p)
+    sw.call(p)
+}
+fn throughInterface() -> void {
+    let p: St = { n: 0 }
+    let c: KeepCaller = new Keeping(keepSame, fn() -> fn(*St) -> St = fn(*y: St) -> St { p.n = 1  return y })
+    c.call(p)
+}
+fn throughAWrapper() -> void {
+    let p: St = { n: 0 }
+    let sw = new Keeping(keepSame, fn() -> fn(*St) -> St = fn(*y: St) -> St { p.n = 1  return y })
+    let w = new KeepWrap(sw)
+    w.outer(p)
+}
+fn throughAHelper() -> void {
+    let p: St = { n: 0 }
+    let sw = new Keeping(keepSame, fn() -> fn(*St) -> St = fn(*y: St) -> St { p.n = 1  return y })
+    sw.viaTick(p)
+}
+fn inALambda() -> void {
+    let p: St = { n: 0 }
+    let sw = new Keeping(keepSame, fn() -> fn(*St) -> St = fn(*y: St) -> St { p.n = 1  return y })
+    let l = fn(*x: St) -> void {
+        sw.call(x)
+    }
+    l(p)
+}
+fn passedOn(mut sw: Keeping, *x: St) -> void { sw.call(x) }
+fn passedOnCaller() -> void {
+    let p: St = { n: 0 }
+    let sw = new Keeping(keepSame, fn() -> fn(*St) -> St = fn(*y: St) -> St { p.n = 1  return y })
+    passedOn(sw, p)
+}
+// the body lets 'sw' hold 'x': no caller can show them apart, so 'sw' must hold no function value that writes
+fn storedFirst(mut sw: Keeping, mut *x: St) -> void {
+    sw.setKeep(x)
+    sw.call(x)
+}
+fn storedFirstCaller() -> void {
+    let p: St = { n: 0 }
+    let sw = new Keeping(keepSame, keepMakeSame)
+    sw.installOwn()
+    storedFirst(sw, p)
+}
+fn storedLocal(mut sw: Keeping) -> void {
+    let x: St = { n: 0 }
+    sw.setKeep(x)
+    sw.call(x)
+}
+
+// a function value reached through a parameter without 'mut': what it captured is part of
+// that parameter's protected graph, so the argument holds no function value that writes (3.7)
+type Hooks = struct { f: fn(int) -> void, data: St }
+fn dispatch(h: Hooks, x: int) -> void { h.f(x) }
+fn dispatchOn(h: Hooks) -> void { dispatch(h, 1) }
+fn dispatchLater(h: Hooks) -> void {
+    let l = fn(x: int) -> void { dispatch(h, x) }
+    l(1)
+}
+fn heldByGetter(i: Keeping, *j: St) -> void {
+    let _r = i.getF()(j)
+}
+fn hooksThatWrite() -> void {
+    let c: St = { n: 0 }
+    let h: Hooks = { f: fn(x: int) -> void { c.n = x }, data: { n: 0 } }
+    dispatch(h, 1)
+    dispatchOn(h)
+    dispatchLater(h)
+    let l = fn(x: int) -> void {
+        dispatch(h, x)
+    }
+    l(1)
+}
+fn getterThatWrites() -> void {
+    let p: St = { n: 0 }
+    let q: St = { n: 0 }
+    let sw = new Keeping(fn(*y: St) -> St { p.n = 1  return y }, keepMakeSame)
+    heldByGetter(sw, q)
+}
+
+// a parameter without 'mut' of a function value protects its argument during the call: what
+// the function writes, by itself or through what it captured, stays apart from it (3.7)
+type OwnTree = struct { v: int, kids: OwnTree[] }
+type OwnSlot = struct { cb: fn(St) -> void }
+fn ownWrap(mut f: fn(St) -> void, mut x: St) { f(x) }
+fn ownMaker(mut *p: St) -> fn(St) -> void = fn(x: St) { p.n = 1 }
+fn ownDirect(mut p: St) {
+    let action = fn(x: St) { p.n = 1 }
+    action(p)
+}
+fn ownThroughMut(mut p: St) {
+    let action = fn(x: St) { p.n = 1 }
+    ownWrap(action, p)
+}
+fn ownInAField(mut p: St) {
+    let h: OwnSlot = { cb: fn(x: St) { p.n = 1 } }
+    h.cb(p)
+}
+fn ownInAnArray(mut p: St) {
+    let hs: (fn(St) -> void)[] = [fn(x: St) { p.n = 1 }]
+    hs[0](p)
+}
+fn ownGivenBack(mut p: St) {
+    let a = ownMaker(p)
+    a(p)
+    ownMaker(p)(p)
+}
+fn ownInsideTheArgument(mut p: St) {
+    let b = { inner: p }
+    let action = fn(x: { inner: St }) { p.n = 1 }
+    action(b)
+}
+fn ownMaybeInside(mut p: OwnTree) {
+    let action = fn(x: OwnTree) { p.v = 1 }
+    action(p.kids[0])
+}
+fn ownOther(mut p: St, q: St) {
+    let action = fn(x: St) { p.n = 1 }
+    action(q)
+}
+fn ownOtherCaller() {
+    let s: St = { n: 0 }
+    ownOther(s, s)
+}
+fn ownNested(mut p: St) {
+    let action = fn(x: St) { p.n = 1 }
+    let again = fn(y: St) { action(y) }
+    let outer = fn(mut z: St) { again(z) }
+    outer(p)
+}
+fn ownNoArguments(mut p: St) {
+    let a = fn() { p.n = 1 }
+    let b = fn(x: St) { a() }
+    b(p)
+}
+fn ownThroughAnAlias(mut p: St) {
+    let l = fn(x: St) { let q = p  q.n = 1 }
+    l(p)
+}
+fn ownCapturedCallee(mut f: fn(St) -> void, mut p: St) {
+    let b = fn(x: St) { f(x) }
+    b(p)
+}
+fn ownCapturedCalleeCaller(mut p: St) {
+    ownCapturedCallee(fn(x: St) { p.n = 1 }, p)
+}
+type OwnSender = class {
+    let cb: fn(St) -> void
+    let keep: St
+    mut fn init(mut *cb: fn(St) -> void) { this.cb = cb  this.keep = { n: 0 } }
+    fn *handler() -> fn(St) -> void = fn(x: St) { this.cb(x) }
+    fn *get() -> fn(St) -> void = this.cb
+    fn run(mut x: St) -> void { this.cb(x) }
+    fn runUnmarked(x: St) -> void { this.cb(x) }
+    fn own() -> void { this.cb(this.keep) }
+    fn viaOwn() -> void { this.own() }
+    mut fn installOwn() -> void { this.cb = fn(x: St) { this.keep.n = 1 } }
+}
+fn ownHeld(mut p: St) {
+    let c = new OwnSender(fn(x: St) { p.n = 1 })
+    c.handler()(p)
+    c.get()(p)
+    c.run(p)
+    c.runUnmarked(p)
+}
+fn ownDataWritten() {
+    let c = new OwnSender(fn(x: St) { })
+    c.installOwn()
+    c.own()
+    c.viaOwn()
+}
+fn ownKeptWritesItsObject() -> void {
+    let p: St = { n: 0 }
+    let sw = new Keeping(keepSame, keepMakeSame)
+    sw.installOwn()
+    sw.viaTick(p)
+}
+
+// a callback given without `mut` protects what it captured during the call: no write of the
+// callee, through another parameter, its receiver or a capture, may reach it (3.7)
+type ProtBox = struct { inner: St }
+type ProtHolder = struct { get: fn() -> St }
+type ProtSrc = interface {
+    fn reducer() -> fn(*St) -> St
+    fn next() -> St
+}
+fn protEach(f: fn() -> int, mut c: St) { c.n = f() }
+fn protOuter(f: fn() -> int, mut c: St) { protEach(f, c) }
+fn protWrap(f: fn(St) -> void, x: St) { f(x) }
+fn protPassOn(mut g: fn(St) -> void, y: St) { protWrap(g, y) }
+fn protTwo(mut f: fn() -> void, g: fn() -> int) { f() }
+type ProtCounter = class {
+    let v: int
+    let cb: fn(St) -> void
+    mut fn init(mut *cb: fn(St) -> void) { this.v = 0  this.cb = cb }
+    mut fn update(f: fn(int) -> int) { this.v = f(this.v) }
+    mut fn outerUpdate(f: fn(int) -> int) { this.update(f) }
+    fn get() -> int = this.v
+    fn forwards(mut p: St) {
+        let l = fn(x: St) { this.cb(x) }
+        protWrap(l, p)
+    }
+    mut fn selfUpdate() {
+        this.update(fn(v: int) -> int = v + this.v)
+    }
+}
+fn protReads(mut p: St) {
+    protEach(fn() -> int = p.n, p)
+}
+fn protInAHolder(mut p: St) {
+    let b: ProtBox = { inner: p }
+    protEach(fn() -> int = b.inner.n, p)
+}
+fn protThroughAWrapper(mut p: St) {
+    protOuter(fn() -> int = p.n, p)
+}
+fn protCallsAnother(mut p: St) {
+    let inner = fn() -> int = p.n
+    let reads = fn() -> int = inner()
+    protEach(reads, p)
+}
+fn protOfALambda(mut p: St) {
+    let l = fn(f: fn() -> int, mut c: St) { c.n = f() }
+    l(fn() -> int = p.n, p)
+}
+fn protWrittenCapture(mut p: St) {
+    let act = fn(g: fn() -> int) { p.n = g() }
+    act(fn() -> int = p.n)
+}
+fn protReceiver() {
+    let c = new ProtCounter(fn(x: St) { })
+    c.update(fn(v: int) -> int = v + c.get())
+    c.outerUpdate(fn(v: int) -> int = v + c.get())
+}
+fn protTwoCallbacks(mut p: St) {
+    protTwo(fn() { p.n = 1 }, fn() -> int = p.n)
+}
+
+// a function value that writes, given on as a callback through a parameter without `mut` (3.7)
+fn protForwardsAnother(mut p: St) {
+    let q: St = { n: 0 }
+    let c = new ProtCounter(fn(x: St) { q.n = 1 })
+    c.forwards(p)
+}
+fn protPassedOn(mut p: St) {
+    let q: St = { n: 0 }
+    protPassOn(fn(x: St) { q.n = 1 }, p)
+}
+
+// a write to an object a call whose targets are not known returned: a parameter without `mut`
+// may reach it (3.7)
+fn protGivenBack(mut h: ProtHolder) { let r = h.get()  r.n = 1 }
+fn protDirectWrite(p: St, mut h: ProtHolder) {
+    let r = h.get()
+    r.n = 1
+}
+fn protInterfaceResult(p: St, mut s: ProtSrc) {
+    let r = s.next()
+    r.n = 1
+}
+fn protInAnArray(ps: St[], mut h: ProtHolder) {
+    let r = h.get()
+    r.n = 1
+}
+fn protHelperWrite(p: St, mut h: ProtHolder) {
+    protGivenBack(h)
+}
+fn protHelperAsAValue(p: St, mut h: ProtHolder) {
+    let g = protGivenBack
+    g(h)
+}
+
+// a function value an opaque call returned, called with the data of the object that holds it (3.7)
+type ProtStore = class {
+    let s: St
+    let r: fn(*St) -> St
+    mut fn init(mut *r: fn(*St) -> St) { this.s = { n: 0 }  this.r = r }
+    mut fn *tick() { this.s = this.r(this.s) }
+}
+fn protUnknownReducer(mut src: ProtSrc) {
+    let st = new ProtStore(src.reducer())
+    st.tick()
+}
+
+// a write a called lambda (or nested `fn`) makes through a captured parameter is a write of its maker (3.7)
+fn gapWriter(mut a: St, b: St) { a.n = b.n }
+fn gapRun(mut f: fn() -> void) { f() }
+fn gapCalledLambda(mut p: St, q: St) { let a = fn() { p.n = 1 }  a() }
+fn gapLambdaGiven(mut p: St, q: St) { gapRun(fn() { p.n = 1 }) }
+fn gapLambdaInLambda(mut p: St, q: St) { let a = fn() { p.n = 1 }  let b = fn() { a() }  b() }
+fn gapNestedFn(mut p: St, q: St) { fn inner() { p.n = 1 }  inner() }
+type GapKeeper = class { let p: St  let count: int  mut fn init(mut *p: St) { this.p = p  this.count = 0 } }
+fn gapHeldWrite(mut k: GapKeeper, q: St) { let a = fn() { k.p.n = 1 }  a() }
+fn gapCallsParameter(f: fn() -> void) { let a = fn() { f() }  a() }
+fn gapMakerCallers() {
+    let s: St = { n: 0 }
+    gapCalledLambda(s, s)
+    gapLambdaGiven(s, s)
+    gapLambdaInLambda(s, s)
+    gapNestedFn(s, s)
+    let k = new GapKeeper(s)
+    gapHeldWrite(k, s)
+    gapCallsParameter(fn() { s.n = 1 })
+}
+
+// inside a lambda, a call that writes one captured variable and protects another (3.7)
+fn gapCapturedPair() {
+    let p: St = { n: 0 }
+    let q = p
+    let same = fn() {
+        gapWriter(p, p)
+    }
+    let alias = fn() {
+        gapWriter(p, q)
+    }
+    same()
+    alias()
+    let own = fn(mut x: St) { gapWriter(p, x) }
+    own(p)
+}
+fn gapCapturedParameters(mut a: St, b: St) {
+    let l = fn() { gapWriter(a, b) }
+    l()
+}
+fn gapCapturedParametersCaller() {
+    let s: St = { n: 0 }
+    gapCapturedParameters(s, s)
+}
+
+// a lambda `init` keeps that writes through `this`: the new object holds a function value that writes the object (3.7)
+type GapOwn = class {
+    let cb: fn(St) -> void
+    let keep: St
+    mut fn init() { this.keep = { n: 0 }  this.cb = fn(x: St) { this.keep.n = 1 } }
+    fn own() -> void { this.cb(this.keep) }
+}
+fn gapMakeOwn() -> GapOwn = new GapOwn()
+fn gapInitInstalls() {
+    let c = new GapOwn()
+    c.own()
+    new GapOwn().own()
+    let d = gapMakeOwn()
+    d.own()
+    let xs = [new GapOwn()]
+    xs[0].own()
+}
+
+// a local bound to a parameter of function type is that function value (3.7)
+fn gapAlias(f: fn(St) -> void, mut x: St) { let g = f  g(x) }
+fn gapAliasBranch(f: fn(St) -> void, mut x: St, c: bool) { let g = if c => f else fn(y: St) {}  g(x) }
+fn gapAliasMut(mut f: fn(St) -> void, mut x: St) { let g = f  g(x) }
+fn gapAliasResult(f: fn() -> St) {
+    let g = f
+    let r = g()
+    r.n = 1
+}
+fn gapAliasCallers(mut p: St) {
+    let q: St = { n: 0 }
+    gapAlias(fn(x: St) { p.n = 1 }, p)
+    gapAlias(fn(x: St) { p.n = 1 }, q)
+    gapAliasBranch(fn(x: St) { p.n = 1 }, p, true)
+    gapAliasMut(fn(x: St) { p.n = 1 }, p)
+}
+
+// a function value read out of an object and given without `mut`: what it captured before the call is protected (3.7)
+type GapAcc = class {
+    let total: int
+    let cb: fn() -> int
+    mut fn init(mut *cb: fn() -> int) { this.total = 0  this.cb = cb }
+    fn keepInto(mut p: St) { protEach(this.cb, p) }
+}
+type GapBox = struct { inner: St }
+fn gapHeldCallback(mut p: St) {
+    let a = new GapAcc(fn() -> int = p.n)
+    a.keepInto(p)
+    let b: GapBox = { inner: { n: 0 } }
+    let c = new GapAcc(fn() -> int = b.inner.n)
+    c.keepInto(b.inner)
+}
+fn gapHeldCallbackOuter(mut a: GapAcc, mut p: St) { a.keepInto(p) }
+fn gapHeldCallbackOuterCaller(mut p: St) {
+    let a = new GapAcc(fn() -> int = p.n)
+    gapHeldCallbackOuter(a, p)
+}
+
+// a function value a method without a body here returned, called with an argument that is not a new object of this body (3.7)
+fn gapMadeWithItsOwn(mut src: ProtSrc) {
+    let r = src.reducer()
+    r(src.next())
+}
+fn gapMadeWithAnother(mut src: ProtSrc, mut other: ProtSrc) {
+    let r = src.reducer()
+    r(other.next())
+}
+fn gapMadeWithParameter(mut src: ProtSrc, mut *q: St) {
+    let r = src.reducer()
+    r(q)
+}
+fn gapMadeDirectly(mut src: ProtSrc) {
+    src.reducer()(src.next())
+}
+
+// a parameter without `mut` that holds a function value, or is one, reaches what that value captured (3.7)
+fn gapHolderProtected(p: ProtHolder, mut h: ProtHolder) {
+    let r = h.get()
+    r.n = 1
+}
+fn gapCallbackProtected(p: fn() -> St, mut h: ProtHolder) {
+    let r = h.get()
+    r.n = 1
+}
+fn gapHoldersProtected(p: ProtHolder[], mut h: ProtHolder) {
+    let r = h.get()
+    r.n = 1
+}
+
+// a written receiver beside an argument taken without `mut` (3.7): the same object, data the receiver holds
+type RcvBag = class {
+    let total: int
+    let keep: St
+    mut fn init() { this.total = 0  this.keep = { n: 0 } }
+    mut fn bump(x: St) { this.keep.n = x.n }
+    mut fn merge(o: RcvBag) { this.total = o.total }
+    mut fn selfMerge() {
+        this.merge(this)
+    }
+}
+fn rcvSame() {
+    let c = new RcvBag()
+    c.merge(c)
+}
+fn rcvHeld() {
+    let b = new RcvBag()
+    b.bump(b.keep)
+    let k = b.keep
+    b.bump(k)
+}
+// a holder that keeps what its function value gave back: the next call passes it to the function that writes it
+type RcvTicker = class {
+    let s: St
+    let all: St[]
+    let r: fn(*St) -> St
+    mut fn init(mut *r: fn(*St) -> St) { this.s = { n: 0 }  this.all = []  this.r = r }
+    mut fn *tick() { this.s = this.r(this.s) }
+    mut fn *tickVia() { let n = this.r(this.s)  this.s = n }
+    mut fn *tickPush() { this.all.push(this.r(this.s)) }
+    fn *tickAll() { foreach x in this.all { this.r(x) } }
+    mut fn *outer() { this.tick() }
+}
+fn rcvGivesBack() {
+    let seen: St = { n: 0 }
+    let st = new RcvTicker(fn(s: St) -> St { seen.n = seen.n + 1  return seen })
+    st.tick()
+    st.tick()
+}
+fn rcvGivesBackVia() {
+    let seen: St = { n: 0 }
+    let st = new RcvTicker(fn(s: St) -> St { seen.n = seen.n + 1  return seen })
+    st.tickVia()
+    st.tickVia()
+}
+fn rcvGivesBackPushed() {
+    let seen: St = { n: 0 }
+    let st = new RcvTicker(fn(s: St) -> St { seen.n = seen.n + 1  return seen })
+    st.tickPush()
+    st.tickAll()
+}
+fn rcvGivesBackOuter() {
+    let seen: St = { n: 0 }
+    let st = new RcvTicker(fn(s: St) -> St { seen.n = seen.n + 1  return seen })
+    st.outer()
+    st.outer()
+}
+fn rcvGivesBackLoop(n: int) {
+    let seen: St = { n: 0 }
+    let st = new RcvTicker(fn(s: St) -> St { seen.n = seen.n + 1  return seen })
+    let i = 0
+    while i < n { st.tick()  i = i + 1 }
+}
+
+fn main() -> int { return 0 }

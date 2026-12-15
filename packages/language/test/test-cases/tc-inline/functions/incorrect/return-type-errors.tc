@@ -1,0 +1,96 @@
+/**
+ * Test cases that SHOULD produce return type errors
+ * These are intentionally invalid to test validation
+ */
+
+// ERROR: Can't infer common type - int vs string
+fn badMixedTypes(n: uint) {
+    return match n {
+        0 => 42,
+        _ => "oops"
+    }
+}
+
+// ERROR: Can't infer common type - different struct fields with different types
+fn badStructTypes(n: uint) {
+    return match n {
+        0 => {x: 1, y: 2},
+        _ => {x: 1, y: 2}
+    }
+}
+
+// ERROR: Declared type doesn't match inferred type
+fn badDeclaredType() -> string {
+    /// @Error: Return type mismatch
+    return 42
+}
+
+// VALID: Can infer successfully
+fn goodInferred(n: uint) {
+    /// @NoError
+    return match n {
+        0 => 1,
+        _ => 2
+    }
+}
+
+// VALID: Declared type matches inferred type
+fn goodDeclared() -> uint {
+    /// @NoError
+    return 42
+}
+
+fn main() -> void {
+    let a = goodInferred(0)
+    let b = goodDeclared()
+}
+
+
+/// @Error(TCE041): Function return type mismatch
+fn getValues1() -> uint[] = match 1 {
+    0 => 1,
+    1 => 1,
+    _ => 0
+}
+
+
+/// @Error(TCE041): Function return type mismatch
+fn getValues2() -> uint[] = 1
+
+type X = class {
+    /// @Error(TCE045): Method return type mismatch
+    fn test() -> uint[] = 1 
+}
+// A function that calls itself declares its result type (2.5.1), also with '-> const' alone
+/// @Error(TCE05017): Function 'anotherFib' calls itself: declare its result type
+fn anotherFib(n: uint) =
+	match n {
+		0 => 0u,
+		1 => 1u,
+		_ => anotherFib(n - 1) + anotherFib(n - 2),
+	}
+
+/// @Error(TCE05017): Function 'fiiib' calls itself: declare its result type
+fn fiiib(n: uint) {
+	if n < 2 {
+		return 0u
+	}
+	return fiiib(n - 1) + fiiib(n - 2)
+}
+
+/// @Error(TCE05017): Function 'constDown' calls itself: declare its result type
+fn constDown(n: int) -> const = if n == 0 => 0 else constDown(n - 1)
+
+type Counter = class {
+    /// @Error(TCE05017): Method 'down' calls itself: declare its result type
+    fn down(n: int) -> const = if n == 0 => 0 else this.down(n - 1)
+    /// @Error(TCE05017): Method 'ping' calls itself: declare its result type
+    fn ping(n: int) -> const = if n == 0 => 0 else this.pong(n - 1)
+    /// @Error(TCE05017): Method 'pong' calls itself: declare its result type
+    fn pong(n: int) -> const = if n == 0 => 1 else this.ping(n - 1)
+    /// @NoError
+    fn declared(n: int) -> int = if n == 0 => 0 else this.declared(n - 1)
+}
+
+/// @NoError
+fn declaredDown(n: int) -> int = if n == 0 => 0 else declaredDown(n - 1)

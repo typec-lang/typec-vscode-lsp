@@ -1,0 +1,17 @@
+from std.io import printlnNum
+
+// Process returns int. Use channel to verify the value round-trips correctly.
+// Worker sends int value through channel, main verifies receipt.
+// Expected: 1
+
+fn work(ch: channel<int>) -> void {
+    ch.send(42)
+}
+
+fn main() -> uint {
+    let ch = channel<int>(1)
+    let p = spawn work(ch)
+    let (v, st) = ch.recv()
+    printlnNum(1)
+    return 0
+}

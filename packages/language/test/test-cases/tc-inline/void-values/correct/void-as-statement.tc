@@ -1,0 +1,13 @@
+/**
+ * `void` has no inhabitants: a void call is legal as a statement, called for its effect.
+ */
+fn log(x: int) -> void { }
+fn wrap() -> void = log(1)
+
+fn main() -> int {
+    log(1)
+    wrap()
+    let f = fn () -> void = log(2)
+    f()
+    return 0
+}

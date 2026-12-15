@@ -1,0 +1,41 @@
+from std.io import printlnNum
+
+// Select in a foreach loop with many iterations.
+// 2 channels, 2 producers each sending 5000 sequential values (0..4999).
+// Worker does 10000 selects, summing all values.
+// Expected: 2 * (4999 * 5000 / 2) = 24995000
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i)
+    }
+}
+
+fn worker(ch1: channel<uint>, ch2: channel<uint>, total: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        select {
+            v1 << ch1 => sum = sum + v1,
+            v2 << ch2 => sum = sum + v2
+        }
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch1 = channel<uint>(256)
+    let ch2 = channel<uint>(256)
+    let count: uint = 5000
+
+    spawn producer(ch1, count)
+    spawn producer(ch2, count)
+
+    let p = spawn worker(ch1, ch2, count * 2)
+    let (result, status) = p.await()
+
+    // Each producer sends 0+1+2+...+4999 = 12497500
+    // Total = 24995000
+    printlnNum(result)
+
+    return 0
+}

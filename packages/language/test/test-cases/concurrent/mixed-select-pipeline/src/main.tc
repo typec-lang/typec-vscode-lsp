@@ -1,0 +1,48 @@
+from std.io import printlnNum
+
+// Pipeline where select stage reads from 2 input channels, forwards to output.
+// 2 input producers (100 each, value=1) -> select-stage (200 selects) -> output.
+// Consumer reads 200 values from output and sums. Expected: 200.
+
+fn input_producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(1)
+    }
+}
+
+fn select_stage(in1: channel<uint>, in2: channel<uint>, out: channel<uint>, total: uint) -> void {
+    foreach i in 0, total, 1 {
+        select {
+            v1 << in1 => out.send(v1),
+            v2 << in2 => out.send(v2)
+        }
+    }
+}
+
+fn consumer(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let in1 = channel<uint>(128)
+    let in2 = channel<uint>(128)
+    let out = channel<uint>(128)
+    let per_producer: uint = 100
+    let total: uint = 200
+
+    spawn input_producer(in1, per_producer)
+    spawn input_producer(in2, per_producer)
+    spawn select_stage(in1, in2, out, total)
+    let p = spawn consumer(out, total)
+    let (result, status) = p.await()
+
+    // Expected: 200
+    printlnNum(result)
+
+    return 0
+}

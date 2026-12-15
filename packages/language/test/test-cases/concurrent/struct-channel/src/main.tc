@@ -1,0 +1,40 @@
+from std.io import printlnNum
+
+// Test 5: Sending structs through channels.
+// Exercises export table, foreign refs, and cross-process GC.
+
+fn producer(ch: channel<{x: uint, y: uint}>, start: uint, count: uint) -> void {
+    foreach i in start, start + count, 1 {
+        ch.send({x: i, y: i * 2})
+    }
+}
+
+fn consumer(ch: channel<{x: uint, y: uint}>, total: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val.x + val.y
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<{x: uint, y: uint}>(128)
+    let per_producer: uint = 100
+    let num_producers: uint = 5
+
+    // 5 producers, each sends 100 structs
+    foreach i in 0, num_producers, 1 {
+        spawn producer(ch, i * per_producer, per_producer)
+    }
+
+    // Consumer reads all 500 structs
+    let p = spawn consumer(ch, num_producers * per_producer)
+    let (result, status) = p.await()
+
+    // Each struct {x: i, y: i*2} contributes 3*i
+    // Sum of 3*i for i in 0..499 = 3 * (499*500/2) = 3 * 124750 = 374250
+    printlnNum(result)
+
+    return 0
+}

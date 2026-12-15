@@ -1,0 +1,69 @@
+/**
+ * Test: String enum types should be assignable to string type
+ * 
+ * String enums are subtypes of string, so they should be assignable to:
+ * - string type
+ * - freshly constructed fields typed as string
+ * - freshly constructed array elements typed as string
+ */
+
+// Single-value string enum (from struct field)
+type AstNode = {
+    _type: string
+}
+
+type VarDecl = {
+    _type: "VarDecl",
+    varName: string,
+    varType: string
+}
+
+// Test 1: Direct assignment of string enum to string variable
+let const c: "VarDecl" = "VarDecl"
+let const z: string = c  // Should work: "VarDecl" (string enum) → string
+
+// Test 2: Struct with string enum field assignable to struct with string field
+// (The extra-field form of this literal is an error, literal.unknown-field: see
+// literals/incorrect/struct-literal-unknown-field.tc.)
+let const v1: AstNode = {_type: "VarDecl"}
+let const v2: VarDecl = {_type: "VarDecl", varName: "v2", varType: "uint"}
+
+// Test 3: Arrays with string enum elements assignable to arrays of string
+let const nodes1: AstNode[] = [v1]
+let const nodes2: AstNode[] = [{_type: v2._type}]  // A new string slot receives the tag value.
+
+// Test 4: Multi-value string enum to string
+type Color = "red" | "green" | "blue"
+let const color1: Color = "red"
+let const colorStr: string = color1  // Should work: Color → string
+
+// Test 5: String enum in function parameters
+fn printNode(node: AstNode) = node._type
+
+let const testNode: VarDecl = {_type: "VarDecl", varName: "test", varType: "int"}
+let const result = printNode({_type: testNode._type})  // Construct the argument slot explicitly.
+
+// Test 6: Nested string enum in complex types
+type NodeList = {
+    nodes: AstNode[]
+}
+
+type VarDeclList = {
+    nodes: VarDecl[]
+}
+
+// [v1, v2] alone has no common element type: `_type` is string in one and "VarDecl" in
+// the other, and a compatible but non-identical field ends the common prefix (3.4.4).
+// The expected element type gives the literal its type instead. The values are plain locals:
+// a read of a `let const` name is read-only (3.7) and does not fit a mutable element.
+fn nestedLists() -> uint {
+    let n1: AstNode = {_type: "VarDecl"}
+    let n2: VarDecl = {_type: "VarDecl", varName: "n2", varType: "uint"}
+    let bothNodes: AstNode[] = [n1, {_type: n2._type}]
+    /// @Type(list1): struct { nodes: AstNode[] }
+    let list1 = {nodes: bothNodes}
+    let list2: VarDeclList = {nodes: [n2]}
+    return list1.nodes.length + list2.nodes.length
+}
+// VarDeclList → NodeList is NOT allowed: `nodes` is an array, a mutable position
+// (see mutable-position-invariance/incorrect)

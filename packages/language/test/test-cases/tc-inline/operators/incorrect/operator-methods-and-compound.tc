@@ -1,0 +1,57 @@
+/**
+ * expr.bad-operand (2.9.3): an operator method found on the left operand, a compound
+ * assignment `a op= b` judged as `a = a op b`, unary and step operators, ordering between
+ * an enum and a number, a missing index setter; expr.bad-concatenation (2.9.6) for a class
+ * without `+` joined with a string; expr.incompatible-comparison (2.9.4) for an enum and a number.
+ */
+type U = class { let n: int  mut fn init(n: int) { this.n = n }  fn -() -> int = 0 - this.n }
+type B = class {
+    let n: int
+    mut fn init(n: int) { this.n = n }
+    fn +(o: int) -> B = new B(this.n + o)
+}
+type Pt = struct { x: int }
+prototype Pt { fn -() -> Pt = {x: 0 - this.x} }
+type E = enum { A, B }
+type P = enum as int { Low, High }
+type G = class { let v: int  mut fn init() { this.v = 0 }  fn [](i: int) -> int = this.v }
+type Plain = class { mut fn init() {} }
+
+fn compound(mut u: U, b: B, mut bb: B, mut p: Pt, q: Pt, mut s: string, mut e: E, mut x: int) {
+    /// @Error(TCE010)
+    u -= u
+    /// @Error(TCE010)
+    bb += b
+    /// @Error(TCE010)
+    p -= q
+    /// @Error(TCE013)
+    s -= "x"
+    /// @Error(TCE013)
+    e |= E.B
+    /// @Error(TCE380)
+    x += 1.5
+}
+
+fn unary(mut b: B, mut e: E) -> int {
+    /// @Error(TCE013)
+    let n = -b
+    /// @Error(TCE013)
+    let m = b++
+    /// @Error(TCE013)
+    e++
+    return 0
+}
+
+fn others(g: G, c: Plain) -> int {
+    /// @Error(TCE013)
+    let a = P.Low < 1
+    /// @Error(TCE014)
+    let b = E.A == 0
+    /// @Error(TCE014)
+    let d = P.Low == 0
+    /// @Error(TCE013)
+    g[1] = 5
+    /// @Error(TCE012)
+    let f = c + "c"
+    return 0
+}

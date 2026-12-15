@@ -1,0 +1,76 @@
+// Type guards with generics (spec 2.5.6): the guard type may use the function's type
+// parameters and must still be one the parameter can hold.
+
+// ============================================================
+// GENERIC TYPE GUARDS
+// ============================================================
+
+/// @Type(isArrayOf): fn<T>(x: T[]?) -> x is T[]
+fn isArrayOf<T>(x: T[]?) -> x is T[] {
+    return x != null
+}
+
+// Type guard with generic instantiation - must provide matching type
+/// @NoError
+let const arrayChecker: fn(x: uint[]?) -> x is uint[] = isArrayOf<uint>
+
+/// @NoError
+let const stringArrayChecker: fn(x: string[]?) -> x is string[] = isArrayOf<string>
+
+// ============================================================
+// GENERIC PARAMETER IN TYPE GUARD
+// ============================================================
+
+/// @Type(isOfType): fn<T>(value: T?, target: T) -> value is T
+fn isOfType<T>(value: T?, target: T) -> value is T {
+    return value != null
+}
+
+// Should work with concrete types
+/// @NoError
+let const numberTypeChecker: fn(value: uint?, target: uint) -> value is uint = isOfType<uint>
+
+// ============================================================
+// TYPE GUARD WITH GENERIC CONSTRAINTS
+// ============================================================
+
+type Serializable = interface {
+    fn serialize() -> string
+}
+
+/// @Type(isSerializable): fn<T: Serializable>(x: Serializable) -> x is T: Serializable
+fn isSerializable<T: Serializable>(x: Serializable) -> x is T {
+    return x is T
+}
+
+// ============================================================
+// VARIANT TYPE GUARDS
+// ============================================================
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+/// @Type(isOk): fn<T, E>(x: Result<T, E>) -> x is Result.Ok<T, E>
+fn isOk<T, E>(x: Result<T, E>) -> x is Result.Ok<T, E> {
+    return x is Result.Ok<T, E>
+}
+
+/// @NoError
+let const okChecker: fn(x: Result<uint, string>) -> x is Result.Ok<uint, string> = isOk<uint, string>
+
+// ============================================================
+// NARROWING WITH GENERICS
+// ============================================================
+
+/// @Type(isPresent): fn<T>(x: T?) -> x is T
+fn isPresent<T>(x: T?) -> x is T {
+    return x != null
+}
+
+/// @NoError
+let const specificChecker: fn(x: "foo"?) -> x is "foo" = isPresent<"foo">
+
+/// @Type(test): fn(x: { x: uint }?) -> x is { x: uint }
+let const test = isPresent<{x: uint}>

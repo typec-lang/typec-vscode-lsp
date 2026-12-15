@@ -1,0 +1,24 @@
+/// Test null check with reversed operand order: `null == x` and `null != x`
+
+type Box = class {
+    let value: uint = 0
+}
+
+/// `null != x` should narrow x to non-null
+fn testNullNotEqualReversed(x: Box?) -> void {
+    if null != x {
+        /// @Type(x): Box
+        let const y = x
+    }
+}
+
+/// `null == x` should narrow x to null in true branch
+fn testNullEqualReversed(x: Box?) -> void {
+    if null == x {
+        /// @Type(x): null
+        let const y = x
+    } else {
+        /// @Type(x): Box
+        let const z = x
+    }
+}

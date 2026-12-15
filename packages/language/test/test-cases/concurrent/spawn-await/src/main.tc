@@ -1,0 +1,40 @@
+from std.io import printlnNum
+
+// Test 1: Basic spawn and await with scalar values.
+// Spawns multiple workers, each computing a simple value, awaits all.
+
+fn add(a: uint, b: uint) -> uint {
+    return a + b
+}
+
+fn multiply(a: uint, b: uint) -> uint {
+    return a * b
+}
+
+fn compute(x: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, x, 1 {
+        sum = sum + i
+    }
+    return sum
+}
+
+fn main() -> uint {
+    // Spawn workers with different computations
+    let p1 = spawn add(10, 20)
+    let p2 = spawn multiply(5, 7)
+    let p3 = spawn compute(100)
+    let p4 = spawn add(100, 200)
+    let p5 = spawn multiply(11, 11)
+
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+    let (r3, s3) = p3.await()
+    let (r4, s4) = p4.await()
+    let (r5, s5) = p5.await()
+
+    // Expected: 30 + 35 + 4950 + 300 + 121 = 5436
+    printlnNum(r1 + r2 + r3 + r4 + r5)
+
+    return 0
+}

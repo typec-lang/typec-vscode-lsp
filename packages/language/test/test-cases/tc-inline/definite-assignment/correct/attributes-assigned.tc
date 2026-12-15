@@ -1,0 +1,56 @@
+/**
+ * Every non-nullable attribute is assigned on every path through every `init`.
+ * Exempt: nullable attributes, attributes with an initializer, static attributes.
+ */
+type BothBranches = class {
+    let s: string
+    mut fn init(flag: bool) { if flag { this.s = "x" } else { this.s = "y" } }
+}
+
+type AfterEarlyReturn = class {
+    let s: string
+    mut fn init(flag: bool) {
+        if flag { this.s = "early"  return }
+        this.s = "late"
+    }
+}
+
+type ThrowsOtherwise = class {
+    let s: string
+    mut fn init(flag: bool) {
+        if !flag { throw "no" }
+        this.s = "ok"
+    }
+}
+
+type Exempt = class {
+    let maybe: string?
+    let withInit: string = "default"
+    mut fn init() { }
+}
+
+type NoInitButExempt = class {
+    let maybe: string?
+    let n: int = 0
+    fn go() -> int = this.n
+}
+
+type BulkAssign = class {
+    let a: string
+    let b: string
+    mut fn init(x: string, y: string) { this.a = x
+    this.b = y }
+}
+
+type BareName = class {
+    let value: string
+    mut fn init(v: string) { this.value = v }
+}
+
+type Overloads = class {
+    let s: string
+    mut fn init() { this.s = "" }
+    mut fn init(v: string) { this.s = v }
+}
+
+fn main() -> int = 0

@@ -1,0 +1,23 @@
+/**
+ * Nearest illegal cases for class.local-member (3.1.17): code outside the class, even a
+ * static block or field initializer of another class in the same module, cannot access a
+ * `local` member.
+ */
+type Acc = class {
+    let local secret: int
+    mut fn init(s: int) { this.secret = s }
+}
+
+type Other = class {
+    /// @Error(TCE200)[69:75]: Cannot access local attribute 'secret' outside of its class.
+    let static const peek: fn(a: Acc) -> int = fn(a: Acc) -> int = a.secret
+    mut fn init() { }
+    static {
+        let a = new Acc(1)
+        /// @Error(TCE200)[18:24]: Cannot access local attribute 'secret' outside of its class.
+        let s = a.secret
+    }
+}
+
+/// @Error(TCE200)[30:36]: Cannot access local attribute 'secret' outside of its class.
+fn outside(a: Acc) -> int = a.secret

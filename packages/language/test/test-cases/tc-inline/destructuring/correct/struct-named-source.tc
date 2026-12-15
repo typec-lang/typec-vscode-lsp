@@ -1,0 +1,24 @@
+// Regression test for `inferDestructuringElement` Reference-unwrap.
+//
+// Pre-fix: this fixture rejected with bogus "Invalid destructuring element"
+// errors attributed to the return-line `x + y`. The bug was in the type
+// provider's dispatch: when the initializer's inferred type was a Reference
+// wrapping a struct (the shape produced by named-type annotations), the
+// struct branch was skipped, and the function fell through to the
+// catch-all error.
+//
+// Post-fix: `asStructType` is called against `resolveIfReference(initializerType)`,
+// so single-level named-type aliases are peeled before the struct/array/tuple
+// dispatch. Multi-level alias chains are out of scope for this peel.
+
+type Point = struct {
+    x: uint,
+    y: uint
+}
+
+fn singleAliasStructDestr() -> uint {
+    let pt: Point = { x: 13u, y: 29u }
+    /// @NoError
+    let {x, y} = pt
+    return x + y
+}

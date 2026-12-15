@@ -1,0 +1,32 @@
+// Static requirements and provided static methods (spec 3.1.18.3, 3.1.18.4): inside the
+// implementation they are reached through its own name, in instance and static bodies;
+// outside, adopted static methods are called through the host class name.
+
+type NeedsLimit = impl (static const limit: int) {
+    fn readLimit() -> int = NeedsLimit.limit
+    static fn readStaticLimit() -> int = NeedsLimit.limit
+    static fn doubled() -> int = NeedsLimit.readStaticLimit() * 2
+}
+
+type PerClass = class {
+    let static const capacity: int = 100
+    impl NeedsLimit(capacity)
+}
+
+type Seeded<P> = impl (static const seed: P) {
+    static fn seedValue() -> const P = Seeded.seed
+}
+
+type IntSeed = class {
+    let static const start: int = 3
+    impl Seeded<int>(start)
+}
+
+fn main() -> void {
+    /// @Type(_perClassLimit): int
+    let _perClassLimit = PerClass.readStaticLimit()
+    /// @Type(_seed): int
+    let _seed = IntSeed.seedValue()
+    let _viaInstance = new PerClass().readLimit()
+    let _twice = PerClass.doubled()
+}

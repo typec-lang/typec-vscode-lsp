@@ -1,0 +1,31 @@
+/**
+ * Const group 9, legal counterparts: recursion that only creates fresh objects gives a
+ * mutable result; a mutable argument carried through mutual recursion stays mutable in the
+ * caller; a possibly const recursive result is bound `let const`.
+ */
+type Leaf = class { let v: int  let next: Leaf?  mut fn init(v: int) { this.v = v  this.next = null } }
+
+fn build(n: int) -> Leaf {
+    if n == 0 { return new Leaf(0) }
+    let rest = build(n - 1)
+    let l = new Leaf(n)
+    l.next = rest
+    return l
+}
+
+fn ping(*l: Leaf, n: int) -> Leaf {
+    if n == 0 { return l }
+    return pong(l, n - 1)
+}
+fn pong(*l: Leaf, n: int) -> Leaf = ping(l, n)
+
+fn use(p: Leaf, mut q: Leaf) -> int {
+    let b = build(3)
+    b.v = 1
+    let x = ping(q, 2)
+    x.v = 2
+    let const y = ping(p, 2)
+    return y.v
+}
+
+fn main() -> int { return 0 }

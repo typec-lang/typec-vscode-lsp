@@ -1,0 +1,60 @@
+/// Test functions that correctly return on all code paths
+
+/// Simple if/else both return
+fn abs(x: int) -> int {
+    if x < 0 {
+        return -x
+    } else {
+        return x
+    }
+}
+
+/// Early exit pattern
+fn earlyExit(x: int) -> int {
+    if x < 0 {
+        return -1
+    }
+    return x
+}
+
+/// Nested if/else
+fn clamp(x: int, lo: int, hi: int) -> int {
+    if x < lo {
+        return lo
+    } else if x > hi {
+        return hi
+    } else {
+        return x
+    }
+}
+
+/// Expression-body function (always returns)
+fn double(x: int) -> int = x * 2
+
+/// Void function — no return needed
+fn doNothing() -> void {
+    let x = 1
+}
+
+/// Throw on all paths counts as returning
+fn mustBePositive(x: int) -> int {
+    if x > 0 {
+        return x
+    }
+    throw "must be positive"
+}
+
+/// Match with wildcard — all paths covered
+fn describe(x: uint) -> string {
+    match x {
+        0 {
+            return "zero"
+        }
+        1 {
+            return "one"
+        }
+        _ {
+            return "other"
+        }
+    }
+}

@@ -1,0 +1,174 @@
+// Thorough positive tests for inline interface constraints.
+// All lines must pass without any diagnostics.
+
+// ========================================================================
+// Test 1: Single operator constraint — fn +(T) -> T
+// ========================================================================
+
+type Addable = class {
+    let value: uint
+    mut fn init(value: uint = 0) {
+        this.value = value
+    }
+    fn +(x: Addable) -> Addable = new Addable(this.value + x.value)
+}
+
+fn addTwo<T: interface { fn +(T) -> T }>(a: T, b: T) -> T {
+    return a + b
+}
+
+// ========================================================================
+// Test 2: Multi-method operator constraint — fn +(T) -> T fn -(T) -> T
+// ========================================================================
+
+type AddSubable = class {
+    let value: uint
+    mut fn init(value: uint = 0) {
+        this.value = value
+    }
+    fn +(other: AddSubable) -> AddSubable = new AddSubable(this.value + other.value)
+    fn -(other: AddSubable) -> AddSubable = new AddSubable(this.value - other.value)
+}
+
+fn addSub<T: interface {
+    fn +(T) -> T
+    fn -(T) -> T
+}>(a: T, b: T, c: T) -> T {
+    return a + b - c
+}
+
+// ========================================================================
+// Test 3: Non-operator method constraint — fn describe() -> string
+// ========================================================================
+
+type Describable = class {
+    let name: string
+    mut fn init(name: string) {
+        this.name = name
+    }
+    fn describe() -> string {
+        return this.name
+    }
+}
+
+fn getDescription<T: interface { fn describe() -> string }>(obj: T) -> string {
+    return obj.describe()
+}
+
+// ========================================================================
+// Test 4: f32-based class with operator constraints
+// ========================================================================
+
+type Vec2 = class {
+    let x: f32
+    let y: f32
+    mut fn init(x: f32 = 0.0f, y: f32 = 0.0f) {
+        this.x = x
+        this.y = y
+    }
+    fn +(other: Vec2) -> Vec2 = new Vec2(this.x + other.x, this.y + other.y)
+    fn -(other: Vec2) -> Vec2 = new Vec2(this.x - other.x, this.y - other.y)
+}
+
+// ========================================================================
+// Test 5: Named params in interface constraint — fn +(x: T) -> T
+//         Verifies InterfaceFnParam handles name:type syntax
+// ========================================================================
+
+fn addTwoNamed<T: interface { fn +(x: T) -> T }>(a: T, b: T) -> T {
+    return a + b
+}
+
+// ========================================================================
+// Test 6: Multiply operator constraint — fn *(T) -> T
+// ========================================================================
+
+type Scalable = class {
+    let value: uint
+    mut fn init(value: uint = 0) {
+        this.value = value
+    }
+    fn *(other: Scalable) -> Scalable = new Scalable(this.value * other.value)
+}
+
+fn mulTwo<T: interface { fn *(T) -> T }>(a: T, b: T) -> T {
+    return a * b
+}
+
+// ========================================================================
+// Test 7: Same generic function called with different concrete types
+//         Verifies generic substitution works per-call-site
+// ========================================================================
+
+type AnotherAddable = class {
+    let v: uint
+    mut fn init(v: uint = 0) {
+        this.v = v
+    }
+    fn +(other: AnotherAddable) -> AnotherAddable = new AnotherAddable(this.v + other.v)
+}
+
+// ========================================================================
+// Test 8: Multiple generic params with different inline constraints
+// ========================================================================
+
+fn addThenDescribe<T: interface { fn +(T) -> T }, U: interface { fn describe() -> string }>(a: T, b: T, d: U) -> string {
+    let const sum = a + b
+    return d.describe()
+}
+
+// ========================================================================
+// main — exercise all tests
+// ========================================================================
+
+fn main() {
+    // Test 1: single operator
+    let a1 = new Addable(10)
+    let a2 = new Addable(20)
+    /// @Type(sum1): const (Addable)
+    let const sum1 = addTwo(a1, a2)
+
+    // Test 2: multi-method operators
+    let as1 = new AddSubable(10)
+    let as2 = new AddSubable(20)
+    let as3 = new AddSubable(5)
+    /// @Type(result2): const (AddSubable)
+    let const result2 = addSub(as1, as2, as3)
+
+    // Test 3: non-operator method
+    let d = new Describable("hello")
+    /// @Type(desc): string
+    let desc = getDescription(d)
+
+    // Test 4: f32-based Vec2 with single-op and multi-op constraints
+    let v1 = new Vec2(1.0f, 2.0f)
+    let v2 = new Vec2(3.0f, 4.0f)
+    let v3 = new Vec2(0.5f, 0.5f)
+    /// @Type(vsum): const (Vec2)
+    let const vsum = addTwo(v1, v2)
+    /// @Type(vresult): const (Vec2)
+    let const vresult = addSub(v1, v2, v3)
+
+    // Test 5: named params in constraint — same class, different generic fn
+    /// @Type(namedSum): const (Addable)
+    let const namedSum = addTwoNamed(a1, a2)
+
+    // Test 6: multiply operator
+    let s1 = new Scalable(3)
+    let s2 = new Scalable(7)
+    /// @Type(prod): const (Scalable)
+    let const prod = mulTwo(s1, s2)
+
+    // Test 7: same generic fn with different types
+    let aa1 = new AnotherAddable(100)
+    let aa2 = new AnotherAddable(200)
+    /// @Type(aaSum): const (AnotherAddable)
+    let const aaSum = addTwo(aa1, aa2)
+    // Also re-use addTwo with Vec2
+    /// @Type(v2sum): const (Vec2)
+    let const v2sum = addTwo(v1, v2)
+
+    // Test 8: multiple generic params with different constraints
+    /// @Type(mixed): string
+    let mixed = addThenDescribe(a1, a2, d)
+}

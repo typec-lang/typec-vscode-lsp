@@ -1,0 +1,40 @@
+from std.unit.test import TestUnit, UnitSet
+
+type FnBox<T, U> = class {
+    let transform: fn(T) -> U
+
+    fn init(mut transform: fn(T) -> U) {
+        this.transform = transform
+    }
+
+    fn map(value: T) -> U {
+        return this.transform(value)
+    }
+}
+
+fn compose<A, B, C>(ab: fn(A) -> B, bc: fn(B) -> C) -> fn(A) -> C {
+    return fn(x: A) = bc(ab(x))
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    let bias = 3
+
+    let plus = new FnBox<uint, uint>(fn(x: uint) = x + bias)
+    let mul = new FnBox<uint, uint>(fn(x: uint) = x * 2)
+
+    rn.assert_eq(plus.map(10), 13)
+    rn.assert_eq(mul.map(10), 20)
+
+    let combo = compose<uint, uint, string>(
+        fn(x: uint) = plus.map(x),
+        fn(y: uint) = "v=" + mul.map(y)
+    )
+
+    rn.assert_eq(combo(5), "v=16")
+}
+
+fn stress28() -> uint {
+    let t1 = new TestUnit("function values", "Function-typed fields and higher-order composition", test_case_1)
+    let set = new UnitSet("Stress 28", "Higher-order field stress", [t1])
+    return set.run()
+}

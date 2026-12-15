@@ -1,0 +1,132 @@
+// Test: Spreading const structs with all flat fields into mutable context is allowed.
+// Flat types (primitives, string, enum) are copied by value, so no aliasing occurs.
+
+type Color = enum {
+    Red,
+    Green,
+    Blue
+}
+
+fn main() {
+    // === Basic flat field types ===
+
+    // Integer fields
+    let const p1 = {x: 1u, y: 2u}
+    /// @NoError
+    let _m1 = {...p1, x: 3u}
+
+    // Mixed integer widths
+    let const p2 = {a: 1u, b: 2u, c: 3u, d: 4u}
+    /// @NoError
+    let _m2 = {...p2, a: 10u}
+
+    // Signed integers
+    let const p3 = {a: 1i, b: 2i, c: 3i, d: 4i}
+    /// @NoError
+    let _m3 = {...p3}
+
+    // Bool fields
+    let const flags = {enabled: true, visible: false}
+    /// @NoError
+    let _m4 = {...flags, enabled: false}
+
+    // String fields (immutable reference, safe to share)
+    let const person = {name: "Alice", greeting: "Hello"}
+    /// @NoError
+    let _m5 = {...person, name: "Bob"}
+
+    // Enum fields
+    let const styled = {color: Color.Red, size: 10u}
+    /// @NoError
+    let _m6 = {...styled, color: Color.Blue}
+
+    // Mixed flat types in one struct
+    let const mixed = {count: 10u, flag: true, label: "test"}
+    /// @NoError
+    let _m7 = {...mixed, count: 20u}
+
+    // === Context variations ===
+
+    // Const-to-const spreading (always OK, any field types)
+    let const src = {x: 1u, y: 2u}
+    /// @NoError
+    let const _dst = {...src, x: 5u}
+
+    // Mutable-to-mutable (always OK, even with non-flat fields)
+    let mutable = {a: 1u, b: [1u, 2u]}
+    /// @NoError
+    let _m8 = {...mutable, a: 10u}
+
+    // Spread with no overrides, all flat
+    let const allFlat = {a: 1u, b: true, c: "hello"}
+    /// @NoError
+    let _m9 = {...allFlat}
+
+    // Multiple spreads from const sources, all flat
+    let const s1 = {x: 1u, y: 2u}
+    let const s2 = {z: 3u, w: 4u}
+    /// @NoError
+    let _m10 = {...s1, ...s2}
+
+    // Spread at different positions
+    let const base = {a: 1u, b: 2u}
+    /// @NoError
+    let _m11 = {c: 3u, ...base}
+    /// @NoError
+    let _m12 = {c: 3u, ...base, d: 4u}
+}
+
+// === Immutable parameter spreading ===
+
+type FlatStruct = struct {
+    x: uint,
+    y: uint
+}
+
+fn testImmutableParam(data: FlatStruct) {
+    // Parameters are immutable by default, but all fields are flat → OK
+    /// @NoError
+    let _m = {...data, x: 10u}
+}
+
+fn testMutableParam(mut data: FlatStruct) {
+    // Mutable param, always OK
+    /// @NoError
+    let _m = {...data, x: 10u}
+}
+
+// === Non-flat fields but all overridden ===
+
+fn testOverrideNonFlat() {
+    let const data = {name: "test", items: [1u, 2u]}
+    // Overriding the non-flat 'items' field makes the spread safe
+    /// @NoError
+    let _m = {...data, name: "other", items: [3u, 4u]}
+
+    let const nested = {x: 1u, inner: {a: 1u}}
+    // Overriding the non-flat 'inner' field
+    /// @NoError
+    let _m2 = {...nested, inner: {a: 10u}}
+}
+
+// === Immutable function parameter context (not mutable) ===
+
+fn takeImmutable(data: FlatStruct) -> uint {
+    return data.x
+}
+
+fn testPassToImmutableParam() {
+    let const p = {x: 1u, y: 2u}
+    // Passing spread to immutable parameter — not a mutable context
+    /// @NoError
+    let _result = takeImmutable({...p, x: 10u})
+}
+
+// === Const-to-const with non-flat fields (always safe) ===
+
+fn testConstToConstNonFlat() {
+    let const data = {name: "test", items: [1u, 2u]}
+    // const-to-const: no aliasing concern even with non-flat fields
+    /// @NoError
+    let const _copy = {...data, name: "copy"}
+}

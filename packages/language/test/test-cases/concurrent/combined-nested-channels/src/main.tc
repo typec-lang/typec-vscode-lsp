@@ -1,0 +1,32 @@
+from std.io import printlnNum
+
+// Nested processes sharing channels.
+// Main creates ch_main. Spawns parent process.
+// Parent creates ch_parent, spawns child.
+// Child sends 42 to ch_parent.
+// Parent reads from ch_parent, sends to ch_main.
+// Main reads from ch_main. Expected: 42.
+
+fn child(ch_parent: channel<uint>) -> void {
+    ch_parent.send(42)
+}
+
+fn parent(ch_main: channel<uint>) -> void {
+    let ch_parent = channel<uint>(1)
+    spawn child(ch_parent)
+    let (val, status) = ch_parent.recv()
+    ch_main.send(val)
+}
+
+fn main() -> uint {
+    let ch_main = channel<uint>(1)
+
+    spawn parent(ch_main)
+
+    let (result, status) = ch_main.recv()
+
+    // Expected: 42
+    printlnNum(result)
+
+    return 0
+}

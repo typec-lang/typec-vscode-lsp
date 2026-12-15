@@ -1,0 +1,91 @@
+/**
+ * Differences on recursive edges are found, never hidden behind a recursive
+ * assumption (spec 3.2): recursive arguments, late fields, field order, nullability
+ * on the edge, the argument transformation, and declaration names are all checked.
+ */
+
+type GrowingA<T> = struct { value: T, next: GrowingA<T[]>? }
+
+// The spec's example: the recursive arguments differ (string, not T[]).
+type Different<T> = struct { value: T, next: Different<string>? }
+/// @Error(TCE041)[50:51]
+fn mismatch(x: Different<int>) -> GrowingA<int> = x
+/// @Error(TCE041)[60:61]
+fn mismatchNullable(x: Different<int>?) -> GrowingA<int>? = x
+
+// A field difference three declarations down a growing mutual chain.
+type LateA1<T> = struct { value: T, next: LateA2<T[]>? }
+type LateA2<T> = struct { value: T, next: LateA3<T>? }
+type LateA3<T> = struct { value: T, tag: int, next: LateA1<T>? }
+type LateB1<T> = struct { value: T, next: LateB2<T[]>? }
+type LateB2<T> = struct { value: T, next: LateB3<T>? }
+type LateB3<T> = struct { value: T, tag: uint, next: LateB1<T>? }
+/// @Error(TCE041)[46:47]
+fn lateField(x: LateA1<int>) -> LateB1<int> = x
+
+// Same fields, different order.
+type OrderA<T> = struct { value: T, next: OrderA<T[]>? }
+type OrderB<T> = struct { next: OrderB<T[]>?, value: T }
+/// @Error(TCE041)[46:47]
+fn order(x: OrderA<int>[]) -> OrderB<int>[] = x
+
+// Nullable against non-nullable on the recursive edge.
+type EdgeA<T> = struct { value: T, next: EdgeA<T[]>[] }
+type EdgeB<T> = struct { value: T, next: EdgeB<T[]>?[] }
+/// @Error(TCE041)[47:48]
+fn nullableEdge(x: EdgeA<int>) -> EdgeB<int> = x
+
+// Different argument transformation: T -> T[] against T -> T?.
+type ToArray<T> = struct { value: T, next: ToArray<T[]>? }
+type ToNullable<T> = struct { value: T, next: ToNullable<T?>? }
+/// @Error(TCE041)[56:57]
+fn transformation(x: ToArray<int>) -> ToNullable<int> = x
+
+// Mutual recursion where the second declaration differs.
+type TreeA<T> = struct { value: T, kids: ForestA<T[]>? }
+type ForestA<T> = struct { first: TreeA<T>, rest: ForestA<T>? }
+type TreeB<T> = struct { value: T, kids: ForestB<T[]>? }
+type ForestB<T> = struct { first: TreeB<T>, rest: ForestB<T[]>? }
+/// @Error(TCE041)[41:42]
+fn mutual(x: TreeA<int>) -> TreeB<int> = x
+
+// The top-level arguments differ.
+/// @Error(TCE041)[57:58]
+fn arguments(x: GrowingA<int>[]) -> GrowingA<string>[] = x
+
+// No argument relation covers these templates: the comparison cannot be finished,
+// and an unfinished comparison is a rejection, not an acceptance.
+type DriftA<T> = struct { v: int, next: DriftA<T[]>? }
+type DriftB<T> = struct { v: int, next: DriftB<T?>? }
+/// @Error(TCE041)[47:48]
+fn unfinished(x: DriftA<int>) -> DriftB<int> = x
+
+// Conformance through a growing method result checks the transformation.
+type Grows<T> = interface { fn get() -> T  fn grow() -> Grows<T[]> }
+type GrowsNullable<T> = interface { fn get() -> T  fn grow() -> GrowsNullable<T?> }
+type Cell<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+    fn get() -> T = this.v
+    fn grow() -> Cell<T?> = new Cell<T?>(this.v)
+}
+/// @Error(TCE041)[57:58]
+fn wrongInterface(x: Grows<int>) -> GrowsNullable<int> = x
+/// @Error(TCE041)[44:45]
+fn wrongClass(x: Cell<int>) -> Grows<int> = x
+
+// Nominal types keep their rules: same declaration and identical arguments.
+type Holder<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+}
+type OtherHolder<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+}
+/// @Error(TCE041)[52:53]
+fn otherClass(x: Holder<int>) -> OtherHolder<int> = x
+/// @Error(TCE041)[55:56]
+fn otherArgument(x: Holder<int>[]) -> Holder<uint>[] = x
+
+fn main() -> int = 0

@@ -1,0 +1,26 @@
+// Spec 2.9.24, 3.5.4: an assignment's value keeps the declared type of its target, and a
+// stored value that may be null leaves the new variable possibly null.
+
+fn maybe() -> int? = null
+
+fn declared(mut x: int?) -> int {
+    if x != null {
+        /// @Error(TCE006): Variable 'bad' type mismatch
+        let bad: int = x += 1
+        return bad
+    }
+    return 0
+}
+
+fn mayBeNull(mut x: int?) -> int {
+    let k = x = maybe()
+    /// @Error(TCE177): unnarrowed nullable basic type
+    return k + 1
+}
+
+fn unchecked(mut x: int?) -> int {
+    /// @Error(TCE177): cannot be applied to nullable basic type
+    let k = x += 1
+    /// @Error(TCE031): Return type mismatch
+    return k
+}

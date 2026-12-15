@@ -1,0 +1,159 @@
+// Test foreach with arrays
+
+type Iterator<U, V> = interface {
+    fn hasNext() -> bool
+    fn next() -> (U, V)
+}
+
+type Iterable<U, V> = interface {
+    fn getIterator() -> Iterator<U, V>
+}
+
+fn testArrayForeach() {
+    let arr: uint[] = [1, 2, 3]
+    
+    // With index and value
+    foreach i, value in arr {
+        let x: uint = i        // @type(uint)
+        let y: uint = value    // @type(uint)
+    }
+    
+    // With value only
+    foreach value in arr {
+        let z: uint = value    // @type(uint)
+    }
+}
+
+// Test foreach with custom Iterable implementation
+type MyIterator<U, V> = class {
+    let key: U
+    let value: V
+
+    mut fn init(mut key: U, mut value: V) {
+        this.key = key
+        this.value = value
+    }
+
+    fn hasNext() -> bool = true
+    fn next() -> (U, V) = (this.key, this.value)
+}
+
+type MyList<T> = class  {
+    let item: T
+
+    mut fn init(mut item: T) {
+        this.item = item
+    }
+
+    fn getIterator() -> MyIterator<uint, T> {
+        return new MyIterator<uint, T>(0, this.item)
+    }
+}
+
+fn testCustomIterable() {
+    let list: MyList<string> = new MyList<string>("a")
+    
+    // With index and value
+    foreach idx, item in list {
+        let x: uint = idx       // @type(uint)
+        let y: string = item   // @type(string)
+    }
+    
+    // With value only
+    /// @Type(item): string
+    foreach item in list {
+        let z: string = item   // @type(string)
+    }
+}
+
+// Test foreach with generic Iterable
+type KeyValueMap<K, V> = class Iterable<K, V> {
+    let key: K
+    let value: V
+
+    mut fn init(mut key: K, mut value: V) {
+        this.key = key
+        this.value = value
+    }
+
+    fn getIterator() -> Iterator<K, V> {
+        return new MyIterator<K, V>(this.key, this.value)
+    }
+}
+
+fn testGenericIterable() {
+    let map: KeyValueMap<string, int> = new KeyValueMap<string, int>("a", 1)
+    
+    // With index (key) and value
+    foreach 
+        /// @Type(key): string
+        key, 
+        /// @Type(value): int
+        value 
+    in map {
+        let k: string = key     // @type(string)
+        let v: int = value      // @type(int)
+    }
+    
+    // With value only
+    foreach value in map {
+        let v: int = value      // @type(int)
+    }
+}
+
+// Test foreach with nested arrays
+fn testNestedArrays() {
+    let matrix: uint[][] = [[1, 2], [3, 4]]
+    
+    foreach i, row in matrix {
+        let idx: uint = i        // @type(uint)
+        let r: uint[] = row      // @type(uint[])
+        
+        foreach j, value in row {
+            let j_idx: uint = j   // @type(uint)
+            let val: uint = value // @type(uint)
+        }
+    }
+}
+
+// Test foreach with interface that extends Iterable
+type Sequence<T> = interface Iterable<uint, T> {
+    fn getIterator() -> Iterator<uint, T>
+}
+
+type MySequence<T> = class Sequence<T> {
+    let item: T
+
+    mut fn init(mut item: T) {
+        this.item = item
+    }
+
+    fn getIterator() -> Iterator<uint, T> {
+        return new MyIterator<uint, T>(0, this.item)
+    }
+}
+
+fn testInterfaceIterable() {
+    let seq: MySequence<string> = new MySequence<string>("a")
+    let arr = [{x: 1, y: 1}, {x: 1}]
+    
+    foreach 
+        /// @Type(idx): uint
+        idx, 
+        /// @Type(value): string
+        value 
+    in seq {
+        let i: uint = idx        // @type(uint)
+        let v: string = value      // @type(f32)
+    }
+
+    foreach 
+        /// @Type(idx): uint
+        idx, 
+        /// @Type(value): struct { x: int }
+        value 
+    in arr {
+
+    }
+}
+

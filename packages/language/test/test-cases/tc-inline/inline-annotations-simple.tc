@@ -1,0 +1,38 @@
+// Simple working examples of inline test annotations
+
+// ============================================================
+// COROUTINE ERROR TESTS
+// ============================================================
+
+cfn loop(x: uint[]) -> uint {
+    yield x[0]
+    yield x[1]
+}
+
+fn testCoroutineErrors() {
+    let co = coro loop
+    
+    /// @Error(TCE023): Coroutine call argument 1 type mismatch
+    let _x = co([1i, 2i, 3i])  // int[] instead of uint[]
+    
+    /// @Error(TCE022): Coroutine call argument count mismatch
+    let _y = co()
+    
+    /// @NoError
+    let _valid = co([1, 2])
+}
+
+// ============================================================
+// NO-ERROR ASSERTIONS
+// ============================================================
+
+/// @NoError
+let const validCode: uint = 42
+
+/// @NoError
+let const anotherValid = "correct"
+
+fn testValidFunction() {
+    /// @NoError
+    let _x = 10 + 20
+}

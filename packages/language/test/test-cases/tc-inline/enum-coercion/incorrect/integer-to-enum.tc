@@ -1,0 +1,25 @@
+/**
+ * int -> enum and enum -> another enum are not implicit; a cast is required (`as?` from a number).
+ */
+type Priority = enum { Low, Med, High }
+type Other = enum { X, Y }
+type Level = enum as int { Low, Med, High }
+
+fn take(p: Priority) -> int = 0
+
+fn main() -> int {
+    /// @Error(TCE006)
+    let fromLit: Priority = 1
+
+    let sum = Level.High + 1
+    /// @Error(TCE006)
+    let back: Level = sum
+
+    /// @Error(TCE006)
+    let cross: Priority = Other.X
+
+    /// @Error(TCE021)
+    take(2)
+
+    return 0
+}

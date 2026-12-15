@@ -1,0 +1,57 @@
+from std.unit.test import TestUnit, UnitSet
+
+type MaybeBox<T> = class {
+    let value: T?
+
+    fn init(mut value: T?) {
+        this.value = value
+    }
+
+    fn set(mut value: T?) {
+        this.value = value
+    }
+
+    fn getOr(fallback: T) -> T {
+        return this.value ?? fallback
+    }
+}
+
+type Number<T> = class {
+    let value: T
+
+    fn init(value: T) {
+        this.value = value
+    }
+
+    fn get() -> T {
+        return this.value
+    }
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    let b = new MaybeBox<Number<uint>>(null)
+    rn.assert_eq(b.getOr(new Number<uint>(99)).get(), 99)
+
+    b.set(new Number<uint>(7))
+    rn.assert_eq(b.getOr(new Number<uint>(99)).get(), 7)
+
+    let nested: MaybeBox<MaybeBox<Number<uint>>>? = new MaybeBox<MaybeBox<Number<uint>>>(new MaybeBox<Number<uint>>(new Number<uint>(11)))
+    let x = nested?.value?.value.value ?? 0
+    rn.assert_eq(x, 11)
+
+    nested = null
+    let y = b.value?.value ?? 123
+    rn.assert_eq(y, 123)
+
+    let maybeText: string? = null
+    rn.assert_eq(maybeText ?? "fallback", "fallback")
+
+    maybeText = "ok"
+    rn.assert_eq(maybeText!, "ok")
+}
+
+fn stress06() -> uint {
+    let t1 = new TestUnit("nullable flow", "Nullability with ?. ?? and !", test_case_1)
+    let set = new UnitSet("Stress 06", "Nullable and optional-chain stress", [t1])
+    return set.run()
+}

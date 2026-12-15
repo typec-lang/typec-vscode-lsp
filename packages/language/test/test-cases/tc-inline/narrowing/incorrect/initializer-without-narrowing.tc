@@ -1,0 +1,41 @@
+/// TCE070: what an initializer or an assignment does not prove stays nullable (3.5.4).
+type Node = class {
+    let v: int
+    mut fn init() { this.v = 1 }
+}
+
+fn mk() -> Node = new Node()
+fn maybe() -> Node? = null
+
+fn fromNullable() -> int {
+    let x: Node? = maybe()
+    /// @Error(TCE070)
+    return x.v
+}
+
+fn assignedNull() -> int {
+    let x: Node? = mk()
+    x = null
+    /// @Error(TCE070)
+    return x.v
+}
+
+fn oneBranch(c: bool) -> int {
+    let x: Node? = null
+    if c { x = mk() }
+    /// @Error(TCE070)
+    return x.v
+}
+
+fn backEdge(n: int) -> int {
+    let x: Node? = mk()
+    let i = 0
+    let s = 0
+    while i < n {
+        /// @Error(TCE070)
+        s = s + x.v
+        x = maybe()
+        i = i + 1
+    }
+    return s
+}

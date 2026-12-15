@@ -1,0 +1,13 @@
+{
+    "name": "string-ops-tests",
+    "version": "1.0.0",
+    "author": "praisethemoon",
+    "dependencies": {},
+    "description": "Tests for multiplexed STR opcode string operations",
+    "compiler": {
+        "target": "runnable",
+        "entry": "main.tc"
+    },
+    "source": "./src",
+    "deps": "./libs"
+}

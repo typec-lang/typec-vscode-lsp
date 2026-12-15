@@ -1,0 +1,95 @@
+/**
+ * decl.duplicate-name (2.2.3, 2.3.1, 2.5.9, 3.8): one scope holds each name once, whatever
+ * the kind of declaration; only functions may share a name, as overloads. A function's
+ * outermost block shares its scope with its parameters.
+ */
+namespace math { fn abs(x: int) -> int = x }
+/// @Error(TCE370)[10:14]: Duplicate name 'math': a namespace named 'math' is already declared in this scope.
+namespace math { fn twice(x: int) -> int = x * 2 }
+/// @Error(TCE370)[3:7]: Duplicate name 'math': a namespace named 'math' is already declared in this scope.
+fn math() -> int = 0
+
+type P = struct { x: int }
+/// @Error(TCE370)[10:11]: Duplicate name 'P': a type named 'P' is already declared in this scope.
+namespace P { }
+/// @Error(TCE370)[3:4]: Duplicate name 'P': a type named 'P' is already declared in this scope.
+fn P() -> int = 1
+
+extern io from "stdio" = { fn puts(s: string) -> int }
+/// @Error(TCE370)[3:5]: Duplicate name 'io': an extern declaration named 'io' is already declared in this scope.
+fn io() -> int = 1
+
+let const total = 1
+/// @Error(TCE370)[5:10]: Duplicate name 'total': a variable named 'total' is already declared in this scope.
+type total = int
+
+namespace n {
+    type a = struct { x: int }
+    /// @Error(TCE370)[7:8]: Duplicate name 'a': a type named 'a' is already declared in this scope.
+    fn a() -> int = 2
+    namespace b { }
+    /// @Error(TCE370)[14:15]: Duplicate name 'b': a namespace named 'b' is already declared in this scope.
+    namespace b { }
+    namespace c { }
+    /// @Error(TCE370)[15:16]: Duplicate name 'c': a namespace named 'c' is already declared in this scope.
+    let const [c, d] = [1, 2]
+}
+
+fn parameterAndLocal(x: int) -> int {
+    /// @Error(TCE370)[8:9]: Duplicate name 'x': a parameter named 'x' is already declared; a function's outermost block shares its scope with its parameters.
+    let x = 2
+    return x
+}
+
+fn parameterAndDestructured(p: int, q: int) -> int {
+    /// @Error(TCE370)[16:17]: Duplicate name 'q': a parameter named 'q' is already declared; a function's outermost block shares its scope with its parameters.
+    let [first, q] = [p, 2]
+    return first + q
+}
+
+fn parameterAndNestedFunction(helper: int) -> int {
+    /// @Error(TCE370)[7:13]: Duplicate name 'helper': a parameter named 'helper' is already declared; a function's outermost block shares its scope with its parameters.
+    fn helper() -> int = 1
+    return helper()
+}
+
+type Counter = class {
+    let count: int
+    mut fn init(count: int) {
+        /// @Error(TCE370)[12:17]: Duplicate name 'count': a parameter named 'count' is already declared; a function's outermost block shares its scope with its parameters.
+        let count = 0
+        this.count = count
+    }
+    fn add(step: int) -> int {
+        /// @Error(TCE370)[12:16]: Duplicate name 'step': a parameter named 'step' is already declared; a function's outermost block shares its scope with its parameters.
+        let step = 2
+        return this.count + step
+    }
+}
+
+fn lambdaParameter() -> int {
+    let f = fn(v: int) -> int {
+        /// @Error(TCE370)[12:13]: Duplicate name 'v': a parameter named 'v' is already declared; a function's outermost block shares its scope with its parameters.
+        let v = 1
+        return v
+    }
+    return f(1)
+}
+
+fn variableAndNestedFunction() -> int {
+    let g = 1
+    /// @Error(TCE370)[7:8]: Duplicate name 'g': a variable named 'g' is already declared in this scope.
+    fn g() -> int = 2
+    return 0
+}
+
+fn letInNames() -> int {
+    /// @Error(TCE084)[22:23]: Duplicate variable 'a': Variable is already declared in this statement.
+    return let a = 1, a = 2 in a
+}
+
+fn sameLet() -> int {
+    /// @Error(TCE084)[15:16]: Duplicate variable 'k': Variable is already declared in this statement.
+    let k = 1, k = 2
+    return k
+}

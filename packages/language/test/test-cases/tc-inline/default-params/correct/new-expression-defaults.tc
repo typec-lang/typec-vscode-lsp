@@ -1,0 +1,57 @@
+// Test: NewExpression with default parameter values on init methods
+
+type Counter = class {
+    let count: uint
+
+    mut fn init(start: uint = 0) {
+        this.count = start
+    }
+}
+
+type Range = class {
+    let lo: uint
+    let hi: uint
+
+    mut fn init(lo: uint, hi: uint = 100) {
+        this.lo = lo
+        this.hi = hi
+    }
+}
+
+type Config = class {
+    let width: uint
+    let height: uint
+    let depth: uint
+
+    mut fn init(width: uint = 800, height: uint = 600, depth: uint = 32) {
+        this.width = width
+        this.height = height
+        this.depth = depth
+    }
+}
+
+fn main() {
+    // All defaults
+    let a = new Counter()
+
+    // Override the default
+    let b = new Counter(10)
+
+    // Partial defaults: provide required, omit optional
+    let c = new Range(5)
+
+    // Provide all arguments explicitly
+    let d = new Range(5, 50)
+
+    // All defaults for multiple params
+    let e = new Config()
+
+    // Partial: provide first, rest default
+    let f = new Config(1024)
+
+    // Partial: provide first two, last defaults
+    let g = new Config(1024, 768)
+
+    // All provided
+    let h = new Config(1024, 768, 24)
+}

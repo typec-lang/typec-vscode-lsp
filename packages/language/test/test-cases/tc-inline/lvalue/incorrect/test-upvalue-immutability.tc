@@ -1,0 +1,42 @@
+// Test: Upvalues (captured variables) are immutable inside closures
+
+fn test1() {
+    let x = 5
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f = fn() -> void { x = 10 }
+}
+
+fn test2() {
+    let counter = 0
+    /// @Error(TCE306): Cannot assign to captured variable 'counter'
+    let inc = fn() -> void { counter = counter + 1 }
+}
+
+fn test3(mut value: int) {
+    /// @Error(TCE306): Cannot assign to captured parameter 'value'
+    let f = fn() -> void { value = 42 }
+}
+
+fn test4() {
+    let x = 0
+    /// @Error(TCE306): Cannot assign to captured variable 'x'
+    let f = fn() -> void { x += 1 }
+}
+
+// Nested lambda: inner lambda cannot write to variable from outermost scope
+fn test5() {
+    let x = 5
+    let outer = fn() -> void {
+        /// @Error(TCE306): Cannot assign to captured variable 'x'
+        let inner = fn() -> void { x = 99 }
+    }
+}
+
+// Named nested function also cannot write to captured variable
+fn test6() {
+    let x = 5
+    fn nested() -> void {
+        /// @Error(TCE306): Cannot assign to captured variable 'x'
+        x = 10
+    }
+}

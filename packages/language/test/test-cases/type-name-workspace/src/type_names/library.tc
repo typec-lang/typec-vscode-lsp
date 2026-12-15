@@ -1,0 +1,10 @@
+type Counter = class {
+    let count: int
+    fn init() { this.count = 0 }
+}
+type Printable = interface {
+    fn show() -> string
+}
+type Point = struct { x: int, y: int }
+type CounterAlias = Counter
+fn make() -> int = 1

@@ -1,0 +1,60 @@
+/// Channels, senders, and receivers used across function boundaries:
+/// - Channels as function parameters and return values
+/// - Sender/receiver as function parameters
+/// - Multiple channels in a single function signature
+from std.concurrent.primitives import ChannelStatus
+
+fn createChannel() -> channel<uint> {
+    return channel<uint>(16)
+}
+
+fn extractSender(*ch: channel<uint>) -> sender<uint> {
+    return ch.getSender()
+}
+
+fn extractReceiver(*ch: channel<uint>) -> receiver<uint> {
+    return ch.getReceiver()
+}
+
+fn multiChannel(a: channel<uint>, b: channel<string>) -> void {
+    a.send(1)
+    b.send("hello")
+}
+
+fn pipeline(src: receiver<uint>, dst: sender<uint>) -> void {
+    let (val, st) = src.recv()
+    if st != ChannelStatus.Ok { return }
+    dst.send(val)
+}
+
+fn fanOut(src: receiver<uint>, d1: sender<uint>, d2: sender<uint>) -> void {
+    let (val, st) = src.recv()
+    if st != ChannelStatus.Ok { return }
+    d1.send(val)
+    d2.send(val)
+}
+
+fn main() {
+    /// @Type(ch): channel<uint>
+    let ch = createChannel()
+
+    /// @Type(s): sender<uint>
+    let s = extractSender(ch)
+
+    /// @Type(r): receiver<uint>
+    let r = extractReceiver(ch)
+
+    // Multi-channel function
+    let ch2 = channel<string>()
+    multiChannel(ch, ch2)
+
+    // Pipeline pattern
+    let chA = channel<uint>()
+    let chB = channel<uint>()
+    pipeline(chA.getReceiver(), chB.getSender())
+
+    // Fan-out pattern
+    let chC = channel<uint>()
+    let chD = channel<uint>()
+    fanOut(chA.getReceiver(), chC.getSender(), chD.getSender())
+}

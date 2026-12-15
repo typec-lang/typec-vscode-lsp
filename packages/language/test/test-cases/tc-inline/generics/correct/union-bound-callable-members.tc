@@ -1,0 +1,6 @@
+// Through a union bound, a member that every alternative provides with one signature is
+// called the same way (2.9.13, 2.6.5): a method in one class, a function-typed field in the other.
+type MethodProvider = class { mut fn init() {} fn get() -> int = 1 }
+type FieldProvider = class { mut fn init() {} let get: fn() -> int = fn() -> int = 2 }
+fn callEither<T: MethodProvider | FieldProvider>(value: T) -> int = value.get()
+fn main() -> int = callEither(new MethodProvider()) + callEither(new FieldProvider())

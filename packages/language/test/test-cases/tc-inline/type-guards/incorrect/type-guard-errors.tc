@@ -1,0 +1,89 @@
+// Type guard values (spec 3.1.28): guard identity is the parameter position, the input
+// signature and the claimed type.
+
+type Shape = interface { fn area() -> f64 }
+type Circle = class Shape {
+    mut fn init() {}
+    fn area() -> f64 = 3.0
+}
+type Square = class Shape {
+    mut fn init() {}
+    fn area() -> f64 = 4.0
+}
+
+// ============================================================
+// INCOMPATIBLE PARAMETER POSITIONS
+// ============================================================
+
+fn firstParam(a: Shape, b: Shape) -> a is Circle {
+    return a is Circle
+}
+
+fn secondParam(a: Shape, b: Shape) -> b is Circle {
+    return b is Circle
+}
+
+// These should fail - different parameter positions
+/// @Error(TCE006): Type guards reference different parameters
+let const incompatible1: fn(a: Shape, b: Shape) -> a is Circle = secondParam
+
+/// @Error(TCE006): Type guards reference different parameters
+let const incompatible2: fn(a: Shape, b: Shape) -> b is Circle = firstParam
+
+// ============================================================
+// INCOMPATIBLE GUARDED TYPES
+// ============================================================
+
+fn isCircle(x: Shape) -> x is Circle {
+    return x is Circle
+}
+
+fn isSquare(x: Shape) -> x is Square {
+    return x is Square
+}
+
+// These should fail - different guarded types
+/// @Error(TCE006): Type guard guarded types are not compatible
+let const wrongType1: fn(x: Shape) -> x is Circle = isSquare
+
+/// @Error(TCE006): Type guard guarded types are not compatible
+let const wrongType2: fn(x: Shape) -> x is Square = isCircle
+
+// ============================================================
+// PARAMETER COUNT MISMATCH
+// ============================================================
+
+fn singleParam(x: Shape) -> x is Circle {
+    return x is Circle
+}
+
+fn twoParams(a: Shape, b: Shape) -> a is Circle {
+    return a is Circle
+}
+
+// Different parameter counts
+/// @Error(TCE006): Parameter count mismatch
+let const countMismatch1: fn(x: Shape) -> x is Circle = twoParams
+
+/// @Error(TCE006): Parameter count mismatch
+let const countMismatch2: fn(a: Shape, b: Shape) -> a is Circle = singleParam
+
+// ============================================================
+// NARROWING TYPE GUARD
+// ============================================================
+
+fn isSpecific(x: Shape?) -> x is Circle {
+    return x is Circle
+}
+
+fn isBroad(x: Shape?) -> x is Shape {
+    return x != null
+}
+
+// Narrowing should work (covariant)
+/// @NoError
+let const narrowing: fn(x: Shape?) -> x is Shape = isSpecific
+
+// But widening should fail
+/// @Error(TCE006): Type guard guarded types are not compatible
+let const widening: fn(x: Shape?) -> x is Circle = isBroad

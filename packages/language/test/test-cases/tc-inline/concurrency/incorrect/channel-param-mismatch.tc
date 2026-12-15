@@ -1,0 +1,25 @@
+/// Passing wrong channel/sender/receiver types to functions:
+/// - Function expects channel<uint>, gets channel<string>
+/// - Function expects sender<uint>, gets sender<string>
+/// - Function expects receiver<uint>, gets receiver<string>
+
+fn takeChannel(ch: channel<uint>) -> void {}
+fn takeSender(s: sender<uint>) -> void {}
+fn takeReceiver(r: receiver<uint>) -> void {}
+
+fn main() {
+    let strCh = channel<string>()
+
+    /// @Error: type mismatch
+    takeChannel(strCh)
+
+    let strS: sender<string> = strCh
+
+    /// @Error: type mismatch
+    takeSender(strS)
+
+    let strR: receiver<string> = strCh
+
+    /// @Error: type mismatch
+    takeReceiver(strR)
+}

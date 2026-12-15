@@ -1,0 +1,57 @@
+// Spec 3.7: "During the invocation, no write may target any object reachable from its actual
+// argument at call entry. This includes writes through other parameters, local aliases, callbacks
+// and helper calls." A lambda answers for the calls its body makes with its own parameters and the
+// variables it captured, where it is called; "Unknown callback effects cannot be assumed harmless."
+type St = struct { n: int }
+fn writer(mut a: St, b: St) -> void { a.n = b.n }
+// a lambda inside writes the outer lambda's argument while it protects its own, given the captured object
+fn insideAnotherLambda() {
+    let p: St = {n: 0}
+    let r: St = {n: 0}
+    let outer = fn(mut x: St) {
+        let inner = fn(mut y: St) { writer(x, y) }
+        inner(p)
+    }
+    outer(p)
+    outer(r)
+}
+// a callback that is a parameter of a lambda, called with a captured object
+fn callbackOfALambda(mut p: St, mut r: St) -> void {
+    let own = fn(mut x: St) -> void { writer(x, p) }
+    let runP = fn(mut cb: fn(mut x: St) -> void) -> void { cb(p) }
+    let runR = fn(mut cb: fn(mut x: St) -> void) -> void { cb(r) }
+    runP(own)
+    runR(own)
+}
+// a function value the one class that answers made: it writes its argument while it protects what it captured
+type Registry = interface { fn *current() -> fn(mut x: St) -> void  fn take(s: St) -> void }
+type Mine = class {
+    let kept: St
+    mut fn init(*k: St) { this.kept = k }
+    fn *current() -> fn(mut x: St) -> void { let k = this.kept  return fn(mut x: St) -> void { writer(x, k) } }
+    fn take(s: St) -> void { }
+}
+fn unknownOrigin(mut reg: Registry, mut p: St) -> void {
+    let f = reg.current()
+    f(p)
+}
+fn passesOn(mut reg: Registry, mut q: St) -> void { unknownOrigin(reg, q) }
+// a function value code that is not seen made (no class answers), called with a `mut` argument
+type Unseen = interface { fn unseenCurrent() -> fn(mut x: St) -> void  fn unseenTake(s: St) -> void }
+fn givenToUnseenCodeFirst(mut reg: Unseen) -> void {
+    let p: St = {n: 0}
+    reg.unseenTake(p)
+    let f = reg.unseenCurrent()
+    f(p)
+}
+fn theSameObject() -> void {
+    let a: St = {n: 0}
+    let reg = new Mine(a)
+    unknownOrigin(reg, a)
+    passesOn(reg, a)
+}
+fn writesAReadOnlyArgument(p: St) -> void {
+    let own = fn(mut x: St) -> void { x.n = 1 }
+    /// @Error(TCE481)
+    own(p)
+}

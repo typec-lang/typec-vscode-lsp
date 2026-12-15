@@ -1,0 +1,41 @@
+/**
+ * Adjacent operator spellings (B.3, B.5): `>>`, `as?`, operator method names and the
+ * select-send arrow written without whitespace are clean, and so is a nested generic
+ * close `>>`, which is two type-argument closers rather than an operator.
+ * Split forms: syntax/incorrect/split-operator.tc.
+ */
+type Box<T> = struct { v: T }
+
+fn shifts(x: int) -> int {
+    let a = x >> 2
+    let b = (x>>1) >> a
+    return a + b
+}
+
+fn safeCast(x: int?) -> int? {
+    let a = x as? int
+    return a
+}
+
+fn nested(*b: Box<Box<int>>) -> Box<Box<int>> = b
+
+fn constrained<T || (T >> T) -> T>(*x: T, y: T) -> T = x
+
+type Shifter = class {
+    let v: int
+    mut fn init(v: int) {
+        this.v = v
+    }
+    fn >>(n: int) -> Shifter = new Shifter(this.v)
+    fn [](i: int) -> int = this.v
+    mut fn []=(i: int, n: int) -> void {
+        this.v = n
+    }
+}
+
+fn send(ch: channel<int>) {
+    select {
+        ch >> 1 { },
+        _ { }
+    }
+}

@@ -1,0 +1,6 @@
+// Test: Interface methods cannot have default parameters
+
+type Bad = interface {
+    /// @Error(TCE029): Interface methods cannot have default parameter values
+    fn proc(a: uint, b: uint = 0) -> void
+}

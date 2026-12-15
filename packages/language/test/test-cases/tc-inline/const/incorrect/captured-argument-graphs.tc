@@ -1,0 +1,260 @@
+// Separate argument graphs allow writes through explicit writable parameters. Closure captures remain protected even when the arguments are disjoint.
+type St = struct { n: int }
+type Box = struct { inner: St, k: int }
+fn writer(mut a: St, b: St) -> void { a.n = b.n }
+fn setK(mut a: Box, b: St) -> void { a.k = b.n }
+fn set(mut a: St, b: St) { a.n = b.n + 1 }
+fn wrapMut(mut f: fn(mut x: St) -> void, mut x: St) { f(x) }
+
+type Sink = interface {
+    mut fn absorb(o: Sink) -> void
+    fn +(o: Sink) -> int
+    fn peek(o: Sink) -> int
+}
+type Bag = class Sink {
+    let n: int
+    mut fn init() { this.n = 0 }
+    mut fn absorb(o: Sink) -> void { this.n = this.n + 1 }
+    fn +(o: Sink) -> int = this.n
+    fn peek(o: Sink) -> int = this.n
+}
+fn twoSinks(mut i: Sink, mut j: Sink) { i.absorb(j) }
+fn twoOperands(mut i: Sink, mut j: Sink) -> int = i + j
+fn separateArguments() -> int {
+    let a = new Bag()
+    let b = new Bag()
+    twoSinks(a, b)
+    return twoOperands(a, b)
+}
+fn pureReceiver(mut i: Sink) -> int = i.peek(i)
+fn newArgument(mut i: Sink) {
+    i.absorb(new Bag())
+}
+
+fn lambdaOtherObject() {
+    let p: St = {n: 0}
+    let r: St = {n: 0}
+    let l5 = fn(mut x: St) { writer(x, p) }
+    l5(r)
+    wrapMut(l5, r)
+}
+fn aliasOfAnother() {
+    let p: St = {n: 0}
+    let q: St = {n: 0}
+    let m = fn() {
+        let y = q
+        /// @Error(TCE481)
+        writer(y, p)
+    }
+    m()
+}
+fn nestedLambdas() {
+    let p: St = {n: 0}
+    let r: St = {n: 0}
+    let inner = fn(mut x: St) { writer(x, p) }
+    let outer = fn(mut z: St) { inner(z) }
+    outer(r)
+}
+fn ownObjectOnly() {
+    let p: St = {n: 0}
+    let b: Box = {inner: p, k: 0}
+    let l = fn(mut x: Box) { setK(x, p) }
+    l(b)
+}
+fn maker(mut *p: St) -> fn(mut x: St) -> void = fn(mut x: St) { writer(x, p) }
+fn givenByMaker() {
+    let p: St = {n: 0}
+    let r: St = {n: 0}
+    let f = maker(p)
+    f(r)
+}
+type Runner = class {
+    let cb: fn(mut x: St) -> void
+    mut fn init(mut *cb: fn(mut x: St) -> void) { this.cb = cb }
+    fn run(mut x: St) { this.cb(x) }
+}
+fn heldByObject() {
+    let p: St = {n: 0}
+    let r: St = {n: 0}
+    let c = new Runner(fn(mut x: St) { writer(x, p) })
+    c.run(r)
+}
+fn ownParameters(mut a: St, mut b: St) {
+    let l = fn(mut x: St) { writer(x, b) }
+    l(a)
+}
+fn separateForBoth() {
+    let s: St = {n: 0}
+    let t: St = {n: 0}
+    ownParameters(s, t)
+}
+type Own = class {
+    let s: St
+    mut fn init() { this.s = {n: 0} }
+    fn other(mut o: St) {
+        let l = fn(mut x: St) { writer(x, this.s) }
+        l(o)
+    }
+}
+fn ownOther() {
+    let h = new Own()
+    let t: St = {n: 0}
+    h.other(t)
+}
+
+type Holder = struct { get: fn() -> St }
+fn hold(p: Holder, mut q: St) { q.n = 1 }
+fn holderOtherCapture() {
+    let s: St = {n: 0}
+    let t: St = {n: 0}
+    let h: Holder = {get: fn() -> St = s}
+    hold(h, t)
+}
+
+type Src = interface {
+    fn +(k: int) -> fn(St) -> St
+    fn [](k: int) -> fn(St) -> St
+    fn *next() -> St
+}
+fn operatorWithNew(mut h: Src) -> int {
+    let s: St = {n: 0}
+    let t: St = {n: 0}
+    let r = h + 1
+    let a = r(s)
+    let b = h[0](t)
+    return a.n + b.n
+}
+
+fn newLambdaResult(mut p: St) {
+    let make = fn() -> St = { n: p.n }
+    let r = make()
+    set(r, p)
+}
+fn lambdaResultOtherObject() {
+    let a: St = {n: 0}
+    let b: St = {n: 0}
+    let get = fn() -> St = a
+    let r = get()
+    set(r, b)
+}
+fn otherCaptureReturned(mut p: St, mut q: St) {
+    let get = fn() -> St {
+        /// @Error(TCE481)
+        q.n = 1
+        return p
+    }
+    let r = get()
+    set(r, q)
+}
+
+type Keeper = class {
+    let ps: St[]
+    let qs: St[]
+    mut fn init() { this.ps = []  this.qs = [] }
+}
+fn aliasOtherField(p: St) {
+    let k = new Keeper()
+    k.qs.push({n: 0})
+    let a = k.ps
+    a.push(p)
+    k.qs[0u].n = 1
+}
+fn aliasWithMut(mut p: St) {
+    let k = new Keeper()
+    let a = k.ps
+    a.push(p)
+    k.ps[0u].n = 1
+}
+fn aliasOwnValue(p: St) -> int {
+    let k = new Keeper()
+    let a = k.ps
+    a.push({n: p.n})
+    k.ps[0u].n = 1
+    return k.ps[0u].n
+}
+fn aliasOnlyRead(p: St) -> int {
+    let k = new Keeper()
+    let a = k.ps
+    a.push(p)
+    return k.ps[0u].n
+}
+
+type Feed = interface { fn *next() -> St }
+type Arr = class Feed {
+    let items: St[]
+    mut fn init(mut *items: St[]) { this.items = items }
+    fn *next() -> St = this.items[0u]
+}
+type Stepper = impl (source: Feed, fn_: fn(v: St) -> int) {
+    fn next() -> int = this.fn_(this.source.next())
+}
+type MapImpl = class {
+    let source: Feed
+    let fn_: fn(v: St) -> int
+    mut fn init(mut *source: Feed, mut *fn_: fn(v: St) -> int) { this.source = source  this.fn_ = fn_ }
+    impl Stepper(source, fn_)
+}
+type MapLam = class {
+    let source: Feed
+    let fn_: fn(v: St) -> int
+    mut fn init(mut *source: Feed, mut *fn_: fn(v: St) -> int) { this.source = source  this.fn_ = fn_ }
+    fn next() -> int {
+        let go = fn() -> int = this.fn_(this.source.next())
+        return go()
+    }
+}
+type MapEsc = class {
+    let source: Feed
+    let fn_: fn(v: St) -> int
+    mut fn init(mut *source: Feed, mut *fn_: fn(v: St) -> int) { this.source = source  this.fn_ = fn_ }
+    fn *iter() -> fn() -> int = fn() -> int = this.fn_(this.source.next())
+}
+fn apartImpl() -> MapImpl {
+    let a: St = {n: 0}
+    let b: St = {n: 0}
+    /// @Error(TCE481)
+    return new MapImpl(new Arr([a]), fn(v: St) -> int { b.n = b.n + 1  return v.n })
+}
+fn readingLam() -> MapLam {
+    let a: St = {n: 0}
+    return new MapLam(new Arr([a]), fn(v: St) -> int = v.n)
+}
+fn apartEsc() -> MapEsc {
+    let a: St = {n: 0}
+    let b: St = {n: 0}
+    /// @Error(TCE481)
+    return new MapEsc(new Arr([a]), fn(v: St) -> int { b.n = b.n + 1  return v.n })
+}
+type Pair = struct { source: Feed, fn_: fn(v: St) -> int }
+fn localHolder() -> int {
+    let a: St = {n: 0}
+    let b: St = {n: 0}
+    /// @Error(TCE481)
+    let m: Pair = { source: new Arr([a]), fn_: fn(v: St) -> int { b.n = b.n + 1  return v.n } }
+    /// @Error(TCE481)
+    let go = fn() -> int = m.fn_(m.source.next())
+    return go()
+}
+
+type Wrap = struct { s: const St }
+fn takes(a: (const St)[]) -> int = a.length as int
+fn constPart() -> int {
+    let const c: St = {n: 0}
+    let xs = [c]
+    let ys: (const St)[] = xs
+    let zs: const St[] = xs
+    let alias = xs
+    let ws: (const St)[] = alias
+    let b = { s: c }
+    let w: Wrap = b
+    let nested = [[c]]
+    let ms: (const St)[][] = nested
+    let ks: (const St)[] = []
+    ks = xs
+    return takes(xs) + ys.length as int + zs.length as int + ws.length as int + w.s.n + ms.length as int + ks.length as int
+}
+fn constPartInDo() -> (const St)[] = do {
+    let const c: St = {n: 0}
+    let xs = [c]
+    return xs
+}

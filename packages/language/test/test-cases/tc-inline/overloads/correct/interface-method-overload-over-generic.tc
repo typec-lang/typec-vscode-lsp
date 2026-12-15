@@ -1,0 +1,46 @@
+// Overloaded INTERFACE method dispatched over an abstract generic
+// `T: f32 | f64`. The call passes a `T[]` to an overloaded method on an
+// interface-typed field. Before the fix the type provider froze the member to
+// the FIRST declared overload — f32-first produced a (wrong) compile error,
+// f64-first silently mis-bound the widest member. Both declaration orders must
+// now type-check, and the call's static type must track `T` (so binding the
+// result to a concrete f32/f64 is legal).
+//
+// (The class-method-overload-over-generic counterpart — an overloaded method on
+// a class-typed field — is covered end-to-end, including runtime dispatch, by the
+// runnable regression moon/genericsmethoddispatch.)
+
+// Interfaces with the SAME overload set, two declaration orders.
+type IfaceF32First = interface {
+    fn run(a: f32[]) -> f32
+    fn run(a: f64[]) -> f64
+}
+type IfaceF64First = interface {
+    fn run(a: f64[]) -> f64
+    fn run(a: f32[]) -> f32
+}
+
+// Generic classes calling the overloaded interface method on a `T[]`.
+type ViaIfaceA<T: f32 | f64> = class {
+    let data: T[]
+    let b: IfaceF32First
+    mut fn init(mut *data: T[], mut *b: IfaceF32First) { this.data = data this.b = b }
+    /// @NoError
+    fn via() -> T = this.b.run(this.data)          // interface overload, f32-first
+}
+type ViaIfaceB<T: f32 | f64> = class {
+    let data: T[]
+    let b: IfaceF64First
+    mut fn init(mut *data: T[], mut *b: IfaceF64First) { this.data = data this.b = b }
+    /// @NoError
+    fn via() -> T = this.b.run(this.data)          // interface overload, f64-first
+}
+
+// The call's static type tracks `T`: each result binds to a concrete f32/f64
+// slot. If the type provider regresses to the frozen overload, these error.
+fn useThem(mut ba: IfaceF32First, mut bb: IfaceF64First) -> void {
+    let a32: f32 = (new ViaIfaceA<f32>([0.0f], ba)).via()
+    let a64: f64 = (new ViaIfaceA<f64>([0.0], ba)).via()
+    let b32: f32 = (new ViaIfaceB<f32>([0.0f], bb)).via()
+    let b64: f64 = (new ViaIfaceB<f64>([0.0], bb)).via()
+}

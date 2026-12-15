@@ -1,0 +1,14 @@
+/// Passing wrong process types to functions:
+/// - Function expects process<uint>, gets process<string>
+
+fn intWorker() -> uint { return 1 }
+fn strWorker() -> string { return "x" }
+
+fn takeIntProcess(p: process<uint>) -> void {}
+
+fn main() {
+    let p = spawn strWorker()
+
+    /// @Error: type mismatch
+    takeIntProcess(p)
+}

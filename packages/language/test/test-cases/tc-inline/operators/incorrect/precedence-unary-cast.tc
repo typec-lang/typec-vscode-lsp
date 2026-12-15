@@ -1,0 +1,6 @@
+/** `-d as int` is `(-d) as int` (2.9.1): unary minus on a uint is expr.unsigned-negation. */
+fn main(d: uint) -> int {
+    /// @Error(TCE382)
+    let neg = -d as int
+    return neg
+}

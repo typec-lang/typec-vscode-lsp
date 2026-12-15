@@ -1,0 +1,30 @@
+/**
+ * Nearest legal cases for type.infinite (2.3.3): a type may refer to itself when a
+ * nullable, array, class, interface, function, channel or a constructor that does not
+ * hold it breaks the chain.
+ */
+type Chain<T> = struct { value: T, next: Chain<T>? }
+type Expr = variant { Num(v: int), Add(l: Expr, r: Expr) }
+type Tree = struct { value: int, children: Tree[] }
+type Weird<T> = struct { v: T, next: Weird<T[]>? }
+type Node = class {
+    let next: Node?
+    let parent: Node
+    mut fn init(mut *parent: Node) {
+        this.next = null
+        this.parent = parent
+    }
+}
+type HoldsNode = struct { node: Node }
+type ViaClass = struct { owner: Owner }
+type Owner = class {
+    let item: ViaClass
+    mut fn init(mut *item: ViaClass) { this.item = item }
+}
+type Visitor = interface { fn visit(v: ViaInterface) -> int }
+type ViaInterface = struct { visitor: Visitor }
+type ViaFunction = struct { next: fn(x: int) -> ViaFunction }
+type ViaChannel = struct { mailbox: channel<ViaChannel> }
+type Box<T> = struct { value: T }
+type ViaBoxedNullable = struct { inner: Box<ViaBoxedNullable?> }
+type BoxOfInt = struct { inner: Box<int> }

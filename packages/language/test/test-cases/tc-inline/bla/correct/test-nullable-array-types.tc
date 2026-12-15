@@ -1,0 +1,20 @@
+fn main() {
+    // Array of nullable structs: {x: uint, y: uint}?[]
+    let points1: {x: uint, y: uint}?[] = [{x: 1, y: 2}, null, {x: 3, y: 4}]
+    
+    // Nullable array of structs: {x: uint, y: uint}[]?
+    let points2: {x: uint, y: uint}[]? = [{x: 1, y: 2}, {x: 3, y: 4}]
+    let points3: {x: uint, y: uint}[]? = null
+    
+    // Array of nullable primitives
+    let nums1: string?[] = ["1", null, "3"]
+    
+    // Nullable array of primitives
+    let nums2: uint[]? = [1, 2, 3]
+    let nums3: uint[]? = null
+    
+    // More complex examples
+    let nested1: string?[]? = null
+    let nested2: string?[]? = ["1", null, "3"]
+    let nested3: string[]?[] = [["1", "2"], null, null]
+}

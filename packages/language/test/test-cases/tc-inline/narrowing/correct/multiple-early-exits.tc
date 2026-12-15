@@ -1,0 +1,50 @@
+/// Test multiple early exit guards stacking narrowing
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Item = class {
+    let name: string = ""
+}
+
+/// Two early exit guards — both should narrow
+fn testTwoEarlyExits(x: Box?, y: Item?) -> void {
+    if x == null {
+        return
+    }
+    if y == null {
+        return
+    }
+    /// @Type(x): Box
+    let const a = x
+    /// @Type(y): Item
+    let const b = y
+}
+
+/// Early exit with throw
+fn testEarlyExitThrow(*x: Box?) -> Box {
+    if x == null {
+        throw "null value"
+    }
+    /// @Type(x): Box
+    let y = x
+    return y
+}
+
+/// Early exit with is check
+fn testEarlyExitIsCheck(a: Animal) -> void {
+    if !(a is Dog) {
+        return
+    }
+    /// @Type(a): Dog
+    let const d = a
+}
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+}

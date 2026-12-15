@@ -1,0 +1,70 @@
+/**
+ * Const group 5, writes and `mut` arguments (spec 3.7, 3.1.9; verified const core section
+ * 5): writing a field or element through a reference that may be read-only, or changing a
+ * read-only array with a built-in that writes it (push, insert, pop, remove, resize,
+ * copyFrom), is TCE481 (mutability.const-write). Passing such a reference to a `mut`
+ * parameter of any possible target is TCE480 (mutability.const-argument) for const data
+ * or a const type, TCE481 for a parameter without `mut` (the call needs a write its
+ * promise forbids); for a call whose targets are not known, the signature decides.
+ */
+type Leaf = class {
+    let v: int
+    mut fn init(v: int) { this.v = v }
+    fn take(mut other: Leaf) -> void { other.v = this.v }
+}
+type Maker = class { let leaf: Leaf  mut fn init(mut *leaf: Leaf) { leaf.v = 0  this.leaf = leaf } }
+fn change(mut xs: int[]) -> void { xs.push(1) }
+fn id(*xs: int[]) -> int[] = xs
+
+fn writeField(p: Leaf) -> void {
+    /// @Error(TCE481)
+    p.v = 1
+}
+
+fn writeElement(xs: int[]) -> void {
+    /// @Error(TCE481)
+    xs[0] = 1
+}
+
+// Spec 3.7 and appendix D.1: push through a non-mut int[] parameter.
+fn builtinWrites(xs: int[], ys: int[]) -> void {
+    /// @Error(TCE481)
+    xs.push(1)
+    /// @Error(TCE481)
+    xs.insert(0, 2)
+    /// @Error(TCE481)
+    let _last = xs.pop()
+    /// @Error(TCE481)
+    let _first = xs.remove(0)
+    /// @Error(TCE481)
+    xs.resize(4)
+    /// @Error(TCE481)
+    xs.copyFrom(0, ys)
+}
+
+fn writeThroughResult(xs: int[]) -> void {
+    /// @Error(TCE481)
+    id(xs).push(1)
+    let const r = id(xs)
+    /// @Error(TCE481)[4:5]: Cannot assign to member of const variable 'r'
+    r[0] = 2
+}
+
+fn mutArguments(xs: int[], p: Leaf, mut q: Leaf, f: fn(mut m: Leaf) -> void) -> void {
+    /// @Error(TCE481)
+    change(xs)
+    /// @Error(TCE481)
+    q.take(p)
+    /// @Error(TCE481)
+    let _m = new Maker(p)
+    /// @Error(TCE481)
+    f(p)
+}
+
+fn lambdaTargets(p: Leaf) -> void {
+    let k = fn(mut m: Leaf) -> void { m.v = 1 }
+    /// @Error(TCE481)
+    k(p)
+}
+
+fn main() -> int { return 0 }

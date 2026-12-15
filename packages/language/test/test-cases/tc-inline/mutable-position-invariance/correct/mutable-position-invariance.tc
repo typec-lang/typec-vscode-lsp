@@ -1,0 +1,64 @@
+/**
+ * What stays legal under mutable-position invariance:
+ * - width subtyping and numeric widening at depth 0,
+ * - a named struct and an anonymous struct of the same shape (one structural type),
+ * - LITERALS: an array or struct literal is a new value, so its elements and fields are
+ *   checked at depth 0,
+ * - `never` in a slot inference could not fill (`Result.Ok(1)` says nothing about `E`),
+ * - a nullable payload and a function return (immutable positions stay covariant),
+ * - copying a tag value into a freshly constructed `string` field,
+ * - identical-element array casts; forbidden views are covered by rejection tests.
+ */
+
+type Small = struct { a: int }
+type Big = struct { a: int, b: int }
+type Point = struct { x: f64, y: f64 }
+type Result<T, E> = variant { Ok(value: T), Err(error: E) }
+type Option<T> = variant { Some(value: T), None() }
+type Tagged = struct { _type: "Tagged", n: int }
+type Node = struct { _type: string }
+
+fn makeBig() -> Big = {a: 1, b: 2}
+fn smallFromBig() -> Small = makeBig()
+
+fn okNested() -> Result<Option<int>, string> {
+    let nested: Result<Option<int>, string> = Result.Ok(Option.Some(42))
+    return nested
+}
+
+fn main() -> int {
+    let big: Big = {a: 1, b: 2}
+
+    // depth 0
+    let small: Small = big
+    let u: uint = 1u
+    let f: f64 = u as f64
+
+    // same shape, different names
+    let pts = [{x: 0.0, y: 0.0}]
+    let named: Point[] = pts
+    let anon: {x: f64, y: f64}[] = named
+
+    // literals are checked element by element / field by field
+    let smalls: Small[] = [big, {a: 3}]
+    let wrapped: {r: Result<int, string>} = {r: Result.Ok(1)}
+    let results: Result<int, string>[] = [Result.Ok(1), Result.Err("no")]
+    let holder: {f: Small} = {f: big}
+
+    // never fills an argument inference could not
+    let r: Result<int, string> = Result.Ok(1)
+    let empty: Small[] = []
+
+    // nullable payload
+    let maybe: Small? = big
+
+    // Construct a fresh string slot from a tag value without reinterpreting its stored slot.
+    let t: Tagged = {_type: "Tagged", n: 1}
+    let node: Node = {_type: t._type}
+
+    // Identity casts preserve invariant storage
+    let bigs: Big[] = [big]
+    let identity = bigs as Big[]
+
+    return small.a + smalls.length as int + node._type.length() as int + identity.length as int
+}

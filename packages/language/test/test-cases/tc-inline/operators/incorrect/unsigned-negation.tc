@@ -1,0 +1,16 @@
+/**
+ * 2.9.3: unary `-` takes a signed operand; on a `uint` or a `byte` it is an error, reported
+ * once [expr.unsigned-negation, TCE382]. `-(u as int)` converts first
+ * (operators/correct/operand-typing.tc).
+ */
+type Mode = enum as uint { R, W }
+
+fn check(u: uint, b: byte) -> int {
+    /// @Error(TCE382)[12:14]: Cannot apply unary minus to unsigned type 'uint'
+    let a = -u
+    /// @Error(TCE382)[12:14]: Cannot apply unary minus to unsigned type 'byte'
+    let c = -b
+    /// @Error(TCE382)[12:19]: Cannot apply unary minus to unsigned type
+    let d = -Mode.W
+    return 0
+}

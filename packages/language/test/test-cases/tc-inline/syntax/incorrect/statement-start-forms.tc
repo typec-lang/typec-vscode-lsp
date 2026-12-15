@@ -1,0 +1,39 @@
+/**
+ * Statement-start forms (2.10.1, 2.10.4; syntax.invalid-source, TCE421): at the start of
+ * a statement `{`, `if`, `match`, `select` and `do` begin the statement forms, and `let`
+ * begins a declaration, so an expression statement cannot start with them. The
+ * expression forms stand as statements only in parentheses.
+ * Clean forms: syntax/correct/statement-start-forms.tc.
+ */
+fn h() {}
+
+fn literal() {
+    /// @Error(TCE421)[4:5]: At the start of a statement `{` begins a block
+    { x: 1 }
+}
+
+fn ifArrow(c: bool) {
+    /// @Error(TCE421)[4:6]: At the start of a statement `if` begins an if statement
+    if c => h() else h()
+}
+
+fn matchExpression(x: int) {
+    /// @Error(TCE421)[4:9]: At the start of a statement `match` begins a match statement
+    match x { 1 => 2, _ => 3 }
+}
+
+fn selectExpression(ch: channel<int>) {
+    /// @Error(TCE421)[4:10]: At the start of a statement `select` begins a select statement
+    select { v << ch => v, _ => 0 }
+}
+
+fn doWithoutWhile() -> int {
+    /// @Error(TCE421)[4:6]: At the start of a statement `do` begins a `do … while` loop
+    do { return 7 }
+    return 8
+}
+
+fn letIn() {
+    /// @Error(TCE421)[4:7]: At the start of a statement `let` begins a declaration
+    let a = 1 in a
+}

@@ -1,0 +1,123 @@
+// Spec 3.7: "Creating a function value does not execute its body. [...] Its effects and obligations
+// count against an invocation's protections where it can execute: where it is called, and where it
+// is given to code that may call it". "While the invocation is still running, its protection applies
+// to every execution of the function value, whoever calls it." Each function is called with one
+// object for its `mut` parameter `p` and its unmarked parameter `q`.
+type St = struct { n: int }
+type Box = class {
+    let f: fn() -> void
+    mut fn init(mut *f: fn() -> void) { this.f = f }
+    mut fn set(mut *f: fn() -> void) -> void { this.f = f }
+    fn run() -> void { this.f() }
+    fn runWith(x: St) -> int { this.f()  return x.n }
+}
+type Outer = class {
+    let inner: Box
+    mut fn init(mut *b: Box) { this.inner = b }
+    fn run() -> void { this.inner.f() }
+}
+type Cell = class {
+    let n: int
+    mut fn init() { this.n = 0 }
+    mut fn ran() -> void { let a = fn() -> void { this.n = 1 }  a() }
+}
+fn swap(mut a: St, b: St) -> void { a.n = b.n }
+fn call(mut f: fn() -> void) -> void { f() }
+fn keepIn(mut b: Box, mut *f: fn() -> void) -> void { b.set(f) }
+fn runIn(mut b: Box) -> void { b.run() }
+fn later(mut *p: St, q: St) -> fn() -> void { return fn() -> void { p.n = 1 } }
+fn laterTwice(mut *p: St, q: St) -> fn() -> void { return later(p, q) }
+fn vague(mut *p: St, q: St, mut *g: fn() -> void) -> fn() -> void { return fn() -> void { g()  p.n = 1 } }
+
+fn boxedRun(mut p: St, q: St) -> void { let b = new Box(fn() -> void { p.n = 1 })  b.run() }
+fn keptRun(mut *p: St, q: St, mut b: Box) -> void { keepIn(b, fn() -> void { p.n = 1 })  runIn(b) }
+fn storedRun(mut *p: St, q: St, mut b: Box) -> void { b.f = fn() -> void { p.n = 1 }  b.run() }
+fn inArrayRun(mut p: St, q: St) -> void { let xs = [fn() -> void { p.n = 1 }]  xs[0u]() }
+fn pushedRun(mut p: St, q: St) -> void { let xs: (fn() -> void)[] = []  xs.push(fn() -> void { p.n = 1 })  xs[0u]() }
+fn readOutRun(mut p: St, q: St) -> void { let b = new Box(fn() -> void { p.n = 1 })  let g = b.f  g() }
+fn nestedRun(mut p: St, q: St) -> void { let o = new Outer(new Box(fn() -> void { p.n = 1 }))  o.run() }
+fn unseenObject(mut p: St, q: St, mut g: fn(mut Box) -> void) -> void { let b = new Box(fn() -> void { p.n = 1 })  g(b) }
+fn unseenLambda(mut p: St, q: St, mut g: fn(fn() -> void) -> void) -> void { g(fn() -> void { p.n = 1 }) }
+fn unknownHolder(mut p: St, q: St, mut g: fn() -> Box) -> void { let b = g()  b.f = fn() -> void { p.n = 1 } }
+fn exposedHolder(mut p: St, q: St, mut g: fn(mut Box) -> void) -> void { let b = new Box(fn() -> void { })  g(b)  b.f = fn() -> void { p.n = 1 } }
+fn lambdaRuns(mut p: St, q: St) -> void { let b = new Box(fn() -> void { p.n = 1 })  call(fn() -> void { b.run() }) }
+fn coroutineRun(mut p: St, q: St) -> void { let c = coro cfn() -> uint { p.n = 1  yield 1u  return 2u }  c() }
+fn swapRun(mut p: St, q: St) -> void { let a = fn() -> void { swap(p, q) }  a() }
+fn laterHere(mut p: St, q: St) -> void { let k = later(p, q)  k() }
+fn runWithItself(mut p: St, q: St) -> int { let b = new Box(fn() -> void { p.n = 1 })  return b.runWith(p) }
+
+// a closure that leaves the invocation runs against the caller's own protections
+fn mine(q: St) -> void {
+    let k = later(q, q)
+    /// @Error(TCE481)
+    k()
+}
+fn mineTwice(q: St) -> void {
+    let k = laterTwice(q, q)
+    /// @Error(TCE481)
+    k()
+}
+fn mineVague(q: St) -> void {
+    let k = vague(q, q, fn() -> void { })
+    /// @Error(TCE481)
+    k()
+}
+fn mineKept(*q: St, mut b: Box) -> void {
+    let f = later(q, q)
+    keepIn(b, f)
+    /// @Error(TCE481)
+    b.run()
+}
+fn throughConst(c: const Cell) -> void {
+    /// @Error(TCE481)
+    c.ran()
+}
+
+// what a held function value writes of its holder's own graph, run beside a part of it the callee protects
+type Holder = class {
+    let item: St
+    let f: fn() -> void
+    mut fn init() { this.item = {n: 0}  this.f = fn() -> void { } }
+    fn run() -> void { this.f() }
+}
+fn runBeside(mut h: Holder, x: St) -> int { h.run()  return x.n }
+fn holderPart() -> int {
+    let h = new Holder()
+    h.f = fn() -> void { h.item.n = 1 }
+    return runBeside(h, h.item)
+}
+// a callback without 'mut' that runs what an object it captured holds
+fn callUnmarked(f: fn() -> void) -> void { f() }
+fn throughHolder(mut p: St) -> void {
+    let b = new Box(fn() -> void { p.n = 1 })
+    callUnmarked(fn() -> void { b.run() })
+}
+
+// written where it is written: const data, and the protected name itself
+/// @Error(TCE481)
+fn constant(*p: const St) -> fn() -> void { return fn() -> void { p.n = 1 } }
+/// @Error(TCE481)
+fn unmarked(mut p: St, q: St) -> void { let _a = fn() -> void { q.n = 1 } }
+
+fn main() -> int {
+    let s: St = {n: 0}
+    let b = new Box(fn() -> void { })
+    boxedRun(s, s)
+    keptRun(s, s, b)
+    storedRun(s, s, b)
+    inArrayRun(s, s)
+    pushedRun(s, s)
+    readOutRun(s, s)
+    nestedRun(s, s)
+    unseenObject(s, s, fn(mut x: Box) -> void { })
+    unseenLambda(s, s, fn(f: fn() -> void) -> void { })
+    unknownHolder(s, s, fn() -> Box = new Box(fn() -> void { }))
+    exposedHolder(s, s, fn(mut x: Box) -> void { })
+    lambdaRuns(s, s)
+    coroutineRun(s, s)
+    swapRun(s, s)
+    laterHere(s, s)
+    let t: St = {n: 0}
+    let n = runWithItself(s, t)
+    return n
+}

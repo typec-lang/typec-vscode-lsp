@@ -1,0 +1,72 @@
+// Calls requiring concrete Self (spec 3.1.19): a method or operator whose parameter types
+// contain Self cannot be called while the receiver is known only through an interface,
+// whatever the arguments, and however the receiver was reached.
+
+type Comparable = interface {
+    fn same | alike(other: Self) -> bool
+    fn merge(others: Self[]) -> int
+    fn all() -> Self[]
+}
+type Ranked = interface Comparable {
+    fn rank() -> int
+}
+type Point = class Ranked {
+    let x: int
+    mut fn init(x: int) { this.x = x }
+    fn same | alike(other: Self) -> bool = this.x == other.x
+    fn merge(others: Self[]) -> int = 1
+    fn all() -> Self[] = [this]
+    fn rank() -> int = this.x
+}
+type Label = class Comparable {
+    let text: string
+    mut fn init(text: string) { this.text = text }
+    fn same | alike(other: Self) -> bool = this.text == other.text
+    fn merge(others: Self[]) -> int = 0
+    fn all() -> Self[] = [this]
+}
+
+type Shelf = class {
+    let first: Comparable
+    mut fn init(mut first: Comparable) { this.first = first }
+    /// @Error(TCE465)[53:57]: Method 'same' takes a Self parameter
+    fn check(other: Comparable) -> bool = this.first.same(other)
+}
+
+fn useAbstract(a: Comparable, mut b: Comparable, r: Ranked, xs: Comparable[]) -> void {
+    /// @Error(TCE465)[16:20]: Method 'same' takes a Self parameter
+    let _x1 = a.same(b)
+    /// @Error(TCE465)[16:20]: Method 'same' takes a Self parameter
+    let _x2 = a.same(a)
+    /// @Error(TCE465)[16:21]: Method 'alike' takes a Self parameter
+    let _x3 = a.alike(b)
+    /// @Error(TCE465)[16:20]: Method 'same' takes a Self parameter
+    let _x4 = r.same(r)
+    /// @Error(TCE465)[16:21]: Method 'merge' takes a Self parameter
+    let _x5 = a.merge([b])
+    /// @Error(TCE465)[20:24]: Method 'same' takes a Self parameter
+    let _x6 = xs[0].same(xs[1])
+    /// @Error(TCE465)[51:55]: Method 'same' takes a Self parameter
+    let _check = fn(other: Comparable) -> bool = a.same(other)
+    /// @Error(TCE006)[+1:16:19]: holds Self inside an array
+    let _x7 = a.all()
+    let _rank = r.rank()
+}
+
+fn example() -> void {
+    let point = new Point(1)
+    let label = new Label("one")
+    /// @Error(TCE021)[28:33]: Function call argument 1 type mismatch
+    let _mixed = point.same(label)
+}
+
+type Addable = interface {
+    fn +(other: Self) -> Self
+    fn [](key: Self) -> int
+}
+fn operators(a: Addable, b: Addable) -> void {
+    /// @Error(TCE465)[+1:15:20]: Operator '+' takes a Self parameter
+    let _sum = a + b
+    /// @Error(TCE465)[14:18]: Operator '[]' takes a Self parameter
+    let _at = a[b]
+}

@@ -1,0 +1,24 @@
+/**
+ * Globals read only what is initialized before them (2.4.2).
+ */
+let const FIRST = 1
+let const SECOND: int = FIRST + 1
+
+type Source = interface { fn get() -> int }
+type Late = class {
+    mut fn init() { }
+    fn get() -> int = LATER
+}
+fn pick() -> Source = new Late()
+let const THROUGH_INTERFACE = pick().get()
+let const LATER = 1
+
+fn usesLaterGlobal() -> int = LATER2
+let const LATER2 = 1
+let const AFTER = usesLaterGlobal()
+
+fn shadow(LATER3: int) -> int = LATER3
+let const ARG = shadow(1)
+let const LATER3 = 1
+
+fn main() -> int = FIRST + SECOND + THROUGH_INTERFACE + AFTER + ARG + LATER3

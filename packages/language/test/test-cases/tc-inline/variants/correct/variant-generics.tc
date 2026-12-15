@@ -1,0 +1,238 @@
+// Comprehensive Variant Generics Test Cases
+// Testing: Partial generic inference, variant constructors as subtypes, never type
+
+// Define Result variant with two type parameters
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+// Test 1: Full generic inference from explicit types
+fn testFullInference() -> Result<int, string> {
+    /// @Type(okValue): Result<int, string>
+    let okValue: Result<int, string> = Result.Ok(42)
+    /// @Type(errValue): Result<int, string>
+    let errValue: Result<int, string> = Result.Err("error")
+    return okValue
+}
+
+// Test 2: Partial inference - T inferred, E cannot be inferred (becomes never)
+/// @Type(testPartialInferenceOk): fn() -> Result<int, string>
+fn testPartialInferenceOk() -> Result<int, string> {
+    // okResponse should have type Result<int, never>.Ok
+    // T is inferred as int, but E is uninferrable -> never
+    /// @Type(okResponse): Result.Ok<int, never>
+    let okResponse = Result.Ok(200)
+
+    // This should work because Result.Ok is a subtype of Result<int, E> for any E
+    return okResponse
+}
+
+// Test 3: Partial inference - E inferred, T cannot be inferred (becomes never)
+/// @Type(testPartialInferenceErr): fn() -> Result<int, string>
+fn testPartialInferenceErr() -> Result<int, string> {
+    // errResponse should have type Result<never, string>.Err
+    // E is inferred as string, but T is uninferrable -> never
+    /// @Type(errResponse): Result.Err<never, string>
+    let errResponse = Result.Err("Connection failed")
+
+    // This should work because Result.Err is a subtype of Result<T, string> for any T
+    return errResponse
+}
+
+// Test 4: Both inferred from usage context (return type unification)
+/// @Type(testReturnUnification): fn() -> Result<int, string>
+fn testReturnUnification() -> Result<int, string> {
+    /// @Type(ok): Result.Ok<int, never>
+    let ok = Result.Ok(100)
+    /// @Type(err): Result.Err<never, string>
+    let err = Result.Err("timeout")
+
+    let condition = true
+    // Types unify to Result<int, string> based on declared return type
+    return if condition => ok else err
+}
+
+// Test 5: Variant constructors with different generic instantiations
+fn testDifferentInstantiations() -> void {
+    /// @Type(intResult): Result<int, string>
+    let intResult: Result<int, string> = Result.Ok(42)
+    /// @Type(strResult): Result<string, int>
+    let strResult: Result<string, int> = Result.Ok("success")
+    /// @Type(boolResult): Result<bool, string>
+    let boolResult: Result<bool, string> = Result.Err("failure")
+}
+
+// Test 6: Nested variant types
+type Option<T> = variant {
+    Some(value: T),
+    None
+}
+
+/// @Type(testNestedVariants): fn() -> Result<Option<int>, string>
+fn testNestedVariants() -> Result<Option<int>, string> {
+    /// @Type(nested): Result<Option<int>, string>
+    let nested: Result<Option<int>, string> = Result.Ok(Option.Some(42))
+    return nested
+}
+
+// Test 7: Variant with single type parameter
+/// @Type(testSingleParamVariant): fn() -> Option<int>
+fn testSingleParamVariant() -> Option<int> {
+    // someVal should have type Option<int>.Some
+    /// @Type(someVal): Option.Some<int>
+    let someVal = Option.Some(42)
+
+    // noneVal should have type Option<never>.None
+    // None has no parameters, so all type params are uninferrable
+    /// @Type(noneVal): Option.None<never>
+    let noneVal = Option.None()
+
+    let condition = true
+    return if condition => someVal else noneVal
+}
+
+// Test 8: Complex generic inference with function calls
+/// @Type(processResult): fn(r: Result<int, string>) -> int
+fn processResult(r: Result<int, string>) -> int {
+    return 0
+}
+
+fn testFunctionCallInference() -> void {
+    // Should infer from parameter type of processResult
+    /// @Type(result): Result.Ok<int, never>
+    let result = Result.Ok(42)
+    let x = processResult(result)
+}
+
+// Test 9: Multiple variant variables with partial inference
+fn testMultiplePartialInferences() -> Result<int, string> {
+    /// @Type(ok1): Result.Ok<int, never>
+    let ok1 = Result.Ok(10)
+    /// @Type(ok2): Result.Ok<int, never>
+    let ok2 = Result.Ok(20)
+    /// @Type(ok3): Result.Ok<int, never>
+    let ok3 = Result.Ok(30)
+
+    /// @Type(err1): Result.Err<never, string>
+    let err1 = Result.Err("error1")
+    /// @Type(err2): Result.Err<never, string>
+    let err2 = Result.Err("error2")
+
+    // All should unify at return
+    let condition = true
+    return if condition => ok1 else err1
+}
+
+// Test 10: Variant in struct field
+type Response<T> = struct {
+    status: uint,
+    data: Result<T, string>
+}
+
+fn testVariantInStruct() -> void {
+    /// @Type(response): Response<int>
+    let response: Response<int> = {
+        status: 200,
+        data: Result.Ok(42)
+    }
+
+    /// @Type(errorResponse): Response<int>
+    let errorResponse: Response<int> = {
+        status: 500,
+        data: Result.Err("Server error")
+    }
+}
+
+// Test 11: Array of variants
+fn testArrayOfVariants() -> void {
+    /// @Type(results): Result<int, string>[]
+    let results: Result<int, string>[] = [
+        Result.Ok(1),
+        Result.Ok(2),
+        Result.Err("error")
+    ]
+}
+
+// Test 12: Chained variant operations
+/// @Type(divide): fn(a: f64, b: f64) -> Result<f64, string>
+fn divide(a: f64, b: f64) -> Result<f64, string> {
+    return if b == 0.0 => Result.Err("Division by zero") else Result.Ok(a / b)
+}
+
+fn testVariantChaining() -> void {
+    /// @Type(result1): Result<f64, string>
+    let result1 = divide(10.0, 2.0)
+    /// @Type(result2): Result<f64, string>
+    let result2 = divide(10.0, 0.0)
+}
+
+// Test 13: Variant with primitive and complex types
+type Value<T> = variant {
+    Primitive(val: T),
+    Complex(real: T, imaginary: T)
+}
+
+/// @Type(testComplexVariant): fn() -> Value<f64>
+fn testComplexVariant() -> Value<f64> {
+    /// @Type(simple): Value.Primitive<f64>
+    let simple = Value.Primitive(3.14)
+    /// @Type(complex): Value.Complex<f64>
+    let complex = Value.Complex(1.0, 2.0)
+
+    let condition = true
+    return if condition => simple else complex
+}
+
+// Test 14: Three type parameters
+type Triple<A, B, C> = variant {
+    First(a: A),
+    Second(b: B),
+    Third(c: C)
+}
+
+/// @Type(testThreeParams): fn() -> Triple<int, string, bool>
+fn testThreeParams() -> Triple<int, string, bool> {
+    // Each constructor infers one param, others become never
+    /// @Type(first): Triple.First<int, never, never>
+    let first = Triple.First(42)        // Triple<int, never, never>.First
+    /// @Type(second): Triple.Second<never, string, never>
+    let second = Triple.Second("test")  // Triple<never, string, never>.Second
+    /// @Type(third): Triple.Third<never, never, bool>
+    let third = Triple.Third(true)      // Triple<never, never, bool>.Third
+
+    let condition = 0
+    return if condition == 0 => first else if condition == 1 => second else third
+}
+
+// Test 15: Main function to tie everything together
+fn main() -> void {
+    /// @Type(r1): Result<int, string>
+    let r1 = testFullInference()
+    /// @Type(r2): Result<int, string>
+    let r2 = testPartialInferenceOk()
+    /// @Type(r3): Result<int, string>
+    let r3 = testPartialInferenceErr()
+    /// @Type(r4): Result<int, string>
+    let r4 = testReturnUnification()
+
+    testDifferentInstantiations()
+
+    /// @Type(r6): Result<Option<int>, string>
+    let r6 = testNestedVariants()
+    /// @Type(r7): Option<int>
+    let r7 = testSingleParamVariant()
+
+    testFunctionCallInference()
+
+    /// @Type(r9): Result<int, string>
+    let r9 = testMultiplePartialInferences()
+    testVariantInStruct()
+    testArrayOfVariants()
+    testVariantChaining()
+
+    /// @Type(r13): Value<f64>
+    let r13 = testComplexVariant()
+    /// @Type(r14): Triple<int, string, bool>
+    let r14 = testThreeParams()
+}

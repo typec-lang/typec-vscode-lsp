@@ -1,0 +1,157 @@
+/// Exhaustive early exit narrowing tests
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Item = class {
+    let name: string = ""
+}
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+}
+
+/// 1. Early return with == null
+fn testEarlyReturnEqNull(x: Box?) -> void {
+    if x == null {
+        return
+    }
+    /// @Type(x): Box
+    let const a = x
+}
+
+/// 2. Early return with != null (inverted — stays nullable after)
+fn testEarlyReturnNotNull(x: Box?) -> void {
+    if x != null {
+        return
+    }
+    /// @Type(x): null
+    let const a = x
+}
+
+/// 3. Early throw
+fn testEarlyThrow(x: Box?) -> void {
+    if x == null {
+        throw "null"
+    }
+    /// @Type(x): Box
+    let const a = x
+}
+
+/// 4. Two sequential guards
+fn testTwoGuards(x: Box?, y: Item?) -> void {
+    if x == null {
+        return
+    }
+    if y == null {
+        return
+    }
+    /// @Type(x): Box
+    let const a = x
+    /// @Type(y): Item
+    let const b = y
+}
+
+/// 5. Three sequential guards
+fn testThreeGuards(x: Box?, y: Item?, a: Animal) -> void {
+    if x == null {
+        return
+    }
+    if y == null {
+        return
+    }
+    if !(a is Dog) {
+        return
+    }
+    /// @Type(x): Box
+    let const bx = x
+    /// @Type(y): Item
+    let const it = y
+    /// @Type(a): Dog
+    let const d = a
+}
+
+/// 6. Early exit with is check
+fn testEarlyExitIs(a: Animal) -> void {
+    if !(a is Dog) {
+        return
+    }
+    /// @Type(a): Dog
+    let const d = a
+}
+
+/// 7. Early exit with truthiness
+fn testEarlyExitTruthiness(x: Box?) -> void {
+    if !x {
+        return
+    }
+    /// @Type(x): Box
+    let const a = x
+}
+
+/// 8. Early exit with reversed null
+fn testEarlyExitReversedNull(x: Box?) -> void {
+    if null == x {
+        return
+    }
+    /// @Type(x): Box
+    let const a = x
+}
+
+/// 9. If/else where all branches terminate (not early exit but block terminates)
+fn testFullIfElseTerminates(*x: Box?) -> Box {
+    if x == null {
+        return new Box()
+    } else {
+        /// @Type(x): Box
+        return x
+    }
+}
+
+/// 10. Early exit preserves previous narrowing
+fn testEarlyExitPreservesPrevious(x: Box?, y: Item?) -> void {
+    if x == null {
+        return
+    }
+    /// @Type(x): Box
+    let const a = x
+    if y == null {
+        return
+    }
+    // x narrowing still applies
+    /// @Type(x): Box
+    let const b = x
+    /// @Type(y): Item
+    let const c = y
+}
+
+/// 11. Early exit with throw expression
+fn testEarlyExitThrowExpr(*x: Box?) -> Box {
+    if x == null {
+        throw "missing"
+    }
+    /// @Type(x): Box
+    let y = x
+    return y
+}
+
+/// 12. Code after early exit in same function
+fn testCodeAfterEarlyExit(x: Box?, y: Item?) -> void {
+    if x == null {
+        return
+    }
+    /// @Type(x): Box
+    let const a = x
+    // y is still nullable — no guard for it
+    /// @Type(y): Item?
+    let const b = y
+}

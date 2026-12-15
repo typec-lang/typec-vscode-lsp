@@ -1,0 +1,63 @@
+// Test: Complex incorrect cases for const struct and array spreading.
+// A field or element copied by a spread out of a read-only value is read-only too (2.9.10,
+// 2.9.11, 3.7): the new value does not fit a receiving type that is not const, an annotation or
+// a parameter, `mut` or not. Without a receiving type the new value infers its type,
+// qualifiers included (2.10.2.2).
+
+type NamedData = struct {
+    name: string,
+    items: uint[]
+}
+
+type Point = struct { x: uint, y: uint }
+
+// === Type alias with non-flat field ===
+
+fn testTypeAliasNonFlat() {
+    let const data: NamedData = {name: "test", items: [1, 2]}
+    /// @Error(TCE195): Field 'items' type mismatch: Const reference 'const (uint[])' cannot escape
+    let d: NamedData = {...data, name: "new"}
+    /// @NoError
+    let _inferred = {...data, name: "new"}
+}
+
+// === Array of non-flat elements ===
+
+fn testArrayNonFlat() {
+    let const points: Point[] = [{x: 1u, y: 2u}]
+    /// @Error(TCE195): Array element types are not compatible
+    let copy: Point[] = [...points, {x: 3u, y: 4u}]
+    /// @NoError
+    let _view: const Point[] = [...points]
+    /// @NoError
+    let _inferred = [...points]
+}
+
+// === Immutable param with named struct type: retained, not const (3.7) ===
+
+fn testNamedStructParam(data: NamedData) {
+    /// @NoError
+    let _d: NamedData = {...data, name: "modified"}
+}
+
+// === Passing spread with non-flat to mut parameter ===
+
+fn takeMut(mut data: NamedData) -> void {
+}
+
+fn testMutParam() {
+    let const data: NamedData = {name: "test", items: [1]}
+    /// @Error(TCE021): Field 'items' type mismatch
+    takeMut({...data, name: "new"})
+}
+
+// === Passing spread with non-flat to non-mut parameter: the new struct is not read-only ===
+
+fn takeImmut(data: NamedData) -> void {
+}
+
+fn testNonMutParam() {
+    let const data: NamedData = {name: "test", items: [1]}
+    /// @Error(TCE021): Field 'items' type mismatch
+    takeImmut({...data, name: "new"})
+}

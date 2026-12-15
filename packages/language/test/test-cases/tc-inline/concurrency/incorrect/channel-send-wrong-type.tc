@@ -1,0 +1,20 @@
+/// Sending wrong types through channels/senders:
+/// - channel<uint>.send(string) is a type error
+/// - sender<uint>.send(string) is a type error
+
+fn main() {
+    let ch = channel<uint>()
+
+    // Send correct type — OK
+    ch.send(42)
+
+    // Send wrong type
+    /// @Error: type mismatch
+    ch.send("hello")
+
+    // sender<uint>.send(string) — wrong type
+    let s: sender<uint> = ch
+
+    /// @Error: type mismatch
+    s.send("wrong")
+}

@@ -1,0 +1,47 @@
+from std.unit.test import TestUnit, UnitSet
+
+fn sumThree<T || (T + T) -> T>(a: T, b: T, c: T) -> T {
+    return a + b + c
+}
+
+fn clampMin<T || (T < T) -> bool>(value: T, minValue: T) -> T {
+    if value < minValue {
+        return minValue
+    }
+    return value
+}
+
+type Accumulator<T || (T + T) -> T> = class {
+    let value: T
+
+    fn init(mut value: T) {
+        this.value = value
+    }
+
+    fn add(v: T) {
+        this.value = this.value + v
+    }
+
+    fn get() -> T {
+        return this.value
+    }
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    rn.assert_eq(sumThree<uint>(1, 2, 3), 6)
+    rn.assert_f32_eq_pre(sumThree<f32>(1.0f, 2.0f, 3.5f), 6.5f, 0.0001f)
+
+    rn.assert_eq(clampMin<uint>(3, 8), 8)
+    rn.assert_eq(clampMin<uint>(10, 8), 10)
+
+    let acc = new Accumulator<uint>(5)
+    acc.add(10)
+    acc.add(20)
+    rn.assert_eq(acc.get(), 35)
+}
+
+fn stress12() -> uint {
+    let t1 = new TestUnit("generic constraints", "Type/operator constrained generics", test_case_1)
+    let set = new UnitSet("Stress 12", "Constrained generic stress", [t1])
+    return set.run()
+}

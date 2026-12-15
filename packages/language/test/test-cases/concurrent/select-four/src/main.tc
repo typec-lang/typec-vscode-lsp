@@ -1,0 +1,44 @@
+from std.io import printlnNum
+
+// Select from 4 channels. Four producers each send 50 values (all 1s).
+// Worker does 200 selects, counting received values.
+// Expected: 200
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(1)
+    }
+}
+
+fn worker(ch1: channel<uint>, ch2: channel<uint>, ch3: channel<uint>, ch4: channel<uint>, total: uint) -> uint {
+    let count: uint = 0
+    foreach i in 0, total, 1 {
+        select {
+            v1 << ch1 => count = count + 1,
+            v2 << ch2 => count = count + 1,
+            v3 << ch3 => count = count + 1,
+            v4 << ch4 => count = count + 1
+        }
+    }
+    return count
+}
+
+fn main() -> uint {
+    let ch1 = channel<uint>(64)
+    let ch2 = channel<uint>(64)
+    let ch3 = channel<uint>(64)
+    let ch4 = channel<uint>(64)
+
+    spawn producer(ch1, 50)
+    spawn producer(ch2, 50)
+    spawn producer(ch3, 50)
+    spawn producer(ch4, 50)
+
+    let p = spawn worker(ch1, ch2, ch3, ch4, 200)
+    let (result, status) = p.await()
+
+    // 4 producers * 50 values = 200
+    printlnNum(result)
+
+    return 0
+}

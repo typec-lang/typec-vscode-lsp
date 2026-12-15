@@ -1,0 +1,46 @@
+from std.unit.test import TestUnit, UnitSet
+
+cfn stream(values: uint[]) -> (uint, bool) {
+    let i: uint = 0
+    while i < values.length {
+        let done = i + 1 == values.length
+        if done {
+            yield! (values[i], true)
+        } else {
+            yield (values[i], false)
+        }
+        i += 1
+    }
+}
+
+fn consumeAndSquare(values: uint[]) -> uint[] {
+    let co = coro stream
+    let out: uint[] = []
+
+    while co.state != 3 {
+        let (v, done) = co(values)
+        out.resize(out.length + 1)
+        out[-1] = v * v
+
+        if done {
+            break
+        }
+    }
+
+    return out
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    let squared = consumeAndSquare([2, 3, 4, 5])
+    rn.assert_eq(squared.length, 4)
+    rn.assert_eq(squared[0], 4)
+    rn.assert_eq(squared[1], 9)
+    rn.assert_eq(squared[2], 16)
+    rn.assert_eq(squared[3], 25)
+}
+
+fn stress26() -> uint {
+    let t1 = new TestUnit("coroutine pipeline", "Coroutine stream consumed through state-driven loop", test_case_1)
+    let set = new UnitSet("Stress 26", "Coroutine pipeline stress", [t1])
+    return set.run()
+}

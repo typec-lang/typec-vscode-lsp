@@ -1,0 +1,32 @@
+/**
+ * Ambiguous literals (2.9.9.1), TCE116: an unsuffixed literal that more than one overload
+ * can take with different numeric types; its default int/f64 type does not choose. An
+ * integer-form literal adapts to float types too, so int against f64 is ambiguous.
+ * Nearest legal forms: literals/correct/literal-overloads.tc.
+ */
+fn h(x: int) -> int = 1
+fn h(x: uint) -> int = 2
+
+fn p(x: int) -> int = 1
+fn p(x: byte) -> int = 2
+
+fn q(x: f32) -> int = 1
+fn q(x: f64) -> int = 2
+
+fn m(x: int) -> int = 1
+fn m(x: f64) -> int = 2
+
+fn main() -> int {
+    /// @Error(TCE116)[12:16]: ambiguous literal - the argument could be int or uint
+    let a = h(1)
+    let b = h(1i)
+    let c = h(1u)
+    /// @Error(TCE116)[12:16]: ambiguous literal - the argument could be int or byte
+    let d = p(7)
+    /// @Error(TCE116)[12:18]: ambiguous literal - the argument could be f32 or f64
+    let e = q(1.5)
+    let f = q(1.5f)
+    /// @Error(TCE116)[12:16]: ambiguous literal - the argument could be int or f64
+    let g = m(1)
+    return a + b + c + d + e + f + g
+}

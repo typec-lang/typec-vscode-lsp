@@ -1,0 +1,35 @@
+// A struct can define a `()` call operator in its prototype and be invoked
+// like a function, both directly and through a fluent chain.
+
+type Greeter = struct { prefix: string }
+
+prototype Greeter {
+    fn ()(name: string) -> string = this.prefix + name
+}
+
+fn greetDirect() -> string {
+    let g: Greeter = {prefix: "hi "}
+    return g("bob")
+}
+
+type Style = struct { tags: string[] }
+
+prototype Style {
+    fn tag(t: string) -> Style {
+        let next: string[] = []
+        foreach x in this.tags { next.push(x) }
+        next.push(t)
+        return {tags: next}
+    }
+    fn render(text: string) -> string {
+        let out = ""
+        foreach t in this.tags { out = out + t }
+        return out + text
+    }
+    fn ()(text: string) -> string = this.render(text)
+}
+
+fn styleChainCall() -> string {
+    let s = ({tags: []} as Style).tag("R").tag("B")
+    return s("hi")
+}

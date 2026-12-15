@@ -1,0 +1,4 @@
+fn main() {
+    /// @Error(TCE472): Cannot infer common type
+    let bad: uint[]? = [1, 2, "3"]
+}

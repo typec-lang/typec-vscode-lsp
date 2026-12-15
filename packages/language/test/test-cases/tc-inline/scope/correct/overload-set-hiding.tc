@@ -1,0 +1,76 @@
+/**
+ * Overload sets do not merge across scopes (2.2.4, 3.8, 3.9): the innermost scope that
+ * declares a name supplies its whole overload set, and outer declarations of that name are
+ * hidden. Names an inner scope does not declare still resolve outward.
+ */
+fn top() -> int = 1
+
+namespace c {
+    fn top() -> int = 5
+    fn useTop() -> int = top()
+}
+
+// the hidden outer function has a different return type; only the inner one is a candidate
+fn label() -> string = "a"
+
+namespace d {
+    fn label() -> int = 5
+    fn useLabel() -> int = label()
+}
+
+// an inner `pick(x: int)` hides the outer `pick()`: the call with one argument takes it
+fn pick() -> string = "outer"
+
+namespace e {
+    fn pick(x: int) -> int = x
+    fn usePick() -> int = pick(1)
+}
+
+// a nested namespace hides the enclosing namespace's set
+namespace outerNs {
+    fn f() -> string = "outer"
+    namespace innerNs {
+        fn f() -> int = 2
+        fn g() -> int = f()
+    }
+}
+
+// a function-local declaration hides the module set
+fn helper() -> string = "module"
+
+fn useLocalHelper() -> int {
+    fn helper() -> int = 2
+    return helper()
+}
+
+// overloads within one inner scope stay a set
+fn conv() -> string = "outer"
+
+namespace f {
+    fn conv(x: int) -> int = x
+    fn conv(x: string) -> int = 0
+    fn useConv() -> int = conv(1) + conv("s")
+}
+
+// a name no inner scope declares still resolves to the whole outer set
+fn area(r: f64) -> f64 = r
+fn area(w: f64, h: f64) -> f64 = w * h
+
+namespace g {
+    fn useArea() -> f64 = area(2.0) + area(2.0, 3.0)
+}
+
+fn useAreaLocally() -> f64 {
+    let k = 1
+    return area(2.0) + area(2.0, 3.0)
+}
+
+// a method and a module function share a name and a signature: the call is not ambiguous
+fn twice() -> int = 2
+
+type Counter = class {
+    let n: int
+    mut fn init() { this.n = 0 }
+    fn twice() -> int = 2
+    fn read() -> int = twice()
+}

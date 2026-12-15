@@ -1,0 +1,37 @@
+from std.io import printlnNum
+
+// Chain: A spawns B, B spawns C, C spawns D.
+// D returns 42, C adds 1 (43), B adds 1 (44), A adds 1 (45).
+// Expected: 45
+
+fn levelD() -> uint {
+    return 42
+}
+
+fn levelC() -> uint {
+    let p = spawn levelD()
+    let (r, s) = p.await()
+    return r + 1
+}
+
+fn levelB() -> uint {
+    let p = spawn levelC()
+    let (r, s) = p.await()
+    return r + 1
+}
+
+fn levelA() -> uint {
+    let p = spawn levelB()
+    let (r, s) = p.await()
+    return r + 1
+}
+
+fn main() -> uint {
+    let p = spawn levelA()
+    let (r, s) = p.await()
+
+    // Expected: 45
+    printlnNum(r)
+
+    return 0
+}

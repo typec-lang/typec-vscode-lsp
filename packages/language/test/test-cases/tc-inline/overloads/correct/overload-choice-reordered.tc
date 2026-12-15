@@ -1,0 +1,102 @@
+/**
+ * Overload resolution (3.9, 2.5.4) chooses by the arguments alone, the same whichever
+ * order the overloads are declared in. This file is
+ * overloads/correct/overload-choice.tc with every overload set declared in the other order.
+ */
+
+// A literal adapts to the one candidate that can take it (2.9.9.1); a suffix chooses.
+fn h(x: uint) -> string = "uint"
+fn h(x: string) -> string = x
+
+fn size(x: uint) -> uint = x
+fn size(x: int) -> int = x
+
+// A literal whose value is out of a parameter's range does not satisfy it (2.9.9.2):
+// 300 is not a byte and -1 is not a uint, so one candidate remains.
+fn pr(x: int) -> int = 2
+fn pr(x: byte) -> int = 1
+
+fn un(x: int) -> int = 2
+fn un(x: uint) -> int = 1
+
+// A `mut` parameter is not satisfied by a value the caller may not mutate: through the
+// immutable parameter `c` only the second overload is suitable.
+type Cell = struct { v: int }
+fn put(c: Cell, x: int?) -> int = 2
+fn put(mut c: Cell, x: int) -> int = 1
+fn putFromConst(c: Cell) -> int = put(c, 1i)
+
+// The exact tier wins over the compatible tier for the whole argument list (3.9 step 4).
+fn r(x: int) -> int = 2
+fn r(x: int?) -> int = 1
+
+fn t(a: int, b: int) -> int = 2
+fn t(a: int?, b: int?) -> int = 1
+
+// Fresh aggregates take each candidate's parameter type.
+type P = struct { x: uint }
+type Q = struct { y: string }
+fn s(p: P) -> int = 1
+fn s(q: Q) -> int = 2
+
+fn e(xs: int[]) -> int = 2
+fn e(xs: string) -> int = 1
+
+fn q(xs: uint[]) -> int = 2
+fn q(xs: string[]) -> int = 1
+
+// A lambda is checked against each candidate's function type.
+fn ap(f: fn(x: string) -> int) -> int = f("a")
+fn ap(f: fn(x: int, y: int) -> int) -> int = f(1i, 2i)
+
+// A lambda without a result annotation is typed against each candidate: its body's
+// result decides between results string and int.
+fn ret(f: fn(x: int) -> int) -> int = 2
+fn ret(f: fn(x: int) -> string) -> int = 1
+
+// An overloaded name passed as a value takes the overload with the parameter's types.
+fn name(x: int) -> string = "int"
+fn name(x: bool) -> string = "bool"
+fn useName(f: fn(x: string, y: string) -> string) -> int = 2
+fn useName(f: fn(x: int) -> string) -> int = 1
+
+// Inherited interface requirements and the child's own form one overload set.
+type Parent = interface { fn read() -> int }
+type Child = interface Parent { fn read(x: int) -> int }
+fn readBoth(c: Child) -> int = c.read() + c.read(1i)
+
+// `new` chooses among the class's inits the same way.
+type Box = class {
+    let v: uint
+    mut fn init(x: uint) { this.v = x }
+    mut fn init(x: string) { this.v = 0u }
+}
+
+fn main() -> int {
+    let a = h(7)
+    let b = h("seven")
+    let c = size(1i)
+    let d = size(1u)
+    let i: int = 3
+    let f = r(i)
+    let g = r(null)
+    let k = r(1)
+    let m = t(i, i)
+    let n = s({x: 1})
+    let o = s({y: "a"})
+    let p = e([])
+    let u = q([1, 2])
+    let v = ap(fn(x) = 1i)
+    let w = ap(fn(x, y) = x + y)
+    let x = useName(name)
+    let y: fn(x: bool) -> string = name
+    let box = new Box(1)
+    let pa = pr(300)
+    let ua = un(-1)
+    let cell: Cell = {v: 1}
+    let pm = put(cell, 1i)
+    let ra = ret(fn(x) = x)
+    let rb = ret(fn(x) = x + 1)
+    let rc = ret(fn(x) = "s")
+    return f + g + k + m + n + o + p + u + v + w + x + c
+}

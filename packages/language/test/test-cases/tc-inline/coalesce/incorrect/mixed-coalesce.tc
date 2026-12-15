@@ -1,0 +1,16 @@
+/**
+ * 2.9.2.1: `??` falls back on null, `&&` and `||` act on whether a value is true; mixing
+ * them without parentheses is an error [expr.mixed-coalesce, TCE360], whichever way the
+ * operators group. Nearest legal forms: coalesce/correct/coalesce-typing.tc.
+ */
+fn check(s: string?, t: string, a: bool?, b: bool, c: bool) -> int {
+    /// @Error(TCE360)[12:23]: '??' is mixed with '&&' or '||' without parentheses
+    let x = s ?? t || b
+    /// @Error(TCE360)[12:23]: '??' is mixed with '&&' or '||' without parentheses
+    let y = b && s ?? t
+    /// @Error(TCE360)[12:23]: '??' is mixed with '&&' or '||' without parentheses
+    let z = b || c ?? b
+    /// @Error(TCE360)[12:23]: '??' is mixed with '&&' or '||' without parentheses
+    let w = a ?? b && c
+    return 0
+}

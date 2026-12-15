@@ -1,0 +1,31 @@
+from std.io import printlnNum
+
+// Select with send case. Uses select-send to push values into a channel.
+// Receiver reads normally and sums.
+
+fn push_worker(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        select {
+            ch >> i => {}
+        }
+    }
+}
+
+fn recv_worker(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(64)
+    spawn push_worker(ch, 100)
+    let p = spawn recv_worker(ch, 100)
+    let (result, status) = p.await()
+    // 0+1+...+99 = 4950
+    printlnNum(result)
+    return 0
+}

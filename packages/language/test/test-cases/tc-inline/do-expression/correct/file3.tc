@@ -1,0 +1,172 @@
+// Stress tests: lambda with do-expression body and explicit return type
+// All cases must produce zero diagnostics
+
+// === Test 1: All integer types contextually typed from lambda return ===
+
+let const t1_u8 = fn () -> uint =
+    do {
+        return 0
+    }
+
+let const t1_u16 = fn () -> uint =
+    do {
+        return 0
+    }
+
+let const t1_u32 = fn () -> uint =
+    do {
+        return 0
+    }
+
+let const t1_u64 = fn () -> uint =
+    do {
+        return 0
+    }
+
+let const t1_i8 = fn () -> int =
+    do {
+        return 0
+    }
+
+let const t1_i16 = fn () -> int =
+    do {
+        return 0
+    }
+
+let const t1_i32 = fn () -> int =
+    do {
+        return 0
+    }
+
+let const t1_i64 = fn () -> int =
+    do {
+        return 0
+    }
+
+// === Test 2: Float types contextually typed ===
+
+let const t2_f32 = fn () -> f32 =
+    do {
+        return 0.0
+    }
+
+let const t2_f64 = fn () -> f64 =
+    do {
+        return 0.0
+    }
+
+// === Test 3: Multiple return paths, all contextually typed ===
+
+let const t3 = fn (x: uint) -> uint =
+    do {
+        if x > 100 {
+            return 1
+        }
+        if x > 50 {
+            return 2
+        }
+        return 0
+    }
+
+// === Test 4: Conditional expression inside do-expression ===
+
+let const t4 = fn (a: uint, b: uint) -> uint =
+    do {
+        return if a > b => a else b
+    }
+
+// === Test 5: Lambda with explicit params and return type, do body with local vars ===
+
+let const t5 = fn (x: uint) -> uint =
+    do {
+        let doubled = x * 2
+        let offset = 10u
+        return doubled + offset
+    }
+
+// === Test 6: Lambda assigned to explicitly typed variable (two sources of context) ===
+
+let const t6: fn(x: uint) -> uint = fn (x: uint) -> uint =
+    do {
+        return x + 1
+    }
+
+// === Test 7: Lambda with do-expression passed as function argument ===
+
+fn applyOp(f: fn(x: uint) -> uint, val: uint) -> uint {
+    return f(val)
+}
+
+fn test7() {
+    let result = applyOp(fn (x: uint) -> uint = do { return x * 2 }, 5)
+}
+
+// === Test 8: Lambda with bool return type and do-expression ===
+
+let const t8 = fn (x: uint) -> bool =
+    do {
+        return x > 10
+    }
+
+// === Test 9: Lambda with string return type and do-expression ===
+
+let const t9 = fn (x: uint) -> string =
+    do {
+        return if x > 10 => "big" else "small"
+    }
+
+// === Test 10: Lambda with do-expression returning parameter directly ===
+
+let const t10 = fn (x: uint) -> uint =
+    do {
+        return x
+    }
+
+// === Test 11: Suffixed literal matching return type (no contextual needed) ===
+
+let const t11 = fn () -> uint =
+    do {
+        return 42
+    }
+
+// === Test 12: Lambda with do-expression and explicit return type used in function ===
+
+fn computeSum(a: uint, b: uint) -> uint {
+    let add = fn (x: uint, y: uint) -> uint =
+        do {
+            return x + y
+        }
+    return add(a, b)
+}
+
+// === Test 13: Multiple lambdas with do-expressions, different return types ===
+
+fn test13() {
+    let toU32 = fn (x: uint) -> uint = do { return x }
+    let toI32 = fn (x: int) -> int = do { return x }
+    let toF64 = fn (x: f64) -> f64 = do { return x }
+    let toBool = fn (x: uint) -> bool = do { return x > 0 }
+}
+
+// === Test 14: Lambda returning from nested if/else chains inside do ===
+
+let const t14 = fn (x: int) -> int =
+    do {
+        if x > 0 {
+            if x > 100 {
+                return 100
+            } else {
+                return x
+            }
+        } else {
+            return 0
+        }
+    }
+
+// === Test 15: Lambda with do-expression where return type is explicitly f32 ===
+// Tests that float literal 1.0 (default f64) is contextually typed to f32
+
+let const t15 = fn (x: f32) -> f32 =
+    do {
+        return x + 1.0
+    }

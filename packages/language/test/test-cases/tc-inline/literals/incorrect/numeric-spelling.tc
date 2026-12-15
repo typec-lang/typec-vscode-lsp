@@ -1,0 +1,35 @@
+/**
+ * Numeric literal spelling (2.9.9.1, 2.9.9.3): each malformed literal stays one token and
+ * gets exactly one diagnostic. TCE113: an underscore not between two digits. TCE114: a
+ * digit its base does not have, or a prefix without digits. TCE112: a bad suffix.
+ * Nearest legal forms: literals/correct/digit-separators.tc.
+ */
+fn main() -> int {
+    /// @Error(TCE113)[12:14]: bad digit separator in '1_'
+    let a = 1_
+    /// @Error(TCE113)[12:16]: bad digit separator in '1__0'
+    let b = 1__0
+    /// @Error(TCE113)[12:17]: bad digit separator in '0x_FF'
+    let c = 0x_FF
+    /// @Error(TCE113)[12:15]: bad digit separator in '1_u'
+    let d = 1_u
+    /// @Error(TCE113)[12:16]: bad digit separator in '1_.5'
+    let e = 1_.5
+    /// @Error(TCE113)[12:16]: bad digit separator in '1._5'
+    let f = 1._5
+    /// @Error(TCE113)[12:16]: bad digit separator in '1e_5'
+    let g = 1e_5
+    /// @Error(TCE114)[12:16]: 'Z' is not a hexadecimal digit in '0xZZ'
+    let h = 0xZZ
+    /// @Error(TCE114)[12:17]: '2' is not a binary digit in '0b102'
+    let i = 0b102
+    /// @Error(TCE114)[12:15]: '9' is not an octal digit in '0o9'
+    let j = 0o9
+    /// @Error(TCE114)[12:14]: '0x' must be followed by at least one hexadecimal digit
+    let k = 0x
+    /// @Error(TCE112)[12:17]: the only integer suffixes are 'u' (uint) and 'i' (int)
+    let l = 42u32
+    /// @Error(TCE112)[12:16]: the float suffix is 'f' (f32)
+    let m = 1.5d
+    return 0
+}

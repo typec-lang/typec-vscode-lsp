@@ -1,0 +1,31 @@
+/// Test # serialization operator with interface requiring fn #()
+
+type Stringifiable = interface {
+    fn #() -> string
+}
+
+type Color = class Stringifiable {
+    let name: string
+
+    mut fn init(name: string) {
+        this.name = name
+    }
+
+    fn #() -> string {
+        return "Color(" + this.name + ")"
+    }
+}
+
+fn printable(obj: Stringifiable) -> string {
+    return #obj
+}
+
+fn main() {
+    let c = new Color("red")
+
+    /// @Type(s1): string
+    let s1 = #c
+
+    /// @Type(s2): string
+    let s2 = printable(c)
+}

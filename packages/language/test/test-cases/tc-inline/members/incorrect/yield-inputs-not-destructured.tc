@@ -1,0 +1,6 @@
+/** tuple.not-destructured (2.5.10): a yield that receives several inputs is taken apart where it stands. */
+cfn bad(a: int, b: int) -> int {
+    /// @Error(TCE05020)
+    let x = yield a
+    return a
+}

@@ -1,0 +1,13 @@
+{
+    "name": "cast-test",
+    "version": "1.0.0",
+    "author": "praisethemoon",
+    "dependencies": {},
+    "description": "Test numeric promotion casts",
+    "compiler": {
+        "target": "runnable",
+        "entry": "main.tc"
+    },
+    "source": "./src",
+    "deps": "./libs"
+}

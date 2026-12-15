@@ -1,0 +1,36 @@
+/**
+ * An enum converts to a number with `as` (2.9.18.1), and
+ * arithmetic/bitwise operators read an enum declared with a backing type as that BACKING
+ * integer (the result is never the enum). An enum without a backing type is not a numeric
+ * operand (see enum-coercion/incorrect/unbacked-enum-operands.tc).
+ */
+type Priority = enum { Low, Med, High }
+type Level = enum as int { Low, Med, High }
+type Code = enum as byte { A = 10, B }
+type Mode = enum as uint { R, W }
+
+fn weight(n: int) -> int = n * 2
+
+fn main() -> int {
+    let asInt: int = Priority.High as int
+    let asUint: uint = Mode.W as uint
+    let viaCall = weight(Priority.Med as int)
+
+    /// @Type(sum): int
+    let sum = Level.High + 1
+    /// @Type(rev): int
+    let rev = 1 + Level.High
+    /// @Type(bits): int
+    let bits = Level.High | 4
+    /// @Type(wide): uint
+    let wide = Mode.R + 1u
+    /// @Type(narrow): byte
+    let narrow = Code.A + 1
+
+    // a checked cast is the way back: `sum` may be none of Level's values
+    /// @Type(back): Level?
+    let back = sum as? Level
+    let same: bool = Priority.High == Priority.High
+
+    return asInt + viaCall + sum + rev + bits
+}

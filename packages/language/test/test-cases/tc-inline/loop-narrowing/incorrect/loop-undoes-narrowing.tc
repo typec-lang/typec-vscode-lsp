@@ -1,0 +1,33 @@
+/**
+ * TCE070: a narrowing made before a loop does not survive an assignment inside the loop
+ * that can undo it — the second iteration reads the assigned value.
+ */
+type P = struct { f: int }
+
+fn nulledInBody(n: int) -> int {
+    let x: P? = {f: 7}
+    if x == null { return 0 }
+    let i = 0
+    let s = 0
+    while i < n {
+        /// @Error(TCE070)
+        s = s + x.f
+        x = null
+        i = i + 1
+    }
+    return s
+}
+
+fn nulledInNestedLoop(n: int) -> int {
+    let x: P? = {f: 7}
+    if x == null { return 0 }
+    let s = 0
+    for let i = 0; i < n; i = i + 1 {
+        /// @Error(TCE070)
+        s = s + x.f
+        for let j = 0; j < 2; j = j + 1 { x = null }
+    }
+    return s
+}
+
+fn main() -> int = 0

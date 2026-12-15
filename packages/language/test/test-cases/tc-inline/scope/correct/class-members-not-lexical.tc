@@ -1,0 +1,39 @@
+// Class members are not in the lexical scope (3.1.17, 3.8): a bare name inside a
+// method resolves to parameters, locals and module declarations, never to a member
+// of the same name. Each case gives the two candidates different types.
+
+// A module declaration is still usable beside a same-named field (the 3.8 example).
+let const value = "module"
+
+type Holder = class {
+    let value: int
+
+    mut fn init(value: int) { this.value = value }
+
+    fn read() -> int = this.value
+
+    fn globalValue() -> string = value
+
+    fn both() {
+        /// @Type(g): string
+        let g = value
+        /// @Type(f): int
+        let f = this.value
+    }
+}
+
+// A bare call links to the module function, not to the same-named method.
+fn twice(x: int) -> string = "module"
+
+type Doubler = class {
+    mut fn init() { }
+
+    fn twice(x: int) -> int = x * 2
+
+    fn run() {
+        /// @Type(a): string
+        let a = twice(1)
+        /// @Type(b): int
+        let b = this.twice(1)
+    }
+}

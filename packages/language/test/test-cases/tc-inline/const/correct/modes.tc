@@ -1,0 +1,23 @@
+/**
+ * Const group 4, legal counterparts: a plain `let` with a `const` type is assigned again
+ * with `=`, including a read-only reference (2.9.24.1); `=` assigns a plain local or a
+ * `mut` parameter a mutable value.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+
+fn reassignConstType(p: Leaf) -> int {
+    let c: const Leaf = new Leaf(1)
+    c = p
+    c = new Leaf(2)
+    return c.v
+}
+
+fn assignMutable(mut m: Leaf) -> void {
+    let x = new Leaf(1)
+    x = m
+    x = new Leaf(2)
+    m = x
+    m.v = 3
+}
+
+fn main() -> int { return 0 }

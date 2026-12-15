@@ -1,0 +1,76 @@
+/**
+ * Const: legal counterparts of the mutating-method refusals (spec 3.7, 3.1.17). A method
+ * that only reads its receiver may be called through a read-only reference; a mutating
+ * method may be called through a `mut` parameter, a fresh object, a mutable local, and on
+ * `this` inside a method. A recursive method that never writes is not mutating (the
+ * mutating set is a least fixed point; docs/design/const-flow-analysis.md, section 5c).
+ */
+type Box=class { let v:int=0  mut fn init(){}  mut fn bump(){this.v=this.v+1}  fn peek()->int = this.v }
+fn id(*x:Box)->Box=x
+fn useRead(b:Box)->int = id(b).peek()
+fn useMut(mut b:Box){id(b).bump()}
+fn useFresh(){id(new Box()).bump()}
+fn useLocal() -> void {
+    let b = new Box()
+    id(b).bump()
+}
+
+type Holder = class {
+    let items: int[] = []
+    let inner: Box = new Box()
+    mut fn init() {}
+    mut fn add(x: int) -> void { this.items.push(x) }
+    mut fn addTwice(x: int) -> void { this.add(x)  this.add(x) }
+    fn first() -> int = this.items[0]
+    fn innerValue() -> int = this.inner.peek()
+    fn count(n: int) -> int { if n > 0 { return this.count(n - 1) } return 0 }
+    fn scratch() -> int { let fresh = new Box()  fresh.bump()  return fresh.peek() }
+}
+fn same(*h: Holder) -> Holder = h
+
+fn readers(h: Holder) -> int {
+    return same(h).first() + same(h).innerValue() + same(h).count(3) + same(h).scratch()
+}
+
+fn readOnlyIteration(boxes: Box[]) -> int {
+    let total = 0
+    foreach b in boxes {
+        total = total + b.peek()
+    }
+    return total
+}
+
+fn mutableIteration(mut boxes: Box[]) -> void {
+    foreach b in boxes {
+        b.bump()
+    }
+}
+
+// An impl method called on a `Self` value runs in every class that adopts the impl: here
+// every host's requirement only reads.
+type Reading = interface { fn level() -> int }
+type Levels = impl Reading {
+    fn double() -> int = this.level() * 2
+    fn compare(peer: Self) -> int = peer.double() - this.double()
+}
+type Gauge = class Reading {
+    let n: int = 0
+    mut fn init() {}
+    fn level() -> int = this.n
+    impl Levels
+}
+
+// A fresh object keeps a protected input: a method writing the object's own fields, or
+// replacing the kept value, writes nothing the input reaches (spec 3.7, retention).
+type Keeper = class {
+    let p: Box
+    let n: int = 0
+    mut fn init(*p: Box) { this.p = p }
+    mut fn count() -> void { this.n = this.n + 1 }
+    mut fn set(*q: Box) -> void { this.p = q }
+    mut fn bump() -> void { this.p.v = 1 }
+}
+fn keptShell(p: Box) -> void { let k = new Keeper(p)  k.count() }
+fn keptReplaced(p: Box, q: Box) -> void { let k = new Keeper(p)  k.set(q) }
+fn keptMutable() -> void { let k = new Keeper(new Box())  k.bump() }
+fn keptMutArgument(mut p: Box) -> void { let k = new Keeper(p)  k.bump() }

@@ -1,0 +1,36 @@
+/// Comprehensive supervision test:
+/// - Combines link, monitor, trapExit, recvSignal, getError
+/// - Simulates supervision tree patterns
+/// - Self-only methods are grammar keywords: process.link(), process.unlink(), etc.
+
+fn child() -> void {}
+
+fn anotherChild() -> void {}
+
+fn main() {
+    // Spawn void-returning children
+    let c1 = spawn child()
+    let c2 = spawn anotherChild()
+
+    // Set up supervision: trap exits so we receive signals instead of crashing
+    process.trapExit(1)
+
+    // Link to children for bidirectional monitoring
+    let linkResult = process.link(c2)
+
+    // Monitor for unidirectional watching
+    process.monitor(c2)
+
+    // Check for signals (non-blocking)
+    let (sigType, srcPid, exitSt) = process.recvSignal()
+
+    // Unlink when no longer supervising
+    process.unlink(c2)
+
+    // Disable trap_exit
+    process.trapExit(0)
+
+    // Clean up
+    let (r1, s1) = c1.await()
+    let (r2, s2) = c2.await()
+}

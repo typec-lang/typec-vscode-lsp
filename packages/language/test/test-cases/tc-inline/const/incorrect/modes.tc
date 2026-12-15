@@ -1,0 +1,29 @@
+/**
+ * Const group 4, binding modes (spec 3.7, 2.9.24.1; verified const core section 5, mode):
+ * `=` on a `let const` local (TCE191), assignment to a captured variable (TCE306).
+ * Assigning a fresh object to a local with a `const` type does not unfreeze an alias of
+ * its previous object, and the local stays const data.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+
+fn assignConst() -> void {
+    let const _c = new Leaf(1)
+    /// @Error(TCE191)[4:6]: Cannot assign to const variable '_c'
+    _c = new Leaf(2)
+}
+
+fn assignCapture(mut q: Leaf) -> void {
+    /// @Error(TCE306)[28:29]: Cannot assign to captured parameter 'q'
+    let _k = fn() -> void { q = new Leaf(1) }
+}
+
+fn sourceStaysConst(p: Leaf) -> void {
+    let c: const Leaf = p
+    let const alias = c
+    c = new Leaf(1)
+    /// @Error(TCE481)[4:11]: Cannot assign to member of const variable 'alias'
+    alias.v = 2
+    let _x = c
+}
+
+fn main() -> int { return 0 }

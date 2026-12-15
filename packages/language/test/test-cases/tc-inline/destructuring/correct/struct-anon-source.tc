@@ -1,0 +1,17 @@
+// Baseline cases: destructuring from sources whose inferred type is a
+// bare struct (not wrapped in a Reference). These were never broken by
+// the Reference-unwrap bug — they're here so a future regression that
+// flips them shows up alongside `struct-named-source.tc`.
+
+fn anonLiteralDestr() -> uint {
+    /// @NoError
+    let {x, y} = { x: 13u, y: 29u }
+    return x + y
+}
+
+fn inferredVarDestr() -> uint {
+    let pt = { x: 13u, y: 29u }
+    /// @NoError
+    let {x, y} = pt
+    return x + y
+}

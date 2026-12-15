@@ -1,0 +1,44 @@
+// Spec 2.5.1, 2.5.8, 2.5.10, 2.9.22: each value is checked where it is written.
+
+fn bare() -> int {
+    /// @Error(TCE032): Missing return value
+    return
+}
+
+fn pick(x: int) {
+    if x > 0 { return 1 }
+    /// @Error(TCE040): Cannot infer common type
+    return "one"
+}
+
+/// @Error(TCE296): never function cannot fall through
+fn fallsThrough(c: bool) -> never {
+    if c { throw "x" }
+}
+
+fn returns(c: bool) -> never {
+    if c {
+        /// @Error(TCE296): never function cannot return
+        return
+    }
+    throw "x"
+}
+
+/// @Error(TCE297): never yields
+cfn noYield() -> int { return 1 }
+
+fn jumps() -> int {
+    let i = 0
+    while i < 3 {
+        /// @Error(TCE298): cannot leave a 'do' expression
+        let x = do { break }
+        i += 1
+    }
+    return i
+}
+
+type Neg = interface { fn -() -> int }
+fn wrongResult<T: Neg>(x: T) -> string {
+    /// @Error(TCE031): Return type mismatch
+    return -x
+}

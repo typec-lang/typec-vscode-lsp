@@ -1,0 +1,22 @@
+
+type Array = class {
+    let data: uint[] = 0
+
+    fn get | [] (index: uint) -> uint {
+        return this.data[index]
+    }
+    fn get | [] (index: uint, index2) -> uint {
+        return this.data[index]
+    }
+
+    fn []= (key: uint, value: uint) {
+        this.data[key] = value
+    }
+}
+
+fn test() {
+    let arr1: Array = new Array()
+
+    /// @Error(TCE010): does not implement operator '+'
+    let a = arr1 + arr1
+}

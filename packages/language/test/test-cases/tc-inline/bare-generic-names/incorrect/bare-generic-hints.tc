@@ -1,0 +1,39 @@
+/**
+ * TCE140: a generic type written as a type hint without its arguments. Once a bare `Box`
+ * binding exists, every member read through it has an unbound `T`.
+ */
+type Box<T> = class {
+    let v: T
+    mut fn init(x: T) { this.v = x }
+}
+
+/// @Error(TCE140)
+fn launder(b: Box) -> Box<string> { return new Box<string>("x") }
+
+/// @Error(TCE140)
+fn asReturn() -> Box { return new Box<int>(1) }
+
+/// @Error(TCE140)
+type Holder = struct { b: Box }
+
+type Node<T> = class {
+    let v: T
+    /// @Error(TCE140)
+    let next: Node?
+    mut fn init(v: T) { this.v = v  this.next = null }
+}
+
+fn main() -> int {
+    /// @Error(TCE140)
+    let b: Box = new Box<int>(1)
+    /// @Error(TCE140)
+    let xs: Box[] = []
+    /// @Error(TCE140)
+    let tooMany = new Box<int, string>(1)
+    let o: Box<int>? = null
+    /// @Error(TCE140)[19:22]
+    let isBox = o is Box
+    /// @Error(TCE140)[21:24]
+    let asBox = o as? Box
+    return 0
+}

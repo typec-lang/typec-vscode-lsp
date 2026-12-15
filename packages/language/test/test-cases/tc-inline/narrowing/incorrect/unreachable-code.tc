@@ -1,0 +1,21 @@
+/// Test unreachable code warnings
+
+fn testAfterReturn() -> uint {
+    return 1
+    /// @Warning(TCW050): Unreachable code detected
+    let x = 2
+}
+
+fn testAfterThrow() -> void {
+    throw "error"
+    /// @Warning(TCW050): Unreachable code detected
+    let x = 2
+}
+
+fn testAfterBreak() -> void {
+    while true {
+        break
+        /// @Warning(TCW050): Unreachable code detected
+        let x = 2
+    }
+}

@@ -1,0 +1,249 @@
+// =============================================================================
+// 1. Basic binary operator constraint
+// =============================================================================
+fn add<T || (T + T) -> T>(x: T, y: T) -> T {
+    return x + y
+}
+
+// =============================================================================
+// 2. Unary operator constraint
+// =============================================================================
+fn negate<T || -T -> T>(x: T) -> T {
+    return -x
+}
+
+// =============================================================================
+// 3. Multiple operator constraints on same type param
+// =============================================================================
+fn math<T || (T + T) -> T, (T * T) -> T>(x: T, y: T) -> T {
+    return x + y * x
+}
+
+// =============================================================================
+// 4. Combined per-param constraint with operator constraints
+// =============================================================================
+type Printable = interface {
+    fn toString() -> string
+}
+
+fn addAndPrint<T: Printable || (T + T) -> T>(*x: T, *y: T) -> T {
+    return x + y
+}
+
+// =============================================================================
+// 5. Multi-type-param operator constraint (result type matches a param type)
+// =============================================================================
+fn mixedAdd<T, U || (T + U) -> T>(x: T, y: U) -> T {
+    return x + y
+}
+
+// =============================================================================
+// 6. Comparison operator constraint returning bool
+// =============================================================================
+fn lessThan<T || (T < T) -> bool>(x: T, y: T) -> bool {
+    return x < y
+}
+
+fn equalTo<T || (T == T) -> bool>(x: T, y: T) -> bool {
+    return x == y
+}
+
+// =============================================================================
+// 7. Subtraction and division constraints
+// =============================================================================
+fn subtract<T || (T - T) -> T>(x: T, y: T) -> T {
+    return x - y
+}
+
+fn divide<T || (T / T) -> T>(x: T, y: T) -> T {
+    return x / y
+}
+
+// =============================================================================
+// 8. All four arithmetic ops constrained together
+// =============================================================================
+fn allArith<T || (T + T) -> T, (T - T) -> T, (T * T) -> T, (T / T) -> T>(a: T, b: T) -> T {
+    return (a + b) * (a - b) / b
+}
+
+// =============================================================================
+// 9. Unary ! constraint
+// =============================================================================
+fn logicalNot<T || !T -> bool>(x: T) -> bool {
+    return !x
+}
+
+// =============================================================================
+// 10. Class with overloaded + satisfying constraint at call site
+// =============================================================================
+type Vector = class {
+    let x: f32, y: f32
+
+    mut fn init(p: {x: f32, y: f32}) { this.x = p.x  this.y = p.y }
+
+    fn +(other: Vector) -> Vector {
+        return new Vector({x: this.x + other.x, y: this.y + other.y})
+    }
+
+    fn -(other: Vector) -> Vector {
+        return new Vector({x: this.x - other.x, y: this.y - other.y})
+    }
+
+    fn -() -> Vector {
+        return new Vector({x: -this.x, y: -this.y})
+    }
+}
+
+// =============================================================================
+// 11. Nested expression using multiple constraints
+// =============================================================================
+fn quadratic<T || (T + T) -> T, (T * T) -> T, -T -> T>(a: T, b: T, c: T) -> T {
+    return a * b + c + -a
+}
+
+// =============================================================================
+// 12. Operator constraint infers return type generic (W only in constraint result)
+// =============================================================================
+fn addVars<U, V, W || (U + V) -> W>(a: U, b: V) -> W {
+    return a + b
+}
+
+// =============================================================================
+// 13. Unary constraint infers return type generic
+// =============================================================================
+fn negateResult<T, R || -T -> R>(x: T) -> R {
+    return -x
+}
+
+// =============================================================================
+// 14. Concrete result type in constraint — must match actual result
+// =============================================================================
+fn addToString<U, V || (U + V) -> string>(a: U, b: V) -> string {
+    return a + b
+}
+
+fn negateToI32<T || -T -> int>(x: T) -> int {
+    return -x
+}
+
+fn addI32s<T || (T + T) -> int>(a: T, b: T) -> int {
+    return a + b
+}
+
+// =============================================================================
+// Main: call-site tests
+// =============================================================================
+fn main() {
+    // --- 1. Basic add ---
+    /// @Type(r1): int
+    let r1 = add(1i, 2i)
+
+    /// @Type(r2): f64
+    let r2 = add(1.0, 2.0)
+
+    /// @Type(r3): string
+    let r3 = add("hello ", "world")
+
+    /// @Type(r4): uint
+    let r4 = add(10u, 20u)
+
+    // --- 2. Negate ---
+    /// @Type(r5): int
+    let r5 = negate(42i)
+
+    /// @Type(r6): f64
+    let r6 = negate(3.14)
+
+    // --- 3. Multiple constraints (math) ---
+    /// @Type(r7): f32
+    let r7 = math(1.0f, 2.0f)
+
+    /// @Type(r8): int
+    let r8 = math(3i, 4i)
+
+    // --- 5. Multi-type-param ---
+    /// @Type(r9): string
+    let r9 = mixedAdd("count: ", 42i)
+
+    // --- 6. Comparison constraints ---
+    /// @Type(r10): bool
+    let r10 = lessThan(1i, 2i)
+
+    /// @Type(r11): bool
+    let r11 = equalTo(10u, 10u)
+
+    // --- 7. Subtract and divide ---
+    /// @Type(r12): f64
+    let r12 = subtract(10.0, 3.0)
+
+    /// @Type(r13): int
+    let r13 = divide(10i, 2i)
+
+    // --- 8. All arithmetic ---
+    /// @Type(r14): f32
+    let r14 = allArith(10.0f, 3.0f)
+
+    // --- 9. Logical not ---
+    /// @Type(r15): bool
+    let r15 = logicalNot(true)
+
+    // --- 10. Class with operator overload satisfying constraint ---
+    let v1 = new Vector({x: 1.0f, y: 2.0f})
+    let v2 = new Vector({x: 3.0f, y: 4.0f})
+
+    /// @Type(r16): const (Vector)
+    let const r16 = add(v1, v2)
+
+    /// @Type(r17): const (Vector)
+    let const r17 = subtract(v1, v2)
+
+    /// @Type(r18): const (Vector)
+    let const r18 = negate(v1)
+
+    // --- 11. Nested expression ---
+    /// @Type(r19): int
+    let r19 = quadratic(2i, 3i, 1i)
+
+    /// @Type(r20): f32
+    let r20 = quadratic(1.0f, 2.0f, 3.0f)
+
+    // --- 12. Operator constraint infers return type generic ---
+    /// @Type(oc1): string
+    let oc1 = addVars("count: ", 42i)
+
+    /// @Type(oc2): int
+    let oc2 = addVars(1i, 2i)
+
+    /// @Type(oc3): f64
+    let oc3 = addVars(1.0, 2.0)
+
+    // --- 13. Unary constraint infers return type generic ---
+    /// @Type(oc4): int
+    let oc4 = negateResult(5i)
+
+    // --- 14. Concrete result type constraints (correctly satisfied) ---
+    // string + int → string, constraint says -> string: OK
+    /// @Type(oc5): string
+    let oc5 = addToString("count: ", 42i)
+
+    // -int → int, constraint says -> int: OK
+    /// @Type(oc6): int
+    let oc6 = negateToI32(5i)
+
+    // int + int → int, constraint says -> int: OK
+    /// @Type(oc7): int
+    let oc7 = addI32s(1i, 2i)
+
+    // --- 15. Explicit generic args with correct result types ---
+    // string + int → string, W=string: OK
+    let oc8 = addVars<string, int, string>("count: ", 42i)
+
+    // int + int → int, W=int: OK
+    let oc9 = addVars<int, int, int>(1i, 2i)
+
+    // f64 + f64 → f64, W=f64: OK
+    let oc10 = addVars<f64, f64, f64>(1.0, 2.0)
+
+    // -int → int, R=int: OK
+    let oc11 = negateResult<int, int>(5i)
+}

@@ -1,0 +1,37 @@
+/**
+ * Const flow, slice c, accepted programs (verified const core case 29): a loop that only
+ * rebinds fresh objects keeps its local mutable on every iteration, through `break` and
+ * `continue` too; elements of a mutable collection are mutable.
+ */
+type Obj = struct { r: Obj?, n: int }
+type Bag = struct { items: Obj[] }
+fn coin() -> bool = true
+
+fn c29_main(mut k: Obj) -> void {
+    let x: Obj = {r: null, n: 0}
+    while coin() {
+        x.r = k
+        x = {r: null, n: 0}
+    }
+}
+
+fn breakAndContinue(mut q: Obj) -> void {
+    let x: Obj = {r: null, n: 0}
+    for let i = 0; i < 3; i++ {
+        if coin() {
+            x = q
+            continue
+        }
+        if coin() { break }
+        x = {r: null, n: 1}
+    }
+    x.n = 2
+}
+
+fn eachElement(mut b: Bag) -> void {
+    foreach e in b.items {
+        e.n = 1
+    }
+}
+
+fn main() -> int { return 0 }

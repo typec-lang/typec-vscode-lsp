@@ -1,0 +1,31 @@
+/// Channel, sender, and receiver types are invariant in T:
+/// - channel<uint> is NOT assignable to channel<int>
+/// - sender<uint> is NOT assignable to sender<int>
+/// - receiver<uint> is NOT assignable to receiver<int>
+/// - channel<uint> is NOT assignable to sender<int> (different T)
+/// - channel<uint> is NOT assignable to receiver<int> (different T)
+
+fn main() {
+    let ch = channel<uint>()
+
+    /// @Error: type mismatch
+    let ch2: channel<int> = ch
+
+    let s: sender<uint> = ch
+
+    /// @Error: type mismatch
+    let s2: sender<int> = s
+
+    let r: receiver<uint> = ch
+
+    /// @Error: type mismatch
+    let r2: receiver<int> = r
+
+    // channel<uint> to sender<int> — different T
+    /// @Error: type mismatch
+    let s3: sender<int> = ch
+
+    // channel<uint> to receiver<int> — different T
+    /// @Error: type mismatch
+    let r3: receiver<int> = ch
+}

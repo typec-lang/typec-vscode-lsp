@@ -1,0 +1,39 @@
+// An implementation body cannot reach a host member it did not declare (spec 3.1.18,
+// 3.1.19), even when every adopting class happens to have it.
+
+type Named = interface { fn name() -> string }
+
+type Peek = impl Named (total: int) {
+    fn ok() -> string = this.name()
+    /// @Error(TCE462)[24:35]: Member 'hidden' is not a declared requirement
+    fn field() -> int = this.hidden
+    /// @Error(TCE462)[25:36]: Member 'helper' is not a declared requirement
+    fn method() -> int = this.helper()
+    /// @Error(TCE462)[55:67]: Member 'hidden' is not a declared requirement
+    fn throughSelf(other: Self) -> int = other.total + other.hidden
+}
+
+type Host = class {
+    let total: int = 0
+    let hidden: int = 1
+    fn helper() -> int = 2
+    fn name() -> string = "host"
+    impl Peek(total)
+}
+
+// A local implementation method is private to each adopting class; binding a local field
+// does not make the implementation's methods local.
+type Hidden = impl (total: int) {
+    local fn secret() -> int = this.total
+    fn reveal() -> int = this.secret()
+}
+type Adopter = class {
+    let local value: int = 0
+    impl Hidden(value)
+    fn peek() -> int = this.secret()
+}
+fn outside(adopter: Adopter) -> void {
+    let _shown = adopter.reveal()
+    /// @Error(TCE201)[26:32]: Cannot access local method 'secret' outside of its class
+    let _hidden = adopter.secret()
+}

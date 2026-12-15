@@ -1,0 +1,271 @@
+// ============================================================
+// CORRECT: Static const attributes assigned in the first static block
+// ============================================================
+
+// Test 1: Basic static const assignment in first (and only) static block
+type BasicStaticConst = class {
+    let static const maxSize: uint
+
+    /// @NoError
+    static {
+        BasicStaticConst.maxSize = 100
+    }
+}
+
+// Test 2: Multiple static const fields in the first static block
+type MultipleStaticConst = class {
+    let static const width: uint
+    let static const height: uint
+    let static const depth: uint
+
+    /// @NoError
+    static {
+        MultipleStaticConst.width = 800
+        MultipleStaticConst.height = 600
+        MultipleStaticConst.depth = 32
+    }
+}
+
+// Test 3: A static const without an initializer set in the first static block, beside one its declaration initializes
+type MixedStaticFields = class {
+    let static const immutableVal: uint
+    let static const mutableVal: uint = 0
+
+    /// @NoError
+    static {
+        MixedStaticFields.immutableVal = 42 + MixedStaticFields.mutableVal
+    }
+}
+
+// Test 4: Static const with various primitive types
+type VariousTypes = class {
+    let static const vu32: uint
+    let static const vi32: int
+    let static const vf64: f64
+    let static const vstr: string
+    let static const vbool: bool
+
+    /// @NoError
+    static {
+        VariousTypes.vu32 = 1
+        VariousTypes.vi32 = -42
+        VariousTypes.vf64 = 3.14
+        VariousTypes.vstr = "hello"
+        VariousTypes.vbool = true
+    }
+}
+
+// Test 5: Comma-separated static const declarations
+type CommaSeparated = class {
+    let static const a: uint, static const b: int, static const c: string
+
+    /// @NoError
+    static {
+        CommaSeparated.a = 10
+        CommaSeparated.b = 20
+        CommaSeparated.c = "test"
+    }
+}
+
+// Test 6: Instance const in constructor + static const in first static block (coexistence)
+type MixedConstScopes = class {
+    let const instanceConst: uint
+    let static const staticConst: uint
+
+    /// @NoError
+    static {
+        MixedConstScopes.staticConst = 99
+    }
+
+    /// @NoError
+    mut fn init() {
+        this.instanceConst = 42
+    }
+}
+
+// Test 7: Multiple classes each with their own first static block
+type ClassAlpha = class {
+    let static const alphaVal: uint
+
+    /// @NoError
+    static {
+        ClassAlpha.alphaVal = 1
+    }
+}
+
+type ClassBeta = class {
+    let static const betaVal: uint
+
+    /// @NoError
+    static {
+        ClassBeta.betaVal = 2
+    }
+}
+
+type ClassGamma = class {
+    let static const gammaVal: uint
+
+    /// @NoError
+    static {
+        ClassGamma.gammaVal = 3
+    }
+}
+
+// Test 8: one value on each path of the first static block (3.1.17: exactly once; a second
+// assignment is in the compiler's `tests/checker/class-static-init-order.tc`)
+type OnceOnEachPath = class {
+    let static const flag: uint = 1
+    let static const val: uint
+
+    /// @NoError
+    static {
+        if OnceOnEachPath.flag > 0 { OnceOnEachPath.val = 1 } else { OnceOnEachPath.val = 2 }
+    }
+}
+
+// Test 9: A static const set in the first static block is read anywhere: a later static
+// block, a static method and an instance method
+type StaticReadAnywhere = class {
+    let static const counter: uint
+
+    /// @NoError
+    static {
+        StaticReadAnywhere.counter = 0
+    }
+
+    /// @NoError
+    static {
+        let seen: uint = StaticReadAnywhere.counter
+    }
+
+    /// @NoError
+    static fn next() -> uint {
+        return StaticReadAnywhere.counter + 1
+    }
+
+    /// @NoError
+    fn bump() -> uint {
+        return StaticReadAnywhere.counter + 1
+    }
+}
+
+// Test 10: Static const with computed expressions in first block
+type ComputedInit = class {
+    let static const computed: uint
+    let static const derived: uint
+
+    /// @NoError
+    static {
+        ComputedInit.computed = 10u + 20u
+        ComputedInit.derived = ComputedInit.computed * 2
+    }
+}
+
+// Test 11: Methods defined between attributes and the static block (ordering in class body)
+type InterleavedDecls = class {
+    let static const earlyConst: uint
+
+    fn someMethod() -> uint {
+        return InterleavedDecls.earlyConst
+    }
+
+    let static const lateConst: uint
+
+    static fn staticHelper() -> uint {
+        return InterleavedDecls.lateConst
+    }
+
+    /// @NoError
+    static {
+        InterleavedDecls.earlyConst = 10
+        InterleavedDecls.lateConst = 20
+    }
+}
+
+// Test 12: Generic class with static const
+type GenericWithStaticConst<T> = class {
+    let data: T
+    let static const instanceCount: uint
+
+    mut fn init(mut *data: T) {
+        this.data = data
+    }
+
+    /// @NoError
+    static {
+        GenericWithStaticConst.instanceCount = 0
+    }
+}
+
+// Test 13: Static const assigned with expression referencing another static of the first block
+type DependentInit = class {
+    let static const base: uint
+    let static const frozen: uint
+
+    /// @NoError
+    static {
+        DependentInit.base = 100
+        DependentInit.frozen = DependentInit.base + 50
+    }
+}
+
+// Test 14: Compound assignment to a static const in the first static block
+type CompoundMutableFirst = class {
+    let static const counter: uint
+
+    /// @NoError
+    static {
+        CompoundMutableFirst.counter = 0
+        CompoundMutableFirst.counter += 1
+        CompoundMutableFirst.counter -= 1
+    }
+}
+
+// Test 15: A static const set by a compound assignment in the first static block, read in the second
+type CompoundMutableSecond = class {
+    let static const counter: uint
+
+    /// @NoError
+    static {
+        CompoundMutableSecond.counter = 0
+        CompoundMutableSecond.counter += 10
+    }
+
+    /// @NoError
+    static {
+        let seen: uint = CompoundMutableSecond.counter + 10
+    }
+}
+
+// Test 16: Static const alongside local attributes
+type WithLocalAttrs = class {
+    let local secret: uint
+    let static const publicConst: uint
+
+    /// @NoError
+    static {
+        WithLocalAttrs.publicConst = 42
+    }
+
+    mut fn init() {
+        this.secret = 99
+    }
+}
+
+// Test 17: Class with supertype and static const
+type Displayable = interface {
+    fn display() -> string
+}
+
+type DerivedClass = class Displayable {
+    let static const tag: string
+
+    /// @NoError
+    static {
+        DerivedClass.tag = "derived"
+    }
+
+    fn display() -> string {
+        return DerivedClass.tag
+    }
+}

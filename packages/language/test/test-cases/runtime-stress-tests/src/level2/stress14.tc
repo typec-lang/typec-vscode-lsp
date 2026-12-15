@@ -1,0 +1,56 @@
+from std.unit.test import TestUnit, UnitSet
+
+type Mode = "read" | "write" | "exec"
+
+type Permission = variant {
+    User(mode: Mode),
+    Group(mode: Mode),
+    None()
+}
+
+fn modeWeight(mode: Mode) -> uint {
+    match mode {
+        "read" {
+            return 1
+        }
+        "write" {
+            return 2
+        }
+        "exec" {
+            return 4
+        }
+        _ {
+            return 0
+        }
+    }
+}
+
+fn permissionWeight(p: Permission) -> uint {
+    match p {
+        Permission.User(mode) {
+            return modeWeight(mode)
+        }
+        Permission.Group(mode) {
+            return modeWeight(mode) + 10
+        }
+        Permission.None() {
+            return 0
+        }
+        _ {
+            return 0
+        }
+    }
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    rn.assert_eq(permissionWeight(Permission.User("read")), 1)
+    rn.assert_eq(permissionWeight(Permission.User("exec")), 4)
+    rn.assert_eq(permissionWeight(Permission.Group("write")), 12)
+    rn.assert_eq(permissionWeight(Permission.None()), 0)
+}
+
+fn stress14() -> uint {
+    let t1 = new TestUnit("string-enum variant", "String enum aliases combined with variant matching", test_case_1)
+    let set = new UnitSet("Stress 14", "String enum and variant stress", [t1])
+    return set.run()
+}

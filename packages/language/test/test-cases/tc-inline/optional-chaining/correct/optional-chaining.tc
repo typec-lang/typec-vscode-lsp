@@ -1,0 +1,51 @@
+// @test: Test correct optional chaining behavior
+// Tests TypeScript-compliant optional chaining propagation
+
+type Vec = interface {
+    fn set(vec: {x: uint, y: int}?) -> void
+    fn set(vec: null) -> void
+    fn get() -> {data: {f: fn() -> {x: uint, y: uint}}}
+    fn method() -> {nested: {value: uint}}
+}
+
+type Container = interface {
+    fn getValue() -> uint
+    fn getVec() -> Vec
+}
+
+fn main() {
+    let v: Vec? = null
+    let c: Container? = null
+    
+    // ✅ Basic optional chaining with method call
+    v?.set(null)
+    
+    // ✅ Optional chaining with function call chain
+    let const z = v?.get().data.f()
+    // z: {x: uint, y: uint}?
+    
+    // ✅ Optional chaining with multiple member accesses
+    let nested = v?.method().nested.value ?? 1
+    // nested: uint
+    
+    // ✅ Optional chaining with index access
+    let arr: uint[]? = null
+    let elem = arr![0]
+    // elem: uint?
+    
+    // ✅ Optional chaining with chained index access
+    let matrix: uint[][]? = null
+    let val = matrix![0][1]
+    // val: uint?
+    
+    // ✅ Optional chaining through function calls
+    let result = c?.getVec().method().nested.value ?? 1
+    // result: uint?
+    
+    // ✅ Postfix operators in chain (can return object via overloading)
+    // Note: This is valid TypeScript - operator might return object
+    
+    // ✅ Null coalescing with optional chain
+    let withDefault = v?.method().nested.value ?? 0
+    // withDefault: uint
+}

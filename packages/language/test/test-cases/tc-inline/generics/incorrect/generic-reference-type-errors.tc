@@ -1,0 +1,55 @@
+/**
+ * Test generic reference type validation
+ */
+
+type Option<T> = variant {
+    Some(value: T),
+    None
+}
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+type Pair<A, B> = struct {
+    first: A,
+    second: B
+}
+
+// Non-generic type
+type Point = struct {
+    x: uint,
+    y: uint
+}
+
+fn f<T>(x: T) -> T = x
+
+fn main() -> void {
+    // Test too many generic arguments
+    // @Error(TCE140): Type 'Option' expects 1 generic argument(s), but got 2
+    let opt1: Option<uint, string> = Option.Some(42)
+    
+    /// @Error(TCE140): Type 'Pair' expects 2 generic argument(s), but got 3
+    let pair1: Pair<uint, string, bool> = {first: 1, second: "hello"}
+    
+    // Test too few generic arguments
+    /// @Error(TCE140): Type 'Result' expects 2 generic argument(s), but got 1
+    let res1: Result<uint> = Result.Ok(42)
+    
+    /// @Error(TCE140): Type 'Pair' expects 2 generic argument(s), but got 1
+    let pair2: Pair<uint> = {first: 1, second: 2}
+    
+    // Test generic arguments on non-generic type
+    /// @Error(TCE141): Type 'Point' does not accept generic arguments
+    let pt1: Point<uint> = {x: 1, y: 2}
+    
+    // Valid cases (no errors)
+    let opt2: Option<uint> = Option.Some(42)
+    let res2: Result<uint, string> = Result.Ok(42)
+    let pair3: Pair<uint, string> = {first: 1, second: "hello"}
+    let pt2: Point = {x: 1, y: 2}
+
+    /// @Error(TCE470): Generic function requires 1 generic argument
+    let func: fn(x: uint) -> uint = f
+}

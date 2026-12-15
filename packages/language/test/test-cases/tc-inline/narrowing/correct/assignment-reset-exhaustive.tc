@@ -1,0 +1,100 @@
+/// Exhaustive assignment reset tests
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Item = class {
+    let name: string = ""
+}
+
+fn getBox() -> Box? {
+    return new Box()
+}
+
+fn getItem() -> Item? {
+    return new Item()
+}
+
+/// 1. Basic: narrowing inside if, back to original outside
+fn testBasicScopeReset() -> void {
+    let x: Box? = getBox()
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+    }
+    /// @Type(x): Box?
+    let const b = x
+}
+
+/// 2. Assignment between two if blocks (no early exit)
+fn testAssignmentBetweenIfs() -> void {
+    let x: Box? = getBox()
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+    }
+    // After if without else, x is back to Box?
+    /// @Type(x): Box?
+    let const b = x
+}
+
+/// 4. Two variables, only one reassigned
+fn testOneReassigned() -> void {
+    let x: Box? = getBox()
+    let y: Item? = getItem()
+    if x != null {
+        return
+    }
+    if y == null {
+        return
+    }
+    /// @Type(y): Item
+    let const b = y
+}
+
+/// 5. Assignment to different var doesn't reset
+fn testDifferentVarAssignment() -> void {
+    let x: Box? = getBox()
+    let y: Box? = getBox()
+    if x == null {
+        return
+    }
+    y = getBox()
+    // x narrowing is preserved — only y was reassigned
+    /// @Type(x): Box
+    let const a = x
+}
+
+/// 6. No narrowing after scope (if without else)
+fn testNoNarrowingAfterScope() -> void {
+    let x: Box? = getBox()
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+    }
+    // Not narrowed here — if body might not execute
+    /// @Type(x): Box?
+    let const b = x
+}
+
+/// 7. Narrowing persists across multiple uses
+fn testNarrowingPersists() -> void {
+    let x: Box? = getBox()
+    let y: Item? = getItem()
+    if x == null {
+        return
+    }
+    if y == null {
+        return
+    }
+    /// @Type(x): Box
+    let const a = x
+    /// @Type(y): Item
+    let const b = y
+    // Both still narrowed further down
+    /// @Type(x): Box
+    let const c = x
+    /// @Type(y): Item
+    let const d = y
+}

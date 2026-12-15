@@ -1,0 +1,16 @@
+// Self type cannot be used at the top level or in free functions
+
+/// @Error(TCE250): Type 'Self' can only be used inside a class, interface, implementation block or struct prototype
+fn bad_return() -> Self {
+    return 42
+}
+
+/// @Error(TCE250): Type 'Self' can only be used inside a class, interface, implementation block or struct prototype
+fn bad_param(x: Self) -> uint {
+    return 0
+}
+
+type Wrapper = struct {
+    /// @Error(TCE250): Type 'Self' can only be used inside a class, interface, implementation block or struct prototype
+    value: Self
+}

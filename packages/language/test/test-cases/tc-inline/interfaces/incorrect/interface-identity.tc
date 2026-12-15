@@ -1,0 +1,40 @@
+// Interfaces are identical only when their normalized requirement sets are: method
+// parameter types, mut flags, purity, result types and alias groups count (3.2).
+type IntX = interface { mut fn x() -> int }
+type TextX = interface { fn x() -> string }
+/// @Error(TCE041)[44:46]: Array element types are not compatible
+fn differentResult(xs: IntX[]) -> TextX[] = xs
+
+type MutX = interface { fn x(mut xs: int[]) -> int }
+type ConstX = interface { fn x(xs: int[]) -> int }
+/// @Error(TCE041)[42:44]: Array element types are not compatible
+fn differentMut(xs: ConstX[]) -> MutX[] = xs
+
+type PureX = interface { fn x() -> int }
+/// @Error(TCE041)[44:46]: Array element types are not compatible
+fn differentPurity(xs: PureX[]) -> IntX[] = xs
+
+type GroupAB = interface { fn a | b() -> int }
+type SeparateAB = interface { fn a() -> int  fn b() -> int }
+/// @Error(TCE041)[52:54]: Array element types are not compatible
+fn differentGroups(xs: GroupAB[]) -> SeparateAB[] = xs
+
+type MoreX = interface { fn x() -> int  fn y() -> int }
+/// @Error(TCE041)[43:45]: Array element types are not compatible
+fn differentCount(xs: MoreX[]) -> IntX[] = xs
+
+// Recursive templates whose arguments change differently are not identical.
+type GrowA<T> = interface { fn get() -> T  fn deeper() -> GrowA<T[]>? }
+type Fixed<T> = interface { fn get() -> T  fn deeper() -> Fixed<string>? }
+/// @Error(TCE041)[58:60]: Array element types are not compatible
+fn differentRecursion(xs: Fixed<int>[]) -> GrowA<int>[] = xs
+
+type Node = interface { fn next() -> Node? }
+type OtherNode = interface { fn next() -> OtherNode  }
+/// @Error(TCE041)[57:59]: Array element types are not compatible
+fn differentRecursiveResult(xs: Node[]) -> OtherNode[] = xs
+
+type SelfArgH<T> = interface { fn f(x: SelfArgH<T[]>) -> SelfArgH<T> }
+type SelfArgK<T> = interface { fn f(x: SelfArgK<T[]>) -> SelfArgK<string> }
+/// @Error(TCE041)[68:70]: Array element types are not compatible
+fn differentGrowingResult(xs: SelfArgH<int>[]) -> SelfArgK<int>[] = xs

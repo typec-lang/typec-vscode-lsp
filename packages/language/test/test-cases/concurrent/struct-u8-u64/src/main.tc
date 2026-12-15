@@ -1,0 +1,30 @@
+from std.io import printlnNum
+
+// Struct with uint and uint fields through channel.
+// Tests that small types in struct fields survive cross-process transport.
+
+fn producer(ch: channel<{tag: uint, value: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({tag: 1, value: i * 10})
+    }
+}
+
+fn consumer(ch: channel<{tag: uint, value: uint}>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        let t: uint = val.tag
+        sum = sum + t + val.value
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<{tag: uint, value: uint}>(64)
+    spawn producer(ch, 100)
+    let p = spawn consumer(ch, 100)
+    let (result, status) = p.await()
+    // tag=1 always, value=i*10. Sum = 100*1 + 10*sum(0..99) = 100 + 49500 = 49600
+    printlnNum(result)
+    return 0
+}

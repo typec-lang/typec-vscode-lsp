@@ -1,0 +1,21 @@
+/// Integer-literal width inference at the RHS of an assignment whose LHS slot
+/// is nullable. Pre-fix the contextual type was the narrowed (non-null) type;
+/// post-fix it is the declared (nullable) type, so the helper must unwrap
+/// nullable for literals to pick the right width.
+
+fn testUintLiteralInNarrow() -> void {
+    let n: uint? = 0
+    if n != null {
+        n = 5
+        // A value that cannot be null keeps the binding non-null (3.5.4).
+        /// @Type(n): uint
+        let const r = n
+    }
+}
+
+fn testIntLiteralInNarrow() -> void {
+    let m: int? = 0
+    if m != null {
+        m = 42
+    }
+}

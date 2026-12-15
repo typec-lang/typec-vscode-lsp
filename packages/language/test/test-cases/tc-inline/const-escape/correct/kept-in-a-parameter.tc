@@ -1,0 +1,35 @@
+/**
+ * Spec 3.7: "Retention is permitted in compatible storage". Keeping a part of a parameter in
+ * another one is no write; the holder's own object and its own storage stay writable, and a
+ * holder of something else is not concerned.
+ */
+type Node = class {
+    let n: int
+    let kids: Node?[]
+    mut fn init() { this.n = 0  this.kids = [] }
+    mut fn add(*k: Node?) { this.kids.push(k) }
+}
+fn graft(mut a: Node, *b: Node) { a.kids.push(b.kids[0u]) }
+fn graftM(mut a: Node, *b: Node) { a.add(b.kids[0u]) }
+fn stores(mut a: Node, *b: Node, mut c: Node) { a.n = 1  c.kids.push(b) }
+
+fn holderOwnObjects(mut x: Node, *p: Node) {
+    graft(x, p)
+    x.n = 1
+    x.kids.push(null)
+    graft(x, p)
+}
+fn methodHolderOwnObjects(mut x: Node, *p: Node) {
+    graftM(x, p)
+    x.n = 1
+    x.kids.push(null)
+}
+fn bothMut(mut x: Node, mut *p: Node) {
+    graft(x, p)
+    x.kids[0u]!.n = 1
+}
+fn notTheHolder(mut x: Node, *p: Node, mut y: Node) {
+    stores(x, p, y)
+    x.kids[0u]!.n = 1
+}
+fn main() -> int = 0

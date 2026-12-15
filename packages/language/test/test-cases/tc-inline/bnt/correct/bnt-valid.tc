@@ -1,0 +1,58 @@
+/// BNT v2: valid nullable basic type usage
+
+fn test_local_bnt() {
+    let x: int? = 5
+    let y: int? = null
+    let z: f64? = 3.14
+    let w: bool? = true
+}
+
+fn test_narrowing(x: int?) -> int {
+    if x != null {
+        return x + 1
+    }
+    return 0
+}
+
+fn test_nullish_coalescing(x: int?) -> int {
+    return x ?? 0
+}
+
+fn test_equality(x: int?, y: int?) -> bool {
+    return x == y
+}
+
+fn test_param(x: int?) -> int? {
+    return x
+}
+
+type MyStruct = struct {
+    value: int?
+}
+
+type MyClass = class {
+    let attr: int? = null
+}
+
+/// Phase 8 (TCE178 reframe): nullable basic-type globals are allowed if the
+/// constant initializer is non-null. Type-checker accepts the type; the
+/// reframe at declaration-validations.ts only rejects literal-null initializers.
+let const g_int_nullable: int? = 42
+let const g_uint_nullable: uint? = 0
+let const g_float_nullable: f64? = 3.14
+let const g_bool_nullable: bool? = true
+
+/// Phase 7 (TCE176 lift): closures may capture nullable basic-type locals.
+/// The runtime threads the captured null bit through closure->upbm.
+fn test_closure_capture_nullable() -> int {
+    let x: int? = 42
+    let f = fn() -> int { return x ?? 0 }
+    return f()
+}
+
+/// Closure capturing a null nullable — runtime must observe the null state.
+fn test_closure_capture_null() -> int {
+    let x: int? = null
+    let f = fn() -> int { return x ?? 99 }
+    return f()
+}

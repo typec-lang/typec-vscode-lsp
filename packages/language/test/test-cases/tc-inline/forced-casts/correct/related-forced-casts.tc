@@ -1,0 +1,31 @@
+/**
+ * Checked casts plus ordinary unwrap preserve interface downcasts, variant
+ * constructors and nullable basics. Arrays retain only identical-element views.
+ */
+type Animal = struct { name: string }
+type Dog = struct { name: string, breed: string }
+type Shape = interface { fn area() -> int }
+type Square = class Shape { mut fn init() {} fn area() -> int = 4 }
+type V = variant { A(x: int), B(y: int) }
+type Color = "red" | "green"
+
+fn maybe() -> uint? = 3u
+fn colorName() -> string = "red"
+
+fn main() -> int {
+    let dogs: Dog[] = [{name: "rex", breed: "lab"}]
+    let animals = dogs as Dog[]
+    let back = animals as Dog[]
+
+    let s: Shape = new Square()
+    let sq = s as? Square
+    let sq2 = (s as? Square)!
+
+    let v: V = V.A(1)
+    let a = (v as? V.A)!
+
+    let n = (maybe() as? uint)!
+
+    let c = colorName() as? Color
+    return 0
+}

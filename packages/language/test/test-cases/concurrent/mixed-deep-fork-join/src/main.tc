@@ -1,0 +1,46 @@
+from std.io import printlnNum
+
+// 3-level fork-join. Main spawns 4 managers, each spawns 5 workers.
+// Worker returns its id. Manager sums its workers' results.
+// Main sums all manager results.
+// Worker ids: manager 0 has workers 0..4, manager 1 has 5..9, etc.
+// Total = sum(0..19) = 190.
+
+fn worker(id: uint) -> uint {
+    return id
+}
+
+fn manager(base_id: uint, num_workers: uint) -> uint {
+    let sum: uint = 0
+
+    let p0 = spawn worker(base_id)
+    let p1 = spawn worker(base_id + 1)
+    let p2 = spawn worker(base_id + 2)
+    let p3 = spawn worker(base_id + 3)
+    let p4 = spawn worker(base_id + 4)
+
+    let (r0, s0) = p0.await()
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+    let (r3, s3) = p3.await()
+    let (r4, s4) = p4.await()
+
+    return r0 + r1 + r2 + r3 + r4
+}
+
+fn main() -> uint {
+    let m0 = spawn manager(0, 5)
+    let m1 = spawn manager(5, 5)
+    let m2 = spawn manager(10, 5)
+    let m3 = spawn manager(15, 5)
+
+    let (r0, s0) = m0.await()
+    let (r1, s1) = m1.await()
+    let (r2, s2) = m2.await()
+    let (r3, s3) = m3.await()
+
+    // Expected: sum(0..19) = 190
+    printlnNum(r0 + r1 + r2 + r3)
+
+    return 0
+}

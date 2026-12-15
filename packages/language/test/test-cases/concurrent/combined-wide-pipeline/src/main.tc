@@ -1,0 +1,55 @@
+from std.io import printlnNum
+
+// Wide pipeline: 5 producers -> shared channel -> 3 transformers -> shared output -> 1 consumer.
+// Each producer sends 60 values of 1. Total input = 300.
+// Transformers add 1 to each value and forward.
+// Consumer sums all values. Expected: 300 * 2 = 600.
+
+fn producer(out: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        out.send(1)
+    }
+}
+
+fn transformer(input: channel<uint>, output: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let (val, status) = input.recv()
+        output.send(val + 1)
+    }
+}
+
+fn consumer(input: channel<uint>, total: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        let (val, status) = input.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch_in = channel<uint>(128)
+    let ch_out = channel<uint>(128)
+    let per_producer: uint = 60
+    let total: uint = 300
+    let per_transformer: uint = 100
+
+    // 5 producers, each sends 60 values of 1
+    foreach i in 0, 5, 1 {
+        spawn producer(ch_in, per_producer)
+    }
+
+    // 3 transformers, each processes 100 values
+    foreach i in 0, 3, 1 {
+        spawn transformer(ch_in, ch_out, per_transformer)
+    }
+
+    // 1 consumer reads all 300 values
+    let p = spawn consumer(ch_out, total)
+    let (result, status) = p.await()
+
+    // Expected: 600
+    printlnNum(result)
+
+    return 0
+}

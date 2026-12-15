@@ -1,0 +1,11 @@
+// @test: impl-this-outside
+// Tests that 'this' is not allowed outside of class or impl
+
+fn standaloneFunction() -> uint {
+    // @error: 'this' exists only in a method of a class, an implementation or a prototype
+    return this.value
+}
+
+fn main() -> uint {
+    return 0
+}

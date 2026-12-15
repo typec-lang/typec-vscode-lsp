@@ -1,0 +1,21 @@
+/**
+ * Nearest legal cases for type.lowercase-name (2.3.1): uppercase class and interface
+ * names and aliases; other kinds of type may be named freely.
+ */
+type Counter = class {
+    let count: int
+    mut fn init() { this.count = 0 }
+}
+type Printable = interface { fn show() -> string }
+type Account = Counter
+type Box<T> = class {
+    let v: T
+    mut fn init(mut *v: T) { this.v = v }
+}
+type IntBox = Box<int>
+type point = struct { x: int, y: int }
+type meters = int
+type shape = variant { Circle(r: int), Square(side: int) }
+type callback = fn(x: int) -> int
+type maybeCounter = Counter?
+type counters = Counter[]

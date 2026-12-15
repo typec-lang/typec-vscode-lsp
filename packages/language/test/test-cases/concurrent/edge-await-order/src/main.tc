@@ -1,0 +1,32 @@
+from std.io import printlnNum
+
+// Spawn p1, p2, p3. Await out of order: p2, p3, p1.
+// Each returns a unique value. Sum = 10 + 20 + 30 = 60.
+
+fn work_a() -> uint {
+    return 10
+}
+
+fn work_b() -> uint {
+    return 20
+}
+
+fn work_c() -> uint {
+    return 30
+}
+
+fn main() -> uint {
+    let p1 = spawn work_a()
+    let p2 = spawn work_b()
+    let p3 = spawn work_c()
+
+    // Await out of order: p2 first, then p3, then p1
+    let (r2, s2) = p2.await()
+    let (r3, s3) = p3.await()
+    let (r1, s1) = p1.await()
+
+    // Expected: 20 + 30 + 10 = 60
+    printlnNum(r1 + r2 + r3)
+
+    return 0
+}

@@ -1,0 +1,12 @@
+/**
+ * Operator levels of 2.9.1: ordering binds tighter than equality, shifts tighter than
+ * ordering, unary operators tighter than `as`.
+ */
+fn run(n: int, m: int) -> int {
+    let ordered: bool = 2 < 3 == true
+    let shifted: bool = n < m >> 1
+    let chained: bool = n < m && m > n
+    let neg: uint = -n as uint
+    let mask: bool = n & 4 == 0
+    return if ordered && shifted && chained && mask => neg as int else 0
+}

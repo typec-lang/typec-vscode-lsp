@@ -1,0 +1,219 @@
+/// Complex combination narrowing tests
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+    fn purr() -> string { return "purrr" }
+}
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Item = class {
+    let name: string = ""
+}
+
+fn isDog(a: Animal) -> a is Dog {
+    return a is Dog
+}
+
+fn isCat(a: Animal) -> a is Cat {
+    return a is Cat
+}
+
+/// 1. Null check + is check nested
+fn testNullThenIs(x: Animal?) -> void {
+    if x != null {
+        /// @Type(x): Animal
+        let const a = x
+        if x is Dog {
+            /// @Type(x): Dog
+            let const d = x
+        }
+    }
+}
+
+/// 2. Early exit null + early exit is
+fn testEarlyExitNullThenIs(x: Animal?) -> void {
+    if x == null {
+        return
+    }
+    /// @Type(x): Animal
+    let const a = x
+    if !(x is Dog) {
+        return
+    }
+    /// @Type(x): Dog
+    let const d = x
+}
+
+/// 3. Early exit + match
+fn testEarlyExitThenMatch(x: Animal?) -> void {
+    if x == null {
+        return
+    }
+    /// @Type(x): Animal
+    let const a = x
+    match x {
+        Dog {
+            /// @Type(x): Dog
+            let const d = x
+        }
+        Cat {
+            /// @Type(x): Cat
+            let const c = x
+        }
+    }
+}
+
+/// 4. While with nested if
+fn testWhileNestedIf(x: Box?, a: Animal) -> void {
+    while x != null {
+        /// @Type(x): Box
+        let const bx = x
+        if a is Dog {
+            /// @Type(a): Dog
+            let const d = a
+            /// @Type(x): Box
+            let const bx2 = x
+        }
+        break
+    }
+}
+
+/// 5. Multiple params all narrowed
+fn testMultipleParamsAll(a: Animal, b: Animal, x: Box?) -> void {
+    if a is Dog {
+        if b is Cat {
+            if x != null {
+                /// @Type(a): Dog
+                let const d = a
+                /// @Type(b): Cat
+                let const c = b
+                /// @Type(x): Box
+                let const bx = x
+            }
+        }
+    }
+}
+
+/// 6. Guard chain with different check types
+fn testGuardChainMixed(x: Box?, a: Animal) -> void {
+    if x == null {
+        return
+    }
+    if !(a is Dog) {
+        return
+    }
+    /// @Type(x): Box
+    let const bx = x
+    /// @Type(a): Dog
+    let const d = a
+}
+
+/// 7. If-else with match inside else
+fn testIfElseWithMatch(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    } else {
+        /// @Type(a): Animal
+        let const o = a
+        match a {
+            Cat {
+                /// @Type(a): Cat
+                let const c = a
+            }
+        }
+    }
+}
+
+/// 8. Type guard after null check
+fn testTypeGuardAfterNull(x: Animal?) -> void {
+    if x == null {
+        return
+    }
+    if isDog(x) {
+        /// @Type(x): Dog
+        let const d = x
+    }
+}
+
+/// 9. Conditional expression inside narrowed scope
+fn testCondInsideNarrow(x: Box?) -> uint {
+    if x != null {
+        /// @Type(x): Box
+        return if x.value > 0 => x.value else 0
+    }
+    return 0
+}
+
+/// 10. Match inside while
+fn testMatchInsideWhile(a: Animal) -> void {
+    while a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+        match a {
+            Dog {
+                /// @Type(a): Dog
+                let const d2 = a
+            }
+        }
+        break
+    }
+}
+
+/// 11. Three early exits then complex narrowing
+fn testThreeExitsThenComplex(x: Box?, y: Item?, a: Animal) -> void {
+    if x == null {
+        return
+    }
+    if y == null {
+        return
+    }
+    if !(a is Dog) {
+        return
+    }
+    /// @Type(x): Box
+    let const bx = x
+    /// @Type(y): Item
+    let const it = y
+    /// @Type(a): Dog
+    let const d = a
+    // All three still narrowed here
+    match a {
+        Dog {
+            /// @Type(a): Dog
+            let const d2 = a
+            /// @Type(x): Box
+            let const bx2 = x
+        }
+    }
+}
+
+/// 12. Narrowing preserved through else-if chain
+fn testElseIfChainPreserves(x: Box?, a: Animal) -> void {
+    if x == null {
+        return
+    }
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+        /// @Type(x): Box
+        let const bx = x
+    } else if a is Cat {
+        /// @Type(a): Cat
+        let const c = a
+        /// @Type(x): Box
+        let const bx2 = x
+    }
+}

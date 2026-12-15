@@ -1,0 +1,107 @@
+// Test cases for valid function overloads (should pass validation)
+
+// Case 1: Different parameter types
+fn proc(x: uint) -> string {
+    return "uint"
+}
+
+fn proc(x: int) -> string {
+    return "int"
+}
+
+fn proc(x: string) -> string {
+    return x
+}
+
+fn proc(x: bool) -> string {
+    return "bool"
+}
+
+// Case 2: Different parameter counts
+fn add(a: uint) -> uint {
+    return a
+}
+
+fn add(a: uint, b: uint) -> uint {
+    return a + b
+}
+
+fn add(a: uint, b: uint, c: uint) -> uint {
+    return a + b + c
+}
+
+// Case 3: Mixed parameter types with arrays
+fn transform(xs: uint[]) -> int[] {
+    let result: int[] = []
+    return result
+}
+
+fn transform(xs: string[]) -> uint[] {
+    let result: uint[] = []
+    return result
+}
+
+// Case 4: Functions with tuple parameters
+fn combine(a: uint, b: uint) -> (uint, uint) {
+    return (a, b)
+}
+
+fn combine(a: string, b: string) -> (string, string) {
+    return (a, b)
+}
+
+// Case 5: Namespace overloads
+namespace Utils {
+    fn helper(x: uint) -> uint {
+        return x
+    }
+    
+    fn helper(x: string) -> string {
+        return x
+    }
+    
+    fn helper(x: uint, y: uint) -> uint {
+        return x + y
+    }
+}
+
+// Case 6: Nested namespace overloads
+namespace Outer {
+    namespace Inner {
+        fn nested(x: uint) -> uint {
+            return x
+        }
+        
+        fn nested(x: string) -> string {
+            return x
+        }
+    }
+}
+
+// Case 7: Function with struct parameters
+fn handleStruct(s: struct { x: uint, y: uint }) -> uint {
+    return s.x + s.y
+}
+
+fn handleStruct(s: struct { x: string, y: string }) -> string {
+    return s.x + s.y
+}
+
+// Case 8: Functions in different scopes are OK
+fn outerFn(x: uint) -> uint {
+    return x
+}
+
+namespace Scope1 {
+    // This is OK - different scope
+    fn outerFn(x: uint) -> uint {
+        return x
+    }
+}
+
+namespace Scope2 {
+    // This is also OK - different scope
+    fn outerFn(x: uint) -> uint {
+        return x
+    }
+}

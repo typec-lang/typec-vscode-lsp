@@ -1,0 +1,45 @@
+from std.io import printlnNum
+
+// 5 levels deep: main -> L1 -> L2 -> L3 -> L4 -> L5.
+// L5 returns 1. L4 = spawn L5 + 10 = 11.
+// L3 = spawn L4 + 100 = 111. L2 = spawn L3 + 1000 = 1111.
+// L1 = spawn L2 + 10000 = 11111.
+// Expected: 11111
+
+fn level5() -> uint {
+    return 1
+}
+
+fn level4() -> uint {
+    let p = spawn level5()
+    let (r, s) = p.await()
+    return r + 10
+}
+
+fn level3() -> uint {
+    let p = spawn level4()
+    let (r, s) = p.await()
+    return r + 100
+}
+
+fn level2() -> uint {
+    let p = spawn level3()
+    let (r, s) = p.await()
+    return r + 1000
+}
+
+fn level1() -> uint {
+    let p = spawn level2()
+    let (r, s) = p.await()
+    return r + 10000
+}
+
+fn main() -> uint {
+    let p = spawn level1()
+    let (r, s) = p.await()
+
+    // Expected: 11111
+    printlnNum(r)
+
+    return 0
+}

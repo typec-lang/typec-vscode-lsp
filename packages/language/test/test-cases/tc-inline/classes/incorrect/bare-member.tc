@@ -1,0 +1,54 @@
+// class.bare-member (3.1.17, 3.8): class members are not in the lexical scope of a
+// method. A bare name never reaches a field or method, for reads, writes and calls,
+// in init, in instance methods, in static methods and in static blocks.
+
+type Counter = class {
+    let count: int = 0
+    let static const total: int = 0
+
+    mut fn init(start: int) {
+        /// @Error(TCE373)[8:13]: A bare name does not reach class members: 'count' is an instance field of class 'Counter'. Write 'this.count'.
+        count = start
+    }
+
+    fn bump() -> int = 1
+
+    fn read() -> int {
+        /// @Error(TCE373)[15:20]: A bare name does not reach class members: 'count' is an instance field of class 'Counter'. Write 'this.count'.
+        return count
+    }
+
+    fn write(n: int) {
+        /// @Error(TCE373)[8:13]: A bare name does not reach class members: 'count' is an instance field of class 'Counter'. Write 'this.count'.
+        count = n
+    }
+
+    fn call() -> int {
+        /// @Error(TCE373)[15:19]: A bare name does not reach class members: 'bump' is an instance method of class 'Counter'. Write 'this.bump'.
+        return bump()
+    }
+
+    fn readStatic() -> int {
+        /// @Error(TCE373)[15:20]: A bare name does not reach class members: 'total' is a static field of class 'Counter'. Write 'Counter.total'.
+        return total
+    }
+
+    fn callStatic() -> int {
+        /// @Error(TCE373)[15:21]: A bare name does not reach class members: 'helper' is a static method of class 'Counter'. Write 'Counter.helper'.
+        return helper()
+    }
+
+    static fn helper() -> int = 2
+
+    static fn fromStatic() -> int {
+        /// @Error(TCE373)[15:20]: A bare name does not reach class members: 'count' is an instance field of class 'Counter', and static code has no current instance. Access it through an explicit instance receiver.
+        return count
+    }
+
+    static {
+        /// @Error(TCE373)[21:26]: A bare name does not reach class members: 'count' is an instance field of class 'Counter', and static code has no current instance. Access it through an explicit instance receiver.
+        let x: int = count
+        /// @Error(TCE373)[24:30]: A bare name does not reach class members: 'helper' is a static method of class 'Counter'. Write 'Counter.helper'.
+        Counter.total = helper()
+    }
+}

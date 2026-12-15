@@ -1,0 +1,66 @@
+/**
+ * Type arguments and comparisons (B.3). After a name in an expression, `<` opens type
+ * arguments when the tokens after it form a type-argument list closed by `>` and the
+ * next token is `(` or cannot start an expression; otherwise `<` compares. Whitespace
+ * plays no part. In a type position a `<` after a type name always opens type arguments,
+ * and adjacent `>` characters close nested lists. Parentheses group comparison operands.
+ * Value names inside a kept list and `>=` after a list: syntax/incorrect/type-arguments.tc
+ * and syntax/incorrect/type-argument-closer.tc.
+ */
+type Box<T> = struct { v: T }
+type Pair<A, B> = struct { a: A, b: B }
+type Cell<T> = class {
+    let v: T
+    mut fn init(mut v: T) {
+        this.v = v
+    }
+}
+fn identity<T>(*x: T) -> T = x
+fn pick<A, B>(x: A, y: B) -> A = x
+
+fn spacedTypeArguments() -> int {
+    let a = identity< int >(10)
+    let b: Box< int > = { v: a }
+    let c = new Cell< int >(1)
+    let d: Pair< int, Box< int > > = { a: 1, b: b }
+    let e = pick< int, bool >(2, true)
+    let f = identity <int> (3)
+    return a + b.v + c.v + d.b.v + e + f
+}
+
+fn genericValues() -> int {
+    let f = identity<int>
+    let g = identity< int >
+    let h = [identity<int>, identity< int >]
+    return f(1) + g(2) + h[0](3)
+}
+
+fn nestedClosers() -> int {
+    let a: Box<Box<int>> = { v: { v: 1 } }
+    let b: Box< Box< int >> = { v: { v: 2 } }
+    let c = identity<Box<int>>({ v: 3 })
+    let shifted = 64 >> 2
+    return a.v.v + b.v.v + c.v + shifted
+}
+
+fn comparisons(a: int, b: int, mut i: int, n: int) -> bool {
+    let x = a<b
+    let y = a <b
+    let z = i<n
+    let w = a < b && b > a
+    let u = (a < b) == (b > n)
+    let t = a < (b + 1)
+    while i<n {
+        i++
+    }
+    return x && y && z && w && u && t
+}
+
+fn typeTargets(x: Cell<int>?) -> bool {
+    let a = x is Cell<int>
+    let const b = x as Cell< int >?
+    return a && b != null
+}
+
+
+fn operatorConstraint<T || (T < T) -> bool>(a: T, b: T) -> bool = a < b

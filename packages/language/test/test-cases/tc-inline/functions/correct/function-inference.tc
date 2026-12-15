@@ -1,0 +1,28 @@
+// Recursive functions with contextual type inference for integer literals
+/// @Type(fib): fn(n: uint) -> uint
+fn fib(n: uint) -> uint = if n < 2 => n else fib(n - 1) + fib(n - 2)
+
+// Mutually recursive functions
+/// @Type(f1): fn(x: uint) -> uint
+fn f1(x: uint) -> uint = if x < 1 => 1 else f2(x - 1)
+
+/// @Type(f2): fn(x: uint) -> uint
+fn f2(x: uint) -> uint = if x < 2 => 2 else f1(x - 1) + f2(x - 2)
+
+fn f3() = 3
+
+/// @Type(anotherFib): fn(n: uint) -> struct { x: int, y: uint }
+fn anotherFib(n: uint) =
+	match n {
+		0 => ({x: 1, y: 2u}),
+		1 => ({x: 3, y: 4u, z: 5}),
+		_ => ({x: 6, y: 7u, z: 8.0f})
+	}
+
+fn main() -> void {
+	/// @Type(z): uint
+	let z = fib(10)
+	let y = f3()
+	/// @Type(a): struct { x: int, y: uint }
+	let a = anotherFib(10)
+}

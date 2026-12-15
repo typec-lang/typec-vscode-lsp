@@ -1,0 +1,35 @@
+/**
+ * The legal shapes next to TCE013/016/075/076/112/120: a string throw message, a called
+ * builtin method, valid literal suffixes, a positive range step, a constraint that names a
+ * type, and a method type parameter with its own name.
+ */
+type Named = interface { fn label() -> string }
+type Box<T> = class {
+    let v: T
+    mut fn init(mut *v: T) { this.v = v }
+    fn map<U>(f: fn(x: T) -> U) -> U = f(this.v)
+}
+type Helper = impl {
+    fn twice(x: int) -> int = x * 2
+}
+fn pick<T: Named>(x: T) -> string = x.label()
+fn chain<T: U, U: Named>(x: T, y: U) -> int = 1
+
+fn check(n: int) -> int {
+    if n < 0 { throw "negative" }
+    return n
+}
+
+fn main() -> int {
+    let s = "hello"
+    let n = s.length()
+    let a = 42u
+    let b = 7i
+    let c = 0xFF
+    let d = 1.5f
+    let e = 2.5
+    let total = 0
+    foreach i in 0, 10, 2 { }
+    let fallback = check(1)
+    return 0
+}

@@ -1,0 +1,31 @@
+/**
+ * Literal ranges (2.9.9.2), TCE115: a literal must fit the type it takes, sign included.
+ * The type comes from an annotation, a suffix, an adapting context or the int default.
+ * `let u: uint = -1` stays a type mismatch (TCE006). Nearest legal forms:
+ * literals/correct/literal-ranges.tc.
+ */
+fn takesByte(x: byte) -> int = 1
+
+fn main() -> int {
+    /// @Error(TCE115)[18:21]: literal 300 does not fit byte (0 to 255)
+    let b: byte = 300
+    /// @Error(TCE115)[19:22]: literal 256 does not fit byte (0 to 255)
+    let b2: byte = 256
+    /// @Error(TCE115)[17:37]: literal 18446744073709551615 does not fit int
+    let i: int = 18446744073709551615
+    /// @Error(TCE115)[12:32]: literal 99999999999999999999 does not fit int (-9223372036854775808 to 9223372036854775807): it needs more than 64 bits
+    let n = 99999999999999999999
+    /// @Error(TCE115)[18:37]: literal 9223372036854775808 does not fit int
+    let i2: int = 9223372036854775808
+    /// @Error(TCE115)[18:38]: literal -9223372036854775809 does not fit int
+    let i3: int = -9223372036854775809
+    /// @Error(TCE115)[12:33]: literal 18446744073709551616u does not fit uint (0 to 18446744073709551615): it needs more than 64 bits
+    let u = 18446744073709551616u
+    /// @Error(TCE115)[13:37]: it needs more than 64 bits
+    let hx = 0x1_0000_0000_0000_0000u
+    /// @Error(TCE115)[22:25]: literal 256 does not fit byte
+    let c = takesByte(256)
+    /// @Error(TCE115)
+    let neg: uint = -1
+    return 0
+}

@@ -1,0 +1,38 @@
+// Each declared parent of an interface must resolve to an interface
+// [interface.invalid-supertype] (3.1.16).
+type Plain = class { fn read() -> int = 1 }
+type Point = struct { x: int }
+type PlainAlias = Plain
+
+/// @Error(TCE081)[27:32]: Interface can only extend other interfaces
+type FromClass = interface Plain {}
+
+/// @Error(TCE081)[28:33]: Interface can only extend other interfaces
+type FromStruct = interface Point {}
+
+/// @Error(TCE081)[27:37]: Interface can only extend other interfaces
+type FromAlias = interface PlainAlias {}
+
+type Readable = interface { fn read() -> int }
+
+/// @Error(TCE081)[38:43]: Interface can only extend other interfaces
+type FromSecond = interface Readable, Point {}
+
+// The inheritance graph must be acyclic, including through aliases
+// [interface.inheritance-cycle].
+/// @Error(TCE082)[24:30]: Circular interface inheritance detected: Itself → Itself
+type Itself = interface Itself { fn x() -> int }
+
+/// @Error(TCE082)[23:29]: Circular interface inheritance detected: First → Second → First
+type First = interface Second { fn a() -> int }
+/// @Error(TCE082)[24:29]: Circular interface inheritance detected: Second → First → Second
+type Second = interface First { fn b() -> int }
+
+/// @Error(TCE082)[26:30]: Circular interface inheritance detected: Viaalias → Back → Viaalias
+type Viaalias = interface Back { fn c() -> int }
+type ViaaliasName = Viaalias
+/// @Error(TCE082)[22:34]: Circular interface inheritance detected: Back → Viaalias → Back
+type Back = interface ViaaliasName { fn d() -> int }
+
+// An interface that only reaches a cycle without being on it is not itself cyclic.
+type Outside = interface First { fn e() -> int }

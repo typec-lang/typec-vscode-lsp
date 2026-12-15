@@ -1,0 +1,109 @@
+// Test duplicate variable declarations - should report errors
+
+// Duplicate in same statement
+/// @Error(TCE084): Duplicate variable 'x'
+let const x = 1, x = 2
+
+
+let const a = 1,
+    b = 2,
+    /// @Error(TCE084): Duplicate variable 'a'
+    a = 3,
+    c = 4,
+    /// @Error(TCE084): Duplicate variable 'a'
+    a = 5
+
+// Duplicate in same scope (different statements)
+/// @NoError
+let const var1 = 1
+
+/// @Error(TCE084): Duplicate variable 'var1'
+let const var1 = 2
+
+// Multiple duplicates in same scope
+/// @NoError
+let const dup1 = 1
+
+/// @NoError
+let const dup2 = 2
+
+/// @Error(TCE084): Duplicate variable 'dup1'
+let const dup1 = 3
+
+/// @Error(TCE084): Duplicate variable 'dup2'
+let const dup2 = 4
+
+// Duplicates in function scope
+fn testFunctionDuplicates() {
+    /// @Warning(TCW04800): 'fnVar' is never read
+    let fnVar = 1
+    
+    /// @Error(TCE084): Duplicate variable 'fnVar'
+    let fnVar = 2
+
+    // Duplicates in block scope
+    {
+        /// @Warning(TCW04800): 'blockVar' is never read
+        let blockVar = 1
+        
+        /// @Error(TCE084): Duplicate variable 'blockVar'
+        let blockVar = 2
+    }
+}
+
+// Duplicate in destructuring within same statement
+/// @Error(TCE084): Duplicate variable 'dup'
+let const [dup, dup] = [1, 2]
+
+/// @Error(TCE084): Duplicate variable 'name'
+let const {name, name} = {name: "John", age: 30}
+
+fn f() = (1, 2)
+
+/// @Error(TCE084): Duplicate variable 't'
+let const (t, t) = f()
+
+// Variable declaration with function name in same scope: the later declaration is reported
+let const conflictName = 1
+
+/// @Error(TCE370): Duplicate name 'conflictName'
+fn conflictName() -> uint = 42
+ 
+// Function conflicts with variable name
+/// @NoError
+fn anotherConflict() -> uint = 42
+
+/// @Error(TCE084): Duplicate declaration 'anotherConflict'
+let const anotherConflict = 1
+
+// Duplicates in namespace
+namespace DuplicateNamespace {
+    /// @NoError
+    let const nsVar = 1
+
+    /// @Error(TCE084): Duplicate variable 'nsVar'
+    let const nsVar = 2
+}
+
+// Global scope duplicates
+/// @NoError
+let const globalVar = 1
+
+/// @Error(TCE084): Duplicate variable 'globalVar'
+let const globalVar = 2
+
+// Mix of destructuring and simple declarations
+/// @NoError
+let const simpleVar = 1
+
+/// @Error(TCE084): Duplicate variable 'simpleVar'
+let const [simpleVar, other] = [2, 3]
+
+/// @Error(TCE370): Duplicate name 'x'
+fn x() {
+    let a = 1 
+    /// @Error(TCE084): Duplicate variable
+    let a = 2
+    /// @Error(TCE084): Duplicate variable
+    let a = 3
+}

@@ -1,0 +1,36 @@
+from std.io import printlnNum
+
+// Struct with 6 uint fields sent through channel.
+// Producer sends 50 structs, consumer sums all fields of all received.
+// Each struct has fields a=i, b=i+1, c=i+2, d=i+3, e=i+4, f=i+5
+// Sum per struct = 6*i + 15
+// Total = sum(6*i + 15) for i in 0..49 = 6*(49*50/2) + 15*50 = 6*1225 + 750 = 7350 + 750 = 8100
+
+fn producer(ch: channel<{a: uint, b: uint, c: uint, d: uint, e: uint, f: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({a: i, b: i + 1, c: i + 2, d: i + 3, e: i + 4, f: i + 5})
+    }
+}
+
+fn consumer(ch: channel<{a: uint, b: uint, c: uint, d: uint, e: uint, f: uint}>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val.a + val.b + val.c + val.d + val.e + val.f
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<{a: uint, b: uint, c: uint, d: uint, e: uint, f: uint}>(32)
+    let count: uint = 50
+
+    spawn producer(ch, count)
+    let p = spawn consumer(ch, count)
+    let (result, status) = p.await()
+
+    // Expected: 8100
+    printlnNum(result)
+
+    return 0
+}

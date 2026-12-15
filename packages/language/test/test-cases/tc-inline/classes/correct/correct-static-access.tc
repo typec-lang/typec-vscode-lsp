@@ -1,0 +1,177 @@
+// ============================================================
+// VALID STATIC CONTEXT TESTS (should have no errors)
+// ============================================================
+
+// Test 1: Static methods accessing static members - OK
+type GoodClass1 = class {
+    let static const count: uint = 0
+    let static const name: string = "test"
+    
+    /// @NoError
+    static fn next() -> uint {
+        return GoodClass1.count + 1
+    }
+    
+    /// @NoError
+    static fn getName() -> string {
+        return GoodClass1.name
+    }
+}
+
+// Test 2: Static methods with local variables - OK
+type GoodClass2<T> = class {
+    let property: T
+
+    mut fn init(mut *property: T) {
+        this.property = property
+    }
+    
+    /// @NoError
+    static fn createLocal() {
+        let local_: uint = 42
+        let result = local_ + 10
+    }
+}
+
+// Test 3: Static methods accessing through instance parameter - OK
+type GoodClass3<T> = class {
+    let value: T
+
+    mut fn init(mut *value: T) {
+        this.value = value
+    }
+    
+    /// @NoError
+    static fn procInstance(inst: GoodClass3<uint>) -> uint {
+        return inst.value
+    }
+}
+
+// Test 4: Instance methods accessing instance members - OK
+type GoodClass4<T> = class {
+    let data: T
+
+    mut fn init(mut *data: T) {
+        this.data = data
+    }
+    
+    /// @NoError
+    fn *getData() -> T {
+        return this.data
+    }
+    
+    /// @NoError
+    mut fn setData(mut *newData: T) {
+        this.data = newData
+    }
+}
+
+// Test 5: Static block accessing static members - OK
+type GoodClass5 = class {
+    let static const initialized: bool
+    let static const config: uint
+    
+    /// @NoError
+    static {
+        GoodClass5.initialized = true
+        GoodClass5.config = 200
+    }
+}
+
+// Test 6: Static block with instance created and accessed - OK
+type GoodClass6<T> = class {
+    let value: T
+    let static const singleton: GoodClass6<uint>
+
+    mut fn init(mut *value: T) {
+        this.value = value
+    }
+    
+    /// @NoError
+    static {
+        let first = new GoodClass6<uint>(0)
+        first.value = 42
+        GoodClass6.singleton = first
+        let held: uint = GoodClass6.singleton.value
+    }
+}
+
+// Test 7: Static method with its own generic parameters - OK
+type GoodClass7<T> = class {
+    let data: T
+
+    mut fn init(mut *data: T) {
+        this.data = data
+    }
+    
+    /// @NoError
+    static fn convert<U>(*value: U) -> U {
+        return value
+    }
+    
+    /// @NoError
+    static fn identity<U, V>(*a: U, b: V) -> U {
+        return a
+    }
+}
+
+// Test 8: Instance method can access both static and instance - OK
+type GoodClass8 = class {
+    let instanceVal: uint = 10
+    let static const staticVal: uint = 20
+    
+    /// @NoError
+    fn sum() -> uint {
+        return this.instanceVal + GoodClass8.staticVal
+    }
+}
+
+// Test 9: Static method calling another static method - OK
+type GoodClass9 = class {
+    let static const counter: uint = 0
+    
+    /// @NoError
+    static fn next() -> uint {
+        return GoodClass9.counter + 1
+    }
+    
+    /// @NoError
+    static fn twice() -> uint {
+        return GoodClass9.counter + GoodClass9.next()
+    }
+}
+
+// Test 10: Constructor (init) accessing instance members - OK
+type GoodClass10<T> = class {
+    let value: T
+    let static const defaultValue: uint = 0
+    
+    /// @NoError
+    mut fn init(mut *val: T) {
+        this.value = val
+    }
+}
+
+// Test 11: Non-generic class with static methods - OK
+type GoodClass11 = class {
+    let x: uint = 0
+    let static const y: uint = 0
+    
+    /// @NoError
+    static fn getY() -> uint {
+        return GoodClass11.y
+    }
+}
+
+// Test 12: Static method with new expression - OK  
+type GoodClass12 = class {
+    let value: uint = 0
+    let static const instances: GoodClass12[] = []
+    
+    /// @NoError
+    static fn createInstance(val: uint) -> GoodClass12 {
+        let inst = new GoodClass12()
+        inst.value = val
+        return inst
+    }
+}

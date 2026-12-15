@@ -1,0 +1,13 @@
+{
+    "name": "type-name-workspace",
+    "version": "1.0.0",
+    "author": "type-c-tests",
+    "dependencies": {},
+    "description": "Workspace fixture for type.lowercase-name on import aliases",
+    "compiler": {
+        "target": "runnable",
+        "entry": "src/type_names/library.tc"
+    },
+    "source": "./src",
+    "deps": "./src"
+}

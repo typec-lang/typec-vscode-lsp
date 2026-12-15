@@ -1,0 +1,30 @@
+/**
+ * Tests for return type inference
+ * - Expression-body functions
+ * - Block-body functions with return statements
+ * - Nested functions (ensure we don't collect inner returns)
+ */
+
+// Simple expression-body function
+/// @Type(f3): fn() -> uint
+fn f3() = 3u
+
+// Nested function test - ensure we don't collect inner function's returns
+/// @Type(outerFunc): fn(x: uint) -> uint
+fn outerFunc(x: uint) {
+	// Inner function with its own return
+	fn innerFunc(y: uint) {
+		return y + 1
+	}
+	
+	// Outer function's return
+	return x + innerFunc(5)
+}
+
+fn main() -> void {
+	/// @Type(a): uint
+	let a = f3()
+	/// @Type(d): uint
+	let d = outerFunc(5)
+}
+

@@ -1,0 +1,92 @@
+/**
+ * Combinations with no common type (3.4.4), each reported once at the construct that
+ * combines them (expr.no-common-type TCE471, literal.no-common-element-type TCE472,
+ * function.no-common-result-type TCE040), and each written in both branch orders. An
+ * unsuffixed literal branch takes the other branches' numeric type (rule 3) and must fit
+ * it (2.9.9.2, literal.out-of-range TCE115).
+ */
+type A = struct { x: int, y: int }
+type C = struct { y: int, x: int }
+type D = struct { x: f64, y: int }
+type Walker = interface { fn walk() -> int }
+type Swimmer = interface { fn swim() -> int }
+type Counter = interface { fn count(n: int) -> int }
+type Tally = interface { fn count(n: uint) -> int }
+type AstNode = struct { _type: string }
+type VarDecl = struct { _type: "VarDecl", varName: string }
+
+/// @Error(TCE471)[38:54]: Cannot infer common struct type
+fn reorderedAC(c: bool, a: A, b: C) = if c => a else b
+/// @Error(TCE471)[38:54]: Cannot infer common struct type
+fn reorderedCA(c: bool, a: A, b: C) = if c => b else a
+/// @Error(TCE471)[39:55]: Cannot infer common struct type
+fn firstFieldAD(c: bool, a: A, d: D) = if c => a else d
+/// @Error(TCE471)[39:55]: Cannot infer common struct type
+fn firstFieldDA(c: bool, a: A, d: D) = if c => d else a
+/// @Error(TCE471)[46:64]: Cannot infer common type
+fn arraysAB(c: bool, xs: int[], ys: int?[]) = if c => xs else ys
+/// @Error(TCE471)[46:64]: Cannot infer common type
+fn arraysBA(c: bool, xs: int[], ys: int?[]) = if c => ys else xs
+/// @Error(TCE471)[40:56]: Cannot infer common type
+fn numbersIF(c: bool, i: int, f: f64) = if c => i else f
+/// @Error(TCE471)[40:56]: Cannot infer common type
+fn numbersFI(c: bool, i: int, f: f64) = if c => f else i
+/// @Error(TCE471)[41:57]: Cannot infer common type
+fn numbersBI(c: bool, b: byte, i: int) = if c => b else i
+/// @Error(TCE471)[41:57]: Cannot infer common type
+fn numbersIB(c: bool, b: byte, i: int) = if c => i else b
+/// @Error(TCE115)[51:54]: literal 300 does not fit byte
+fn outOfRangeBL(c: bool, b: byte) = if c => b else 300
+/// @Error(TCE115)[44:47]: literal 300 does not fit byte
+fn outOfRangeLB(c: bool, b: byte) = if c => 300 else b
+/// @Error(TCE471)[37:55]: Cannot infer common type
+fn floatLiteralIL(c: bool, i: int) = if c => i else 2.5
+/// @Error(TCE471)[37:55]: Cannot infer common type
+fn floatLiteralLI(c: bool, i: int) = if c => 2.5 else i
+/// @Error(TCE471)[68:84]: Cannot infer common type
+fn paramsFG(c: bool, f: fn(x: int) -> int, g: fn(x: int?) -> int) = if c => f else g
+/// @Error(TCE471)[68:84]: Cannot infer common type
+fn paramsGF(c: bool, f: fn(x: int) -> int, g: fn(x: int?) -> int) = if c => g else f
+/// @Error(TCE471)[57:73]: Cannot infer common type
+fn resultsFG(c: bool, f: fn() -> int, g: fn() -> int?) = if c => f else g
+/// @Error(TCE471)[57:73]: Cannot infer common type
+fn resultsGF(c: bool, f: fn() -> int, g: fn() -> int?) = if c => g else f
+/// @Error(TCE471)[55:71]: Cannot infer common type
+fn kindsFG(c: bool, f: fn() -> int, g: cfn() -> int) = if c => f else g
+/// @Error(TCE471)[55:71]: Cannot infer common type
+fn kindsGF(c: bool, f: fn() -> int, g: cfn() -> int) = if c => g else f
+/// @Error(TCE471)[48:64]: Cannot infer common interface type
+fn disjointWS(c: bool, w: Walker, s: Swimmer) = if c => w else s
+/// @Error(TCE471)[48:64]: Cannot infer common interface type
+fn disjointSW(c: bool, w: Walker, s: Swimmer) = if c => s else w
+/// @Error(TCE471)[49:65]: Cannot infer common interface type
+fn signaturesCT(c: bool, k: Counter, t: Tally) = if c => k else t
+/// @Error(TCE471)[49:65]: Cannot infer common interface type
+fn signaturesTC(c: bool, k: Counter, t: Tally) = if c => t else k
+
+/// @Error(TCE040)[52:57]: Cannot infer common type
+fn returnsMixed(c: bool) { if c { return 1 } return "one" }
+
+fn main() -> int {
+    let xs: int[] = [1]
+    let ys: int?[] = [1]
+    /// @Error(TCE472)[17:25]: Cannot infer common type
+    let _both1 = [xs, ys]
+    /// @Error(TCE472)[17:25]: Cannot infer common type
+    let _both2 = [ys, xs]
+    let i: int = 1
+    let f: f64 = 1.0
+    /// @Error(TCE472)[17:23]: Cannot infer common type
+    let _nums1 = [i, f]
+    /// @Error(TCE472)[17:23]: Cannot infer common type
+    let _nums2 = [f, i]
+    /// @Error(TCE471)[15:46]: Cannot infer common type
+    let _arm = match i { 0 => "zero", _ => 1 }
+    let v1: AstNode = { _type: "VarDecl" }
+    let v2: VarDecl = { _type: "VarDecl", varName: "v" }
+    /// @Error(TCE472)[18:26]: Cannot infer common struct type
+    let _nodes1 = [v1, v2]
+    /// @Error(TCE472)[18:26]: Cannot infer common struct type
+    let _nodes2 = [v2, v1]
+    return 0
+}

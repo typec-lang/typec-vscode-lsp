@@ -1,0 +1,224 @@
+/**
+ * Tests for class and interface type inference
+ * - Class types
+ * - Class attributes and methods
+ * - Generic classes
+ * - Interface types
+ * - Method calls and member access
+ */
+
+// Simple class
+type Person = class {
+    let name: string
+    let age: uint
+
+    mut fn init(name: string, age: uint) {
+        this.name = name
+        this.age = age
+    }
+
+    fn greet() -> string {
+        return "Hello"
+    }
+
+    fn getAge() -> uint {
+        return this.age
+    }
+}
+
+fn testSimpleClass() -> void {
+    /// @Type(person): Person
+    let person: Person = new Person("Alice", 30)
+    /// @Type(personName): string
+    let personName = person.name
+    /// @Type(personAge): uint
+    let personAge = person.age
+    /// @Type(greeting): string
+    let greeting = person.greet()
+    /// @Type(age): uint
+    let age = person.getAge()
+}
+
+// Generic class
+type Box<T> = class {
+    let value: T
+
+    mut fn init(mut value: T) {
+        this.value = value
+    }
+
+    fn get() -> T {
+        return this.value
+    }
+
+    mut fn set(mut newValue: T) -> void {
+        this.value = newValue
+    }
+}
+
+fn testGenericClass() -> void {
+    /// @Type(intBox): Box<int>
+    let intBox: Box<int> = new Box<int>(42)
+    /// @Type(boxValue): int
+    let boxValue = intBox.value
+    /// @Type(retrieved): int
+    let retrieved = intBox.get()
+    
+    /// @Type(strBox): Box<string>
+    let strBox: Box<string> = new Box<string>("hello")
+    /// @Type(strValue): string
+    let strValue = strBox.value
+    /// @Type(strRetrieved): string
+    let strRetrieved = strBox.get()
+}
+
+// Class with multiple methods and operator overloading
+type Counter = class {
+    let count: int
+
+    mut fn init(start: int) {
+        this.count = start
+    }
+
+    fn *increment() -> Counter {
+        return this
+    }
+
+    fn + (other: Counter) -> Counter {
+        return new Counter(this.count)
+    }
+
+    fn getCount() -> int {
+        return this.count
+    }
+}
+
+fn testClassWithOperators() -> void {
+    /// @Type(counter1): Counter
+    let counter1: Counter = new Counter(0)
+    /// @Type(counter2): Counter
+    let counter2: Counter = new Counter(5)
+    /// @Type(combined): Counter
+    let combined = counter1 + counter2
+    /// @Type(finalCount): int
+    let finalCount = combined.getCount()
+}
+
+// Interface
+type Drawable = interface {
+    fn draw(n: Drawable) -> void
+    mut fn move(x: f64, y: f64) -> void
+}
+
+// Class implementing interface (structural typing)
+type Circle = class Drawable {
+    let radius: f64
+    let centerX: f64
+    let centerY: f64
+
+    mut fn init(radius: f64, x: f64, y: f64) {
+        this.radius = radius
+        this.centerX = x
+        this.centerY = y
+    }
+
+    fn draw(n: Drawable) -> void {
+        return
+    }
+
+    mut fn move(x: f64, y: f64) -> void {
+        this.centerX = x
+        this.centerY = y
+    }
+
+    fn getRadius() -> f64 {
+        return this.radius
+    }
+
+    static fn makeCircle(radius: f64, x: f64, y: f64) -> Circle {
+        return new Circle(radius, x, y)
+    }
+}
+
+fn makeCircle(radius: f64, x: f64, y: f64) -> Circle {
+    return new Circle(radius, x, y)
+}
+
+fn testInterface() -> void {
+    /// @Type(circle): Circle
+    let circle: Circle = makeCircle(5.0, 0.0, 0.0)
+    /// @Type(drawable): Drawable
+    let drawable: Drawable = circle
+    /// @Type(radius): f64
+    let radius = circle.getRadius()
+}
+
+// Nested generic class
+type Container<T> = class {
+    let items: T[]
+    let count: uint
+
+    mut fn init() {
+        this.items = []
+        this.count = 0
+    }
+
+    mut fn add(item: T) -> void {
+        this.count = this.count + 1
+    }
+
+    fn *get(index: uint) -> T {
+        return this.items[0]
+    }
+}
+
+fn testNestedGenerics() -> void {
+    /// @Type(container): Container<Box<int>>
+    let container: Container<Box<int> > = new Container<Box<int> >()
+    /// @Type(box1): Box<int>
+    let box1: Box<int> = new Box<int>(10)
+    /// @Type(retrievedBox): Box<int>
+    let retrievedBox = container.get(0)
+    /// @Type(innerValue): int
+    let innerValue = retrievedBox.value
+}
+
+// Class with generic method return type
+type Pair<A, B> = class {
+    let first: A
+    let second: B
+
+    mut fn init(mut first: A, mut second: B) {
+        this.first = first
+        this.second = second
+    }
+
+    fn getFirst() -> A {
+        return this.first
+    }
+
+    fn getSecond() -> B {
+        return this.second
+    }
+
+    fn swap() -> Pair<B, A> {
+        return new Pair<B, A>(this.second, this.first)
+    }
+}
+
+fn testMultipleGenerics() -> void {
+    /// @Type(pair): Pair<string, int>
+    let pair: Pair<string, int> = new Pair<string, int>("answer", 42)
+    /// @Type(firstVal): string
+    let firstVal = pair.getFirst()
+    /// @Type(secondVal): int
+    let secondVal = pair.getSecond()
+    let cat = firstVal + secondVal
+    /// @Type(swapped): Pair<int, string>
+    let swapped = pair.swap()
+    /// @Type(swappedFirst): int
+    let swappedFirst = swapped.getFirst()
+    /// @Type(swappedSecond): string
+    let swappedSecond = swapped.getSecond()
+}
+

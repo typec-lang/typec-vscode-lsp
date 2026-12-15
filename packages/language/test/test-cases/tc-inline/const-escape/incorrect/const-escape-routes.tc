@@ -1,0 +1,79 @@
+/**
+ * Spec 3.7: a parameter without `mut` keeps its declared type; retaining it in compatible
+ * storage is permitted (not a conversion to const). A `let const` reference passed to a `mut`
+ * parameter is TCE480; a parameter without `mut` passed to one is TCE481. An unannotated local
+ * initialized from a `let const` infers the const type and is fine (2.10.2.2).
+ */
+type P = struct { x: int }
+type H = struct { p: P, n: int }
+type Inner = struct { p: P }
+
+type Box = class {
+    let p: P
+    let inner: Inner
+    mut fn init(*p: P) {
+        /// @NoError
+        this.p = p
+        /// @NoError
+        this.inner = {p: p}
+    }
+    fn set(*q: P) {
+        /// @NoError
+        this.p = q
+    }
+    fn bulk(*q: P) {
+        /// @NoError
+        this.p = q
+    }
+    fn nested(*q: P) {
+        /// @NoError
+        this.inner.p = q
+    }
+    fn fromMember(*h: H) {
+        /// @NoError
+        this.p = h.p
+    }
+}
+
+type Keeper = class {
+    let p: P
+    mut fn init(mut *p: P) { this.p = p }
+}
+
+fn mutParam(mut q: P) -> void { q.x = 5 }
+
+fn reassign(p: P) -> int {
+    let q: P = {x: 0}
+    /// @NoError
+    q = p
+    return q.x
+}
+
+fn intoArray(*p: P, mut arr: P[]) -> void {
+    /// @NoError
+    arr[0] = p
+}
+
+fn wrapped(p: P) -> int {
+    /// @NoError
+    let h = {p: p, n: 1}
+    /// @NoError
+    let _ps = [p, {x: 2}]
+    return h.n
+}
+
+fn passToMut(p: P) -> void {
+    /// @Error(TCE481)
+    mutParam(p)
+}
+
+fn main() -> int {
+    let const a: P = {x: 1}
+    /// @Error(TCE480)
+    mutParam(a)
+    /// @Error(TCE480)
+    let _k = new Keeper(a)
+    /// @NoError
+    let _b = a
+    return 0
+}

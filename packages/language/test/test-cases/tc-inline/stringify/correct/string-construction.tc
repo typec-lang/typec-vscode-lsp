@@ -1,0 +1,33 @@
+/// Test string() built-in with valid argument types
+
+fn main() {
+    /// @Type(s1): string
+    let s1 = string(42u)
+
+    let f: f64 = 3.14
+    /// @Type(s2): string
+    let s2 = string(f)
+
+    /// @Type(s3): string
+    let s3 = string(true)
+
+    /// @Type(s4): string
+    let s4 = string("hello")
+
+    /// @Type(s5): string
+    let s5 = string(-10i)
+
+    /// @Type(s6): string
+    let s6 = string(255u)
+
+    let bytes: byte[] = [72, 101, 108, 108, 111]
+    /// @Type(s7): string
+    let s7 = string(bytes)
+
+    /// @Type(s8): string
+    let s8 = string(100i)
+
+    let g: f32 = 1.0f
+    /// @Type(s9): string
+    let s9 = string(g)
+}

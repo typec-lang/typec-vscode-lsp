@@ -1,0 +1,67 @@
+/**
+ * Const group 11, legal counterparts: a literal holding fresh or mutable references, or
+ * basic values copied out of read-only data, is a fresh object and may be bound plainly
+ * and written; literals at module level (bound to const globals) are outside functions.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+type Pair = struct { a: Leaf, n: int }
+type Nums = struct { x: int, y: int }
+type Maybe = variant { Some(leaf: Leaf), Nothing }
+
+let const ORIGIN: Nums = {x: 0, y: 0}
+let const ORIGINS: Nums[] = [ORIGIN]
+
+fn mutableParts(mut p: Leaf) -> void {
+    let pair: Pair = {a: p, n: 1}
+    pair.a.v = 2
+    let ls: Leaf[] = [p, new Leaf(3)]
+    ls[0].v = 4
+    let _m = Maybe.Some(p)
+}
+
+fn basicCopies(p: Leaf, q: Nums) -> void {
+    let n: Nums = {x: p.v, y: q.y}
+    n.x = 5
+    let xs: int[] = [p.v, q.x]
+    xs.push(6)
+    let pair: Pair = {a: new Leaf(p.v), n: q.x}
+    pair.a.v = 7
+}
+
+// a container of the function's own objects, or of a parameter, returns as it is
+fn ownInArrayReturned(*p: Leaf) -> Leaf[] {
+    let xs = [new Leaf(1), p]
+    return xs
+}
+fn ownInStructReturned() -> Pair {
+    let b = {a: new Leaf(1), n: 0}
+    return b
+}
+
+// an unannotated local infers the const of what its initializer holds (2.10.2.2): it fits a result type that keeps it
+type HeldSt = struct { n: int }
+fn heldConstElements() -> (const HeldSt)[] {
+    let const c: HeldSt = { n: 1 }
+    let xs = [c]
+    return xs
+}
+fn heldConstElementsAlias() -> (const HeldSt)[] {
+    let const c: HeldSt = { n: 1 }
+    let d: HeldSt = { n: 2 }
+    let xs = [c, d]
+    let ys = xs
+    return ys
+}
+fn heldConstNested() -> (const HeldSt)[][] {
+    let const c: HeldSt = { n: 1 }
+    let xs = [[c]]
+    return xs
+}
+fn heldConstField() -> struct { a: const HeldSt, b: HeldSt } {
+    let const c: HeldSt = { n: 1 }
+    let d: HeldSt = { n: 2 }
+    let p = { a: c, b: d }
+    return p
+}
+
+fn main() -> int { return 0 }

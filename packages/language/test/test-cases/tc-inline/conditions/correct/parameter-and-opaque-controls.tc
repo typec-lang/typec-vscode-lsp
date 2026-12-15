@@ -1,0 +1,22 @@
+/**
+ * 2.9.8 nearest legal forms: a type parameter compared explicitly, or under a `!` its
+ * constraint selects; a pointer-backed opaque, nullable or not, asked whether it is present;
+ * a nullable basic tested for presence.
+ */
+type Ptr = opaque<ptr>
+extern sys from "libsys" {
+    fn maybePtr() -> Ptr?
+}
+
+fn negate<T || !T -> bool>(x: T) -> bool {
+    return !x
+}
+
+fn check(m: int?) -> int {
+    let pq = sys.maybePtr()
+    if pq { }
+    if !pq { }
+    if m != null { }
+    if m == null { }
+    return 0
+}

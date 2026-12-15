@@ -1,0 +1,36 @@
+/**
+ * 2.9.15, 2.5.10, 2.5.2.1, 2.9.16: legal forms of calls/incorrect/callee-kinds.tc. A type
+ * parameter is called through its function or `()` bound; a coroutine is called through
+ * `coro`; a rest call binds the fixed arguments and complete groups; `new Self(…)` in a class
+ * calls its init; an array allocation takes a length and a fill.
+ */
+type Callable = interface { fn ()(x: int) -> int }
+type Counter = class {
+    let x: int
+    mut fn init(x: int) { this.x = x }
+    fn next() -> Self = new Self(this.x + 1)
+}
+cfn counter() -> uint {
+    yield 1u
+    return 2u
+}
+fn collect(...(indices: uint, values: string)) -> uint = indices.length
+fn labelled(label: string, ...(ids: uint, texts: string)) -> uint = ids.length
+fn withSuffix(...(ids: uint), limit: uint) -> uint = limit
+fn groupCount<T>(...(items: T)) -> uint = items.length
+
+fn viaBound<F: Callable>(mut f: F) -> int = f(1)
+fn viaFn<F: fn(x: int) -> int>(f: F) -> int = f(3)
+
+fn uses() -> uint {
+    let co = coro counter
+    let a = co()
+    let n = collect(0u, "zero", 2u, "two")
+    let empty = collect()
+    let l = labelled("items", 0u, "zero")
+    let s = withSuffix(1u, 2u, 9u)
+    let two = groupCount(1, 2)
+    let bytes = new byte[](4u, 0)
+    let grid = new int[][](2u, [])
+    return a + n + empty + l + s + two + bytes.length + grid.length
+}

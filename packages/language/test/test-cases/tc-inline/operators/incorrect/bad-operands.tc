@@ -1,0 +1,21 @@
+/**
+ * 2.9.3: arithmetic and bitwise operators take numbers (and `+` a string); ordering takes two
+ * numbers or two values of the same enum. Anything else is an error [expr.bad-operand,
+ * TCE013]: `bool`, strings and structs have no `<`. Nearest legal forms:
+ * operators/correct/operand-typing.tc.
+ */
+type S = struct { x: int }
+
+fn check(p: bool, q: bool, s: string, t: string, a: S, b: S) -> int {
+    /// @Error(TCE013)[12:20]: Arithmetic operator '-' error: Requires numeric operands, but got 'bool' and 'int'
+    let c = true - 1
+    /// @Error(TCE013)[12:17]: Ordering operator '<' error: Requires two numbers or two values of the same enum, but got 'bool' and 'bool'
+    let d = p < q
+    /// @Error(TCE013)[12:17]: Ordering operator '<' error: Requires two numbers or two values of the same enum, but got 'string' and 'string'
+    let e = s < t
+    /// @Error(TCE013)[12:18]: Ordering operator '>=' error: Requires two numbers or two values of the same enum, but got 'struct { x: int }' and 'struct { x: int }'
+    let f = a >= b
+    /// @Error(TCE013)[12:14]: Unary operator '-' error: Requires a numeric operand, but got 'bool'
+    let g = -p
+    return 0
+}

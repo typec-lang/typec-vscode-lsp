@@ -1,0 +1,34 @@
+from std.io import printlnNum
+
+fn producer(ch: channel<f64>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let v: f64 = 2.718
+        ch.send(v)
+    }
+}
+
+fn main() -> uint {
+    let ch = channel<f64>(64)
+
+    // 3 producers each send 150 f64 values
+    let count: uint = 150
+    let p1 = spawn producer(ch, count)
+    let p2 = spawn producer(ch, count)
+    let p3 = spawn producer(ch, count)
+
+    let received: uint = 0
+    let total: uint = 450
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        received = received + 1
+    }
+
+    // Verify we got all 450 messages
+    printlnNum(received)
+
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+    let (r3, s3) = p3.await()
+
+    return 0
+}

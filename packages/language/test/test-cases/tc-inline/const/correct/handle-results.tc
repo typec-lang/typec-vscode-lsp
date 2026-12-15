@@ -1,0 +1,23 @@
+// Spec 3.1.15.1: a pointer handle no `let const` holds may be given to a `mut` parameter, also when
+// a function value gives it back; reading a handle needs no permission.
+type H = opaque<ptr>
+extern hl from "hl" = {
+    fn open() -> H
+    fn touch(mut h: H) -> void
+    fn look(h: H) -> int
+}
+fn touchResult(mut f: fn() -> H) { hl.touch(f()) }
+fn lookResult(mut f: fn() -> H) -> int = hl.look(f())
+fn touchThrough(mut f: fn() -> H) { touchResult(f) }
+let const sharedHandle = hl.open()
+fn giveShared() -> H = sharedHandle
+fn giveNew() -> H = hl.open()
+fn fromACallback() -> int {
+    let j = hl.open()
+    touchResult(fn() -> H = j)
+    touchResult(giveNew)
+    touchThrough(giveNew)
+    return lookResult(giveShared)
+}
+type Giver = interface { fn give() -> H }
+fn readThroughAnInterface(mut s: Giver) -> int = hl.look(s.give())

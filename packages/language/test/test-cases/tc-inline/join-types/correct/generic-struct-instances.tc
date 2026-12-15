@@ -1,0 +1,12 @@
+// A generic struct instance joins like any struct (3.1.26), through an alias too: its
+// fields keep the instance's type arguments.
+type Box<T> = struct { v: T }
+type IntBox = Box<int>
+type IBW = IntBox & { w: string }
+type GBW<T> = Box<T> & { w: string }
+fn main() -> int {
+    let k: IBW = {v: 2, w: "b"}
+    let g: GBW<string> = {v: "x", w: "y"}
+    let gb: Box<string> = g
+    return k.v + gb.v.length() as int
+}

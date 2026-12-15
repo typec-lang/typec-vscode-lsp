@@ -1,0 +1,60 @@
+/// Select with mixed recv and send cases:
+/// - Multiple recv from different channel types
+/// - Mixed recv + send in one select
+/// - Nested select in functions
+
+fn relay(input: receiver<uint>, output: sender<uint>) -> void {
+    // Select statement: receive from input, send to output
+    select {
+        x << input {
+            output.send(x)
+        }
+    }
+}
+
+fn main() {
+    let ch1 = channel<uint>(2)
+    let ch2 = channel<uint>(2)
+    let ch3 = channel<string>(2)
+
+    ch1.send(42)
+
+    // Mixed recv cases with different types
+    let r = select {
+        x << ch1 => x,
+        y << ch2 => y,
+        _ => 0u
+    }
+
+    // Send and recv in same select
+    ch1.send(10)
+    select {
+        x << ch1 {
+            ch2.send(x)
+        }
+        ch3 >> "ping" {
+            // sent ping
+        }
+        _ {
+            // default: nothing ready
+        }
+    }
+
+    // Use select in a function
+    relay(ch1.getReceiver(), ch2.getSender())
+
+    // Multiple sends in select
+    let out1 = channel<uint>(1)
+    let out2 = channel<uint>(1)
+    select {
+        out1 >> 1 {
+            // sent to out1
+        }
+        out2 >> 2 {
+            // sent to out2
+        }
+        _ {
+            // neither ready
+        }
+    }
+}

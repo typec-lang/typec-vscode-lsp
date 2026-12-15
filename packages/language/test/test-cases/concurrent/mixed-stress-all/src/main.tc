@@ -1,0 +1,57 @@
+from std.io import printlnNum
+
+// Combines spawn, channels, select, structs.
+// 3 producers send to ch1 (100 structs each, x=1, y=0).
+// 3 producers send to ch2 (100 structs each, x=0, y=1).
+// Worker does 600 selects from ch1/ch2, sums x+y = 600.
+// Sends sum to result channel. Main reads result. Expected: 600.
+
+fn producer1(ch: channel<{x: uint, y: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({x: 1, y: 0})
+    }
+}
+
+fn producer2(ch: channel<{x: uint, y: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({x: 0, y: 1})
+    }
+}
+
+fn select_worker(ch1: channel<{x: uint, y: uint}>, ch2: channel<{x: uint, y: uint}>, result: channel<uint>, total: uint) -> void {
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        select {
+            v1 << ch1 => sum = sum + v1.x + v1.y,
+            v2 << ch2 => sum = sum + v2.x + v2.y
+        }
+    }
+    result.send(sum)
+}
+
+fn main() -> uint {
+    let ch1 = channel<{x: uint, y: uint}>(256)
+    let ch2 = channel<{x: uint, y: uint}>(256)
+    let result = channel<uint>(1)
+    let per_producer: uint = 100
+
+    // 3 producers for ch1
+    spawn producer1(ch1, per_producer)
+    spawn producer1(ch1, per_producer)
+    spawn producer1(ch1, per_producer)
+
+    // 3 producers for ch2
+    spawn producer2(ch2, per_producer)
+    spawn producer2(ch2, per_producer)
+    spawn producer2(ch2, per_producer)
+
+    // Worker selects from both channels
+    spawn select_worker(ch1, ch2, result, 600)
+
+    let (total, status) = result.recv()
+
+    // Expected: 600
+    printlnNum(total)
+
+    return 0
+}

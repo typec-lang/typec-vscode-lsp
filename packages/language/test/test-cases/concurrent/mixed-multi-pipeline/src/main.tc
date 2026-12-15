@@ -1,0 +1,55 @@
+from std.io import printlnNum
+
+// 3 parallel 2-stage pipelines, results merge into shared result channel.
+// Pipeline k: producer sends (k+1)*i for i=0..99 -> consumer sums -> sends to result.
+// Pipeline 0: sum(1*i for i=0..99) = 4950
+// Pipeline 1: sum(2*i for i=0..99) = 9900
+// Pipeline 2: sum(3*i for i=0..99) = 14850
+// Total = 29700.
+
+fn producer(ch: channel<uint>, multiplier: uint, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(multiplier * i)
+    }
+}
+
+fn summer(input: channel<uint>, result: channel<uint>, count: uint) -> void {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = input.recv()
+        sum = sum + val
+    }
+    result.send(sum)
+}
+
+fn main() -> uint {
+    let result = channel<uint>(4)
+    let count: uint = 100
+
+    // Pipeline 0: multiplier = 1
+    let pipe0 = channel<uint>(128)
+    spawn producer(pipe0, 1, count)
+    spawn summer(pipe0, result, count)
+
+    // Pipeline 1: multiplier = 2
+    let pipe1 = channel<uint>(128)
+    spawn producer(pipe1, 2, count)
+    spawn summer(pipe1, result, count)
+
+    // Pipeline 2: multiplier = 3
+    let pipe2 = channel<uint>(128)
+    spawn producer(pipe2, 3, count)
+    spawn summer(pipe2, result, count)
+
+    // Read 3 results
+    let total: uint = 0
+    foreach i in 0, 3, 1 {
+        let (val, status) = result.recv()
+        total = total + val
+    }
+
+    // Expected: 4950 + 9900 + 14850 = 29700
+    printlnNum(total)
+
+    return 0
+}

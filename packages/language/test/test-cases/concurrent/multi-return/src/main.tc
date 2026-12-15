@@ -1,0 +1,28 @@
+from std.io import printlnNum
+
+// 10 processes each return i*i. Await all, sum squares.
+// Expected: 0+1+4+9+16+25+36+49+64+81 = 285
+
+fn main() -> uint {
+    let ch = channel<uint>(10)
+    let count: uint = 10
+
+    foreach i in 0, count, 1 {
+        spawn squareWorker(i, ch)
+    }
+
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+
+    // Expected: 0+1+4+9+16+25+36+49+64+81 = 285
+    printlnNum(sum)
+
+    return 0
+}
+
+fn squareWorker(x: uint, ch: channel<uint>) -> void {
+    ch.send(x * x)
+}

@@ -1,0 +1,23 @@
+from std.io import printlnNum
+
+// Spawn and immediately await, 100 iterations. Very fast lifecycle.
+// Each spawn+await returns 1. Sum = 100.
+// Expected: 100
+
+fn one() -> uint {
+    return 1
+}
+
+fn main() -> uint {
+    let sum: uint = 0
+    let count: uint = 100
+
+    foreach i in 0, count, 1 {
+        let p = spawn one()
+        let (r, s) = p.await()
+        sum = sum + r
+    }
+
+    printlnNum(sum)
+    return 0
+}

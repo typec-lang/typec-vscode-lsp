@@ -1,0 +1,6 @@
+fn main() {
+    let arr1: uint[] = [1, 2, 3]
+    
+    /// @Type(arr2): uint[]
+    let arr2 = [...arr1]
+}

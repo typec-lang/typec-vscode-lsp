@@ -1,0 +1,28 @@
+/**
+ * Overloads are told apart by their parameter types (spec 2.5.4), and a type's identity is
+ * not its spelling (spec 2.3.2): an alias names the type it stands for, and structs are
+ * structural.
+ */
+type Str = string
+type Pt = { x: int }
+
+fn alias(a: Str) -> int = 1
+/// @Error(TCE060)
+fn alias(a: string) -> int = 2
+
+fn structure(a: Pt) -> int = 1
+/// @Error(TCE060)
+fn structure(a: { x: int }) -> int = 2
+
+type K = class {
+    mut fn init() {}
+    fn m(a: Pt) -> int = 1
+    /// @Error(TCE061)
+    fn m(a: { x: int }) -> int = 2
+}
+
+type I = interface {
+    fn h(a: Str) -> int
+    /// @Error(TCE062)
+    fn h(a: string) -> int
+}

@@ -1,0 +1,33 @@
+/**
+ * Test valid variant constructor calls
+ */
+
+type Option<T> = variant {
+    Some(value: T),
+    None
+}
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+fn main() -> void {
+    // Valid calls - inferred generics
+    let ok1 = Option.Some(200u) // OK - T inferred as uint
+    let ok2 = Option.None() // OK - no arguments needed
+    
+    let res1 = Result.Ok(42u) // OK - T inferred as uint, E as never
+    let res2 = Result.Err("error") // OK - T as never, E inferred as string
+    
+    // Valid calls - explicit generics matching inferred types
+    let ok3 = Option.Some<uint>(200u) // OK - explicit uint matches argument
+    let ok4 = Option.Some<string>("hello") // OK - explicit string matches argument
+    
+    let res3 = Result.Ok<uint, string>(42u) // OK - explicit generics
+    let res4 = Result.Err<uint, string>("error") // OK - explicit generics
+    
+    // Valid calls - explicit generics with never for uninferred params
+    let res5 = Result.Ok<uint, never>(42u) // OK - E is never (not used)
+    let res6 = Result.Err<never, string>("error") // OK - T is never (not used)
+}

@@ -1,0 +1,25 @@
+/// Test that spawn rejects functions/closures with mut parameters
+
+fn mutWorker(mut x: uint) -> uint {
+    x = x + 1
+    return x
+}
+
+fn normalWorker(x: uint) -> uint {
+    return x + 1
+}
+
+fn main() {
+    /// @Error(TCE280): Cannot spawn a function with 'mut' parameter
+    let p1 = spawn mutWorker(10)
+
+    let p2 = spawn normalWorker(10)
+
+    let mutLambda = fn(mut y: uint) -> uint {
+        y = y + 1
+        return y
+    }
+
+    /// @Error(TCE280): Cannot spawn a function with 'mut' parameter
+    let p3 = spawn mutLambda(10)
+}

@@ -1,0 +1,13 @@
+// Test: Array with incompatible types should show validation error
+
+fn test() {
+    // This should show error: Cannot infer common type
+    let arr1 = [[1, 2], null, [null]]
+    
+    // This should also show error
+    /// @Error(TCE472): Cannot infer common type:
+    let arr2 = [1, "string", true]
+    
+    // This should work fine
+    let arr3 = [1, 2, 3]
+}

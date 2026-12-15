@@ -1,0 +1,22 @@
+fn pick<T>(left: T, right: T) -> T {
+    return left
+}
+
+fn test_numeric_mixed_arithmetic_inference() {
+    let v_u32: uint = 3
+    let v_i8: int = 5
+    let v_i16: int = 6
+    let v_i32: int = 7
+    let v_i64: int = 8
+    let v_f64: f64 = 10.0
+
+    let a: int = pick(v_u32 as int - v_i8, -2)
+    let b: int = pick(v_u32 as int - v_i16, -3)
+    let c: int = pick(v_u32 as int - v_i32, -4)
+    let d: int = pick(v_u32 as int - v_i64, -5)
+    let e: f64 = pick(v_u32 as f64 - v_f64, -7.0)
+
+    pick(a, b)
+    pick(c, d)
+    pick(e, 0.0)
+}

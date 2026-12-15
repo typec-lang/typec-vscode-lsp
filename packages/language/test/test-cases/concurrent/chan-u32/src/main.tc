@@ -1,0 +1,36 @@
+from std.io import printlnNum
+
+fn producer(ch: channel<uint>, start: uint, end: uint) -> void {
+    foreach i in start, end, 1 {
+        let sq: uint = i * i
+        ch.send(sq)
+    }
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(64)
+
+    // 4 producers each send squares of 1..10 (1+4+9+16+25+36+49+64+81+100 = 385)
+    let p1 = spawn producer(ch, 1, 11)
+    let p2 = spawn producer(ch, 1, 11)
+    let p3 = spawn producer(ch, 1, 11)
+    let p4 = spawn producer(ch, 1, 11)
+
+    let sum: uint = 0
+    let total: uint = 40
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        let wide: uint = val
+        sum = sum + wide
+    }
+
+    // 4 * 385 = 1540
+    printlnNum(sum)
+
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+    let (r3, s3) = p3.await()
+    let (r4, s4) = p4.await()
+
+    return 0
+}

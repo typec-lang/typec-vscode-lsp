@@ -1,0 +1,105 @@
+/**
+ * Const group 13, legal counterparts: the result of a call whose targets are not all known
+ * (an interface method, an interface `()` operator, a coroutine resumption) is bound
+ * `let const` and only read; a mutable argument meets a `mut` parameter of the
+ * signature; a class operator whose bodies make a fresh object, or return a mutable
+ * argument, gives a mutable result; a mutable operand meets a `mut` operator parameter.
+ */
+type Box = struct { v: int }
+type Source = interface { fn get() -> Box }
+type Maker = class { mut fn init() {} fn get() -> Box { let b: Box = {v: 1} return b } }
+
+// The reproducer's twin: the result is held `let const` and only read.
+fn use(mut s: Source) -> int {
+    let const y = s.get()
+    return y.v
+}
+
+type Sink = interface { fn put(mut b: Box) -> void }
+fn feed(mut k: Sink, mut b: Box) -> void {
+    k.put(b)
+}
+
+type Callable = interface { fn ()(b: Box) -> Box }
+fn callOperator(mut c: Callable, mut b: Box) -> int {
+    let const r = c(b)
+    return r.v
+}
+
+type Vec = class {
+    let x: int
+    mut fn init(x: int) { this.x = x }
+    fn +(o: Vec) -> Vec = new Vec(this.x + o.x)
+}
+fn freshOperator(a: Vec, b: Vec) -> void {
+    let c = a + b
+    c.x = 3
+}
+
+type Pick = class {
+    let n: int
+    mut fn init(n: int) { this.n = n }
+    fn +(*o: Pick) -> Pick = o
+}
+fn returnedOperand(a: Pick, mut b: Pick) -> void {
+    let c = a + b
+    c.n = 1
+}
+
+type Store = interface { fn [](i: int) -> Box }
+fn interfaceIndex(mut src: Store) -> int {
+    let const y = src[0]
+    return y.v
+}
+type Table = class {
+    mut fn init() {}
+    fn [](i: int) -> Box = {v: i}
+}
+fn classIndex(mut t: Table) -> void {
+    let y = t[0]
+    y.v = 3
+}
+
+cfn gen(*b: Box) -> Box {
+    yield b
+    return b
+}
+fn resume(mut b: Box) -> int {
+    let co = coro gen
+    let const first = co(b)
+    return first.v
+}
+
+type Acc = class {
+    let n: int
+    mut fn init(n: int) { this.n = n }
+    fn +(mut o: Box) -> Acc { o.v = 0  return new Acc(this.n) }
+    fn [](mut key: Box) -> int { key.v = 0  return key.v }
+}
+type Merge = interface { fn +(mut o: Box) -> Merge }
+type Pair = struct { a: int }
+prototype Pair {
+    fn -(mut o: Box) -> Pair { o.v = 0  return {a: o.v} }
+}
+fn operatorMutArgs(mut acc: Acc, mut m: Merge, mut p: Pair, mut b: Box) -> void {
+    let _x = acc + b
+    let _k = acc[b]
+    let const _y = m + b
+    let _z = p - b
+}
+
+// Resuming a coroutine instance checks `mut` against its function's signature.
+cfn fill(mut b: Box) -> int {
+    b.v = 2
+    yield 1
+    return 2
+}
+fn resumeWith(mut b: Box) -> void {
+    let co = coro fill
+    let _n = co(b)
+}
+
+fn main() -> int {
+    let s = new Maker()
+    return use(s)
+}

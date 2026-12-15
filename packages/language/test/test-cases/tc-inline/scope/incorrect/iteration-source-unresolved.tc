@@ -1,0 +1,30 @@
+/**
+ * An iteration source cannot see the loop's own bindings (3.8). With no outer
+ * declaration of the name, the source is an ordinary unresolved reference; the
+ * binding whose source failed to resolve reports TCE120 as before.
+ */
+fn selfSource() -> int {
+    /// @Error(TCE001)[+2:17:18]: unknown identifier 'q'
+    /// @Error(TCE120)[12:13]: unknown identifier 'q'
+    foreach q in q { }
+    return 0
+}
+
+fn indexSource() -> int {
+    /// @Error(TCE001)[+2:20:21]: unknown identifier 'i'
+    /// @Error(TCE120)[15:16]: unknown identifier 'i'
+    foreach i, v in i { }
+    return 0
+}
+
+fn rangeBound() -> int {
+    /// @Error(TCE001)[20:21]: unknown identifier 'n'
+    foreach n in 0, n { }
+    return 0
+}
+
+fn rangeStep() -> int {
+    /// @Error(TCE001)[24:25]: unknown identifier 's'
+    foreach s in 0, 10, s { }
+    return 0
+}

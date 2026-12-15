@@ -1,0 +1,40 @@
+from std.io import printlnNum
+
+// Manager spawns 5 workers. Each worker sends 20 structs to shared channel.
+// Main reads all 100 structs and sums x+y. Each struct has x=1, y=1.
+// Expected: 100 * 2 = 200.
+
+fn worker(ch: channel<{x: uint, y: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({x: 1, y: 1})
+    }
+}
+
+fn manager(ch: channel<{x: uint, y: uint}>, num_workers: uint, per_worker: uint) -> void {
+    foreach w in 0, num_workers, 1 {
+        spawn worker(ch, per_worker)
+    }
+    // Wait for workers to finish by yielding enough
+    // Workers are fire-and-forget; manager just spawns them
+}
+
+fn main() -> uint {
+    let ch = channel<{x: uint, y: uint}>(128)
+    let num_workers: uint = 5
+    let per_worker: uint = 20
+
+    let pm = spawn manager(ch, num_workers, per_worker)
+    let (mr, ms) = pm.await()
+
+    let total: uint = num_workers * per_worker
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val.x + val.y
+    }
+
+    // Expected: 200
+    printlnNum(sum)
+
+    return 0
+}

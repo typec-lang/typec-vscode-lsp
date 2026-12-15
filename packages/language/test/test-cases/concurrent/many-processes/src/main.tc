@@ -1,0 +1,40 @@
+from std.io import printlnNum
+
+// Test 8: Many short-lived processes — stress tests process creation/destruction.
+// Spawns 200 processes, each does minimal work, collect all results.
+
+fn tiny_work(id: uint) -> uint {
+    return id * id
+}
+
+fn batch_spawn(result_ch: channel<uint>, start: uint, count: uint) -> void {
+    foreach i in start, start + count, 1 {
+        let p = spawn tiny_work(i)
+        let (r, s) = p.await()
+        result_ch.send(r)
+    }
+}
+
+fn main() -> uint {
+    let result_ch = channel<uint>(256)
+    let batch_size: uint = 50
+    let num_batches: uint = 4
+
+    // 4 batch spawners, each spawns 50 processes
+    foreach b in 0, num_batches, 1 {
+        spawn batch_spawn(result_ch, b * batch_size, batch_size)
+    }
+
+    // Collect 200 results
+    let sum: uint = 0
+    let total: uint = num_batches * batch_size
+    foreach i in 0, total, 1 {
+        let (val, status) = result_ch.recv()
+        sum = sum + val
+    }
+
+    // Sum of i^2 for i in 0..199 = 199*200*399/6 = 2646700
+    printlnNum(sum)
+
+    return 0
+}

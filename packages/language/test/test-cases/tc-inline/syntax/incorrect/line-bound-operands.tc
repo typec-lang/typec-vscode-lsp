@@ -1,0 +1,34 @@
+/**
+ * `return`, `yield` and `throw` take an operand that starts on their own line (2.10.9,
+ * B.4). A `return` followed by a line break is a bare return, and the next line is a
+ * statement of its own; a `throw` whose operand starts on a later line is missing its
+ * operand (syntax.invalid-source, TCE421). A line break inside a comment counts.
+ * Same-line and parenthesized operands: syntax/correct/statement-boundaries.tc.
+ */
+fn missingValue(c: bool) -> int {
+    if c {
+        /// @Error(TCE032)[8:14]: Missing return value
+        return
+            /// @Warning(TCW09810)[+2:12:13]: This statement computes a value only to discard it
+            /// @Warning(TCW050)[12:13]: Unreachable code detected
+            5
+    }
+    return 1
+}
+
+fn missingValueAfterComment(c: bool) -> int {
+    if c {
+        /// @Error(TCE032)[8:14]: Missing return value
+        return /* a comment
+        /// @Warning(TCW09810)[+2:11:12]: This statement computes a value only to discard it
+        /// @Warning(TCW050)[+1:11:12]: Unreachable code detected
+        */ 5
+    }
+    return 1
+}
+
+fn throwOnNextLine() {
+    /// @Error(TCE421)[4:9]: Missing operand of `throw`
+    throw
+        "failed"
+}

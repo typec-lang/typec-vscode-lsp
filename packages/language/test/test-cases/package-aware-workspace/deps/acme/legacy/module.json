@@ -1,0 +1,8 @@
+{
+    "name": "acme/legacy",
+    "version": "1.0.0",
+    "source": "src",
+    "compiler": {
+        "target": "library"
+    }
+}

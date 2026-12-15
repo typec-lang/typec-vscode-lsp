@@ -1,0 +1,13 @@
+/// Test that sender/receiver cannot be assigned back to channel
+
+fn main() {
+    let ch = channel<uint>()
+    let s: sender<uint> = ch
+    let r: receiver<uint> = ch
+
+    /// @Error: type mismatch
+    let ch2: channel<uint> = s
+
+    /// @Error: type mismatch
+    let ch3: channel<uint> = r
+}

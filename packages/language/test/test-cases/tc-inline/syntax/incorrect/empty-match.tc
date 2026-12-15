@@ -1,0 +1,31 @@
+/**
+ * A match has at least one arm (spec 2.9.21, 2.10.10): a match statement with none is
+ * syntax.invalid-source, wherever it is written.
+ */
+fn statement(n: int) {
+    /// @Error(TCE421)
+    match n { }
+}
+
+fn inLambda(n: int) -> int {
+    /// @Error(TCE421)
+    let f = fn() { match n { } }
+    f()
+    return 1
+}
+
+type C = class {
+    mut fn init() {}
+    /// @Error(TCE421)
+    fn m(n: int) { match n { } }
+}
+
+fn nested(n: int, b: bool) {
+    match b {
+        true {
+            /// @Error(TCE421)
+            match n { }
+        }
+        _ { }
+    }
+}

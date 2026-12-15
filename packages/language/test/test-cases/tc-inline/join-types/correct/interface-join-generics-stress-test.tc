@@ -1,0 +1,151 @@
+// Stress Test for Generic Type Substitution in Interface Joins
+
+// Test 4: Multiple levels of interface inheritance with generics
+type Identifiable<T> = interface {
+    fn getId() -> T
+}
+
+type Versioned<T, V> = interface Identifiable<T> {
+    fn getVersion() -> V
+}
+
+type Entity<T> = interface Versioned<T, uint> {
+    fn save() -> void
+}
+
+fn test4() {
+    let e: Entity<string>? = null
+
+    /// @Type(id): string
+    let id = e!.getId()
+    
+    /// @Type(version): uint
+    let version = e!.getVersion()
+}
+
+// Test 5: Multiple generic parameters with join types
+type Readable<T> = interface {
+    fn read() -> T
+}
+
+type Writable<T> = interface {
+    fn write(data: T) -> void
+}
+
+type ReadWrite<T> = Readable<T> & Writable<T>
+
+fn test5() {
+    let rw: ReadWrite<int>? = null
+
+    /// @Type(data): int
+    let data = rw!.read()
+}
+
+// Test 6: Nested generic types (Array<T>)
+type Container<T> = interface {
+    fn getItems() -> T[]
+    fn addItem(item: T) -> void
+}
+
+type NamedContainer<T> = interface Container<T> {
+    fn getName() -> string
+}
+
+fn test6() {
+    let nc: NamedContainer<uint>? = null
+
+    /// @Type(name): string
+    let name = nc!.getName()
+    
+    /// @Type(items): const (uint[])
+    let const items = nc!.getItems()
+}
+
+// Test 7: Generic parameter remapping (T -> Array<U>)
+type Source<T> = interface {
+    fn fetch() -> T
+}
+
+type BatchSource<U> = interface Source<U[]> {
+    fn count() -> uint
+}
+
+fn test7() {
+    let bs: BatchSource<string>? = null
+    /// @Type(count): uint
+    let count = bs!.count()
+    /// @Type(batch): const (string[])
+    let const batch = bs!.fetch()
+}
+
+// Test 8: Triple join with different generics
+type A<T> = interface {
+    fn getA() -> T
+}
+
+type B<U> = interface {
+    fn getB() -> U
+}
+
+type C<V> = interface {
+    fn getC() -> V
+}
+
+type ABC = A<uint> & B<uint> & C<uint>
+
+fn test8() {
+    let abc: ABC? = null
+
+    /// @Type(a): uint
+    let a = abc!.getA()
+    
+    /// @Type(b): uint
+    let b = abc!.getB()
+
+    /// @Type(c): uint
+    let c = abc!.getC()
+}
+
+// Test 9: Chained generics (T -> U -> V)
+type Stage1<T> = interface {
+    fn stage1() -> T
+}
+
+type Stage2<U> = interface Stage1<U[]> {
+    fn stage2() -> U
+}
+
+type Stage3<V> = interface Stage2<V> {
+    fn stage3() -> V[]
+}
+
+fn test9() {
+    let s3: Stage3<int>? = null
+    
+    /// @Type(result1): const (int[])
+    let const result1 = s3!.stage1()
+    
+    /// @Type(result2): int
+    let result2 = s3!.stage2()
+    
+    /// @Type(result3): const (int[])
+    let const result3 = s3!.stage3()
+}
+
+// Test 10: Multiple interfaces with same generic parameter
+type Producer<T> = interface {
+    fn produce() -> T
+}
+
+type Consumer<T> = interface {
+    fn consume(item: T) -> void
+}
+
+type Processor<T> = Producer<T> & Consumer<T>
+
+fn test10() {
+    let proc: Processor<f32>? = null
+
+    /// @Type(produced): f32
+    let produced = proc!.produce()
+}

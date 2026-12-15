@@ -1,0 +1,38 @@
+from std.io import printlnNum
+
+// Diamond pattern: main spawns A and B, then spawns C which needs
+// results from A and B via a shared channel.
+// A sends 100, B sends 200 to the channel.
+// C reads both from the channel and returns their sum (300).
+// Expected: 300
+
+fn workerA(ch: channel<uint>) -> void {
+    ch.send(100)
+}
+
+fn workerB(ch: channel<uint>) -> void {
+    ch.send(200)
+}
+
+fn workerC(ch: channel<uint>) -> uint {
+    let (v1, s1) = ch.recv()
+    let (v2, s2) = ch.recv()
+    return v1 + v2
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(2)
+
+    let pA = spawn workerA(ch)
+    let pB = spawn workerB(ch)
+    let pC = spawn workerC(ch)
+
+    let (rA, sA) = pA.await()
+    let (rB, sB) = pB.await()
+    let (rC, sC) = pC.await()
+
+    // Expected: 300
+    printlnNum(rC)
+
+    return 0
+}

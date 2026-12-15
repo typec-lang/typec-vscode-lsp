@@ -1,0 +1,46 @@
+// Override and adoption conflict errors (spec 3.1.18.4).
+
+type ValueReader = impl (value: int) {
+    fn read() -> int = this.value
+}
+
+type Counter = class {
+    let value: int = 0
+    impl ValueReader(value)
+    override fn read() -> int = this.value + 1
+    /// @Error(TCE068)[16:20]: Override method 'read' does not override any method from implementations
+    override fn read(offset: int) -> int = this.value + offset
+    /// @Error(TCE068)[16:23]: Override method 'missing' does not override any method from implementations
+    override fn missing() -> int = 0
+}
+
+type WidenedResult = class {
+    let value: int = 0
+    impl ValueReader(value)
+    /// @Error(TCE069)[16:20]: Override method 'read' signature does not match any impl method
+    override fn read() -> int? = this.value
+}
+
+type NoOverride = class {
+    let value: int = 0
+    fn read() -> int = 3
+    /// @Error(TCE061)[9:20]: Duplicate class method
+    impl ValueReader(value)
+}
+
+type Other = impl () {
+    fn read() -> int = 0
+}
+type TwoAdoptions = class {
+    let value: int = 0
+    impl ValueReader(value)
+    /// @Error(TCE061)[9:14]: Duplicate class method
+    impl Other
+}
+
+type Twice = class {
+    let value: int = 0
+    impl ValueReader(value)
+    /// @Error(TCE061)[9:20]: Duplicate class method
+    impl ValueReader(value)
+}

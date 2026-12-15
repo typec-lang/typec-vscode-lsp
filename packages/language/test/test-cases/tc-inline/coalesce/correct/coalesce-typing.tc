@@ -1,0 +1,31 @@
+/**
+ * 2.9.2 nearest legal forms: a nullable left side; one operator in a chain; parentheses
+ * saying which test applies first; a type parameter left side (it may be nullable in some
+ * instances); a fallback that produces no value leaves the left side's type without its `?`;
+ * a struct literal fallback is typed against the left side's struct and keeps its name, so
+ * the struct's prototype methods resolve.
+ */
+type Point = struct { x: int }
+prototype Point {
+    fn twice() -> int = 2
+}
+
+fn find(key: string) -> string? = null
+
+fn pick<T>(*x: T, *y: T) -> T = x ?? y
+
+fn check(m: int?, e: int?, a: bool?, b: bool, mut p: Point?) -> int {
+    /// @Type(n): int
+    let n = m ?? 2
+    /// @Type(o): int?
+    let o = m ?? e
+    /// @Type(q): int
+    let q = m ?? e ?? 3
+    let y = (a ?? true) || b
+    let z = b && (a ?? false)
+    /// @Type(id): string
+    let id = find("k") ?? throw "missing"
+    /// @Type(r): int
+    let r = (p ?? { x: 1 }).twice()
+    return n + q + r
+}

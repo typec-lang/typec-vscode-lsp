@@ -1,0 +1,21 @@
+/**
+ * Spec 3.1.19: a `Self` result seen through an interface is that interface, nothing else, and
+ * "Self occurring inside a result container does not make that container covariant".
+ */
+type A = interface { fn next() -> Self }
+type B = interface { fn y() -> int }
+type Other = interface { fn other() -> int }
+type Afixed = interface { fn next() -> A }
+type ABfixed = interface { fn next() -> A  fn y() -> int }
+type Aother = interface { fn next() -> Other }
+type N = interface { fn next() -> Self? }
+
+/// @Error(TCE041): Return type not compatible
+fn unrelated(v: A) -> Aother = v
+/// @Error(TCE041): Return type not compatible
+fn nullableSelf(v: N) -> Afixed = v
+/// @Error(TCE041): Array element types are not compatible
+fn elements(xs: A[]) -> Afixed[] = xs
+/// @Error(TCE041): Array element types are not compatible
+fn joinedElements(xs: (A & B)[]) -> ABfixed[] = xs
+fn main() -> int = 0

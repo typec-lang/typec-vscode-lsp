@@ -1,0 +1,41 @@
+/// Test `is` check narrowing on nullable types
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+}
+
+/// `x is Dog` where x: Dog? — narrows to Dog in true branch
+fn testIsOnNullable(x: Dog?) -> void {
+    if x is Dog {
+        /// @Type(x): Dog
+        let const d = x
+    }
+}
+
+/// `x is Dog` where x: Animal? — narrows to Dog in true branch
+fn testIsOnNullableInterface(x: Animal?) -> void {
+    if x is Dog {
+        /// @Type(x): Dog
+        let const d = x
+    }
+}
+
+/// Chained is checks in else-if
+fn testElseIfIsChecks(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    } else if a is Cat {
+        /// @Type(a): Cat
+        let const c = a
+    }
+}

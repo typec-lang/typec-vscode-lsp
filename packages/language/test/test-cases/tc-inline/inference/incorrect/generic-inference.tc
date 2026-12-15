@@ -1,0 +1,52 @@
+/**
+ * Calls whose arguments give no instance (generic.cannot-infer TCE470), written with
+ * the evidence-bearing arguments in both orders; invariant witnesses that disagree (the
+ * first one is the instance, 3.4.3); arguments rechecked against the chosen
+ * instance (TCE021); argument evidence that the result context cannot override (TCE006
+ * at the binding, not a different instance); and `void` under `?` (TCE03009, 3.1.8).
+ */
+fn first<T>(a: T, b: T) -> T = a
+fn empty<T>() -> T[] = []
+fn both<T>(xs: T[], ys: T[]) -> T[] = xs
+fn apply<T>(x: T, f: fn(a: T) -> T) -> T = f(x)
+fn keep<T>(value: T?) -> T? = value
+
+fn main() -> int {
+    let i: int = 1
+    let f: f64 = 1.0
+    let b: byte = 1
+    let _n: int? = null
+    /// @Error(TCE470)[14:25]: Cannot infer type argument 'T' of 'first'
+    let _a1 = first(i, f)
+    /// @Error(TCE470)[14:25]: Cannot infer type argument 'T' of 'first'
+    let _a2 = first(f, i)
+    /// @Error(TCE470)[14:27]: Cannot infer type argument 'T' of 'first'
+    let _a3 = first(i, 2.5)
+    /// @Error(TCE470)[14:27]: Cannot infer type argument 'T' of 'first'
+    let _a4 = first(2.5, i)
+    /// @Error(TCE470)[14:27]: Cannot infer type argument 'T' of 'first'
+    let _a5 = first(b, 300)
+    /// @Error(TCE470)[14:27]: Cannot infer type argument 'T' of 'first'
+    let _a6 = first(300, b)
+    /// @Error(TCE470)[14:29]: Cannot infer type argument 'T' of 'first'
+    let _a7 = first(i, "one")
+    /// @Error(TCE470)[14:29]: Cannot infer type argument 'T' of 'first'
+    let _a8 = first("one", i)
+    let xs: int[] = [1]
+    let ys: int?[] = [1]
+    /// @Error(TCE021)[23:25]: Function call argument 2 type mismatch
+    let _a9 = both(xs, ys)
+    /// @Error(TCE021)[24:26]: Function call argument 2 type mismatch
+    let _a10 = both(ys, xs)
+    /// @Error(TCE470)[13:20]: Cannot infer type argument 'T' of 'empty'
+    let _e = empty()
+    /// @Error(TCE470)[13:23]: Cannot infer type argument 'T' of 'keep'
+    let _k = keep(null)
+    /// @Error(TCE006)[21:32]: Variable '_s' type mismatch
+    let _s: string = first(1, 2)
+    /// @Error(TCE021)[23:43]: Function call argument 2 type mismatch
+    let _r = apply(42, fn(x: int) = "hello")
+    /// @Error(TCE03009)[13:23]: Type argument 'void' for 'T' makes the instance contain 'void?'; a nul
+    let _v = keep<void>(null)
+    return 0
+}

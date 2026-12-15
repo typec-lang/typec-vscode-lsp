@@ -1,0 +1,18 @@
+// Companion to `multi-alias-struct.tc` — same post-lockstep deep-resolve
+// applied to array destructuring through a multi-level alias chain.
+// Migrated from `incorrect/` alongside its struct sibling as part of
+// the Layer 1 lockstep flip.
+//
+// The end-to-end runtime correctness (exit 42) is verified by the
+// companion codegen fixture at `tests/codegen/multi_alias_array_destr/`.
+
+type IA = uint[]
+type IB = IA
+type IC = IB
+
+fn multiAliasArray() -> uint {
+    let arr: IC = [13u, 29u]
+    /// @NoError
+    let [a, b] = arr
+    return a + b
+}

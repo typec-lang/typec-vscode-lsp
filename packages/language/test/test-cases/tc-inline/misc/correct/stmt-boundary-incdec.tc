@@ -1,0 +1,300 @@
+/**
+ * Comprehensive tests for cross-line statement boundary (STMT_END) injection.
+ *
+ * Rule: When ++, --, (, or [ appears on a NEW LINE after an expression-ending
+ * token, a statement boundary is inserted. The token is parsed as the start of
+ * a new statement, not as postfix/call/index on the previous expression.
+ *
+ * Expression-ending tokens: ) ] } ++ -- ! this null true false unreachable
+ *                           ID (including from, self, array, ptr), numeric
+ *                           literals, STRING, BINARY_STRING, and the `>` closing
+ *                           a value's type arguments (identity<int>)
+ *
+ * Same-line usage is NOT affected — postfix, calls, and indexing work normally.
+ * Inside parentheses, brackets and literal braces no boundary is inserted (B.4);
+ * see syntax/correct/statement-boundaries.tc.
+ */
+
+// =========================================================================
+// Section A: ++ and -- across lines
+// =========================================================================
+
+// A1: Standalone ++a after a let (ID is expression ender)
+fn testIncAfterLet() {
+    let a: uint = 0u
+    let b: uint = a + 1u
+    ++a
+    /// @Type(a): uint
+    let _check = a
+}
+
+// A2: Standalone --x after a let
+fn testDecAfterLet() {
+    let x: uint = 5u
+    let y: uint = x
+    --x
+    /// @Type(x): uint
+    let _check = x
+}
+
+// A3: Postfix a++ on SAME line still works
+fn testPostfixSameLine() {
+    let a: uint = 0u
+    /// @Type(old): uint
+    let old = a++
+}
+
+// A4: Prefix ++a in expression context (same line)
+fn testPrefixInExpr() {
+    let a: uint = 0u
+    /// @Type(val): uint
+    let val = ++a
+}
+
+// A5: ++ after ) on new line (closing paren is expression ender)
+fn testIncAfterCloseParen() {
+    let a: uint = 0u
+    let b: uint = (a + 1u)
+    ++a
+    /// @Type(a): uint
+    let _check = a
+}
+
+// A6: ++ after ] on new line (closing bracket is expression ender)
+fn testIncAfterCloseBracket() {
+    let arr: uint[] = [1u, 2u, 3u]
+    let idx: uint = 0u
+    let _v = arr[idx]
+    ++idx
+    /// @Type(idx): uint
+    let _check = idx
+}
+
+// A7: ++ after postfix ++ on new line (++ is expression ender)
+fn testIncAfterPostfixInc() {
+    let a: uint = 0u
+    let b: uint = 10u
+    let _old = a++
+    ++b
+    /// @Type(b): uint
+    let _check = b
+}
+
+// A8: ++ after string literal on new line (STRING is expression ender)
+fn testIncAfterStringLiteral() {
+    let a: uint = 0u
+    let _s = "hello"
+    ++a
+    /// @Type(a): uint
+    let _check = a
+}
+
+// A9: ++ after numeric literal on new line
+fn testIncAfterNumericLiteral() {
+    let a: uint = 0u
+    let _n = 42u
+    ++a
+    /// @Type(a): uint
+    let _check = a
+}
+
+// A10: Multiple standalone inc/dec in sequence
+fn testMultipleStandaloneIncDec() {
+    let a: uint = 0u
+    let b: uint = 10u
+    ++a
+    --b
+    ++a
+    --b
+    /// @Type(a): uint
+    let _checkA = a
+    /// @Type(b): uint
+    let _checkB = b
+}
+
+// A11: Postfix in for loop (same line, no STMT_END)
+fn testPostfixInForLoop() {
+    let sum: uint = 0u
+    for let i = 0u; i < 10u; i++ {
+        sum += i
+    }
+    /// @Type(sum): uint
+    let _check = sum
+}
+
+// A12: Multi-line expression: operator before ++ prevents STMT_END
+fn testMultiLineExprWithInc() {
+    let a: uint = 5u
+    let result: uint = 1u +
+        ++a
+    /// @Type(result): uint
+    let _check = result
+}
+
+// A13: ++ after } on new line (closing brace is expression ender)
+fn testIncAfterBrace() {
+    let a: uint = 0u
+    let _arr: uint[] = [1u]
+    ++a
+    /// @Type(a): uint
+    let _check = a
+}
+
+// =========================================================================
+// Section B: ( across lines
+// =========================================================================
+
+// B1: ( on new line after ID — new statement, not function call
+fn testParenAfterID() {
+    let b: uint = 5u
+    let a: uint = b
+    (a + 1u)
+}
+
+// B2: ( on same line — still a function call
+fn helperFn(x: uint) -> uint { return x }
+fn testParenSameLineIsCall() {
+    /// @Type(result): uint
+    let result = helperFn(42u)
+}
+
+// B3: ( on new line after ) — new statement, not chained call
+fn getFortyTwo() -> uint { return 42u }
+fn testParenAfterCloseParen() {
+    let _a = getFortyTwo()
+    (1u + 2u)
+}
+
+// B4: ( on new line after ] — new statement, not call on indexed result
+fn testParenAfterCloseBracket() {
+    let arr: uint[] = [1u, 2u]
+    let _v = arr[0u]
+    (1u + 2u)
+}
+
+// B5: ( on new line after ++ — new statement, not call on postfix result
+fn testParenAfterPostfixInc() {
+    let a: uint = 0u
+    let _old = a++
+    (1u + 2u)
+}
+
+// B6: ( on new line after numeric literal — new statement
+fn testParenAfterLiteral() {
+    let _n = 100u
+    (1u + 2u)
+}
+
+// B7: ( on new line after string — new statement
+fn testParenAfterString() {
+    let _s = "hello"
+    (1u + 2u)
+}
+
+// B8: Multi-line expression: operator before ( prevents STMT_END
+fn testParenAfterOperator() {
+    let x: uint = 1u +
+        (2u + 3u)
+    /// @Type(x): uint
+    let _check = x
+}
+
+// B9: Multi-line assignment: = before ( prevents STMT_END (= is not expr ender)
+fn testParenAfterEquals() {
+    let x: uint =
+        (2u + 3u)
+    /// @Type(x): uint
+    let _check = x
+}
+
+// =========================================================================
+// Section C: [ across lines
+// =========================================================================
+
+// C1: [ on new line after ID — new statement (array literal), not index access
+fn testBracketAfterID() {
+    let arr: uint[] = [1u, 2u]
+    let b: uint = arr[0u]
+    [3u, 4u]
+}
+
+// C2: [ on same line — still index access
+fn testBracketSameLineIsIndex() {
+    let arr: uint[] = [1u, 2u, 3u]
+    /// @Type(v): uint
+    let v = arr[1u]
+}
+
+// C3: [ on new line after ) — new statement, not index on call result
+fn getArray() -> uint[] { return [10u, 20u] }
+fn testBracketAfterCloseParen() {
+    let _a = getArray()
+    [1u]
+}
+
+// C4: [ on new line after ] — new statement, not index on indexed result
+fn testBracketAfterCloseBracket() {
+    let matrix: uint[][] = [[1u, 2u], [3u, 4u]]
+    let _row = matrix[0u]
+    [5u, 6u]
+}
+
+// C5: Multi-line assignment: = before [ (= is not expr ender, no STMT_END)
+fn testBracketAfterEquals() {
+    let arr: uint[] =
+        [1u, 2u, 3u]
+    /// @Type(arr): uint[]
+    let _check = arr
+}
+
+// =========================================================================
+// Section D: Mixed scenarios and stress tests
+// =========================================================================
+
+// D1: Alternating ++, (, [ across lines
+fn testMixedTokensAcrossLines() {
+    let a: uint = 0u
+    let b: uint = 5u
+    ++a
+    (b + 1u)
+    --a
+    [1u, 2u]
+    ++b
+    /// @Type(a): uint
+    let _checkA = a
+    /// @Type(b): uint
+    let _checkB = b
+}
+
+// D2: Everything on SAME line still works normally
+fn addOne(x: uint) -> uint { return x + 1u }
+fn testAllSameLine() {
+    let arr: uint[] = [1u, 2u, 3u]
+    /// @Type(v): uint
+    let v = arr[0u]
+    /// @Type(r): uint
+    let r = addOne(v)
+    let a: uint = 0u
+    /// @Type(old): uint
+    let old = a++
+    /// @Type(inc): uint
+    let inc = ++a
+}
+
+// D3: Deeply nested same-line chaining
+fn testDeepChainSameLine() {
+    let arr: uint[][] = [[10u, 20u], [30u, 40u]]
+    /// @Type(v): uint
+    let v = arr[0u][1u]
+}
+
+// D4: ++ after boolean literal on new line (true/false are expr enders)
+fn testIncAfterBool() {
+    let a: uint = 0u
+    let _flag = true
+    ++a
+    let _flag2 = false
+    ++a
+    /// @Type(a): uint
+    let _check = a
+}

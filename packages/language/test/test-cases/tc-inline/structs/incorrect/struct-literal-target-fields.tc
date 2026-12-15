@@ -1,0 +1,20 @@
+/**
+ * Struct literals (2.9.11): fields are never filled by position (literal.unnamed-field),
+ * a bare name fills the field of that name (literal.unknown-field when the target has none),
+ * and against a target every field is given (literal.missing-field).
+ */
+type Point = struct { x: int, y: int }
+type Trip = struct { a: f64, b: f64, n: uint }
+fn main(n: uint) -> int {
+    /// @Error(TCE534)
+    let p1: Point = { 1, 2 }
+    let a = 5, b = 6
+    /// @Error(TCE153)
+    let p2: Point = { a, b }
+    /// @Error(TCE533)
+    let p3: Point = { x: 1 }
+    let c = 2.5
+    /// @Error(TCE534)
+    let t: Trip = {1.5, c, n: n}
+    return 0
+}

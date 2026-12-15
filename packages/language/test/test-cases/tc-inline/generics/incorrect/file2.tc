@@ -1,0 +1,4 @@
+fn overloadedFn(a: uint) -> int {}
+fn overloadedFn(a: f32) -> f64 {}
+/// @Error(TCE060): Duplicate function overload
+fn overloadedFn(a: f32) -> f64 {}

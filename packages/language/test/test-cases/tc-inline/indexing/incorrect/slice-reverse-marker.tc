@@ -1,0 +1,9 @@
+// A string slice takes two forward `uint` positions (2.9.14.2); a reverse index is one
+// index on its own, so a reverse marker inside a slice is not a uint position.
+fn main() -> int {
+    let s = "hello"
+    let a = s[1u, 4u] + s[-1u]
+    /// @Error(TCE154)
+    let c = s[-2u, 5u]
+    return a.length() as int + c.length() as int
+}

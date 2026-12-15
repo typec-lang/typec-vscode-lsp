@@ -1,0 +1,54 @@
+/**
+ * What stays legal under const-ness: returning a const source, keeping it in a const
+ * local, assigning it again to a local with a `const` type, passing it to immutable parameters,
+ * mutable sources everywhere, and flat values (copied, not shared).
+ */
+type P = struct { x: int }
+type H = struct { p: P, n: int }
+
+type Box = class {
+    let const p: P
+    let q: P
+    mut fn init(mut *p: P, mut *q: P) {
+        this.p = p
+        this.q = q
+    }
+    mut fn swap(mut *q: P) { this.q = q }
+}
+
+fn returnIt(*p: P) -> P = p
+fn returnWrapped(mut *p: P) -> H = {p: p, n: 1}
+fn readOnly(p: P) -> int = p.x
+fn mutParam(mut q: P) -> void { q.x = 5 }
+
+fn keepConst(p: P) -> int {
+    let const h = {p: {x: p.x}, n: 1}
+    let const ps: P[] = [{x: p.x}]
+    let const c = p
+    return h.n + ps.length as int + c.x
+}
+
+fn reassign(p: P) -> int {
+    let c: const P = {x: 0}
+    c = p
+    return c.x
+}
+
+fn scalars(n: int, s: string) -> int {
+    let m = n
+    let t = s
+    let arr: int[] = [n]
+    arr[0] = n
+    return m
+}
+
+fn main() -> int {
+    let const a: P = {x: 1}
+    let b: P = {x: 2}
+    let r = readOnly(a)
+    mutParam(b)
+    let box = new Box({x: a.x}, b)
+    box.swap(b)
+    let const back = returnIt(a)
+    return r + back.x
+}

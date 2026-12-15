@@ -1,0 +1,103 @@
+/**
+ * Const group 15, legal counterparts: a `mut` type-parameter parameter stores a mutable
+ * argument; a generic that only reads needs no `mut`; basic instantiations copy freely
+ * (`id<int>(n)` is an int, with no origin); a bound that proves the type parameter basic
+ * (`T: f32 | f64`) makes its values copies; a caller-provenance result through a generic
+ * identity is bound `let const` when the argument is, and stays mutable when it is not;
+ * a fresh result of a generic stays mutable. Overload resolution follows the same rule:
+ * a read-only value cast out of a type parameter does not satisfy a `mut` candidate (3.9).
+ */
+type Box = struct { v: int }
+type Shape = interface { fn area() -> f64 }
+
+fn wrapMut<T>(mut *x: T) -> {value: T} = {value: x}
+fn useMut() -> void {
+    let b: Box = {v: 1}
+    let w = wrapMut<Box>(b)
+    w.value.v = 3
+}
+
+// Generics that only read.
+fn first<T>(*xs: T[]) -> T = xs[0u]
+fn measure<T: Shape>(x: T) -> f64 = x.area()
+fn peek<T>(xs: T[]) -> uint {
+    let const _head = xs[0u]
+    return xs.length
+}
+
+// Basic instantiations copy freely.
+fn id<T>(x: T) -> T = x
+fn useId(n: int) -> void {
+    let m = id<int>(n)
+    m = m + 1
+}
+
+// A bound that proves the type parameter basic.
+fn twice<T: f32 | f64>(*x: T) -> T[] {
+    let y = x
+    return [x, y]
+}
+
+// Caller provenance through a generic identity.
+fn same<T>(*x: T) -> T = x
+fn sameConst() -> void {
+    let const b: Box = {v: 1}
+    let const _r = same<Box>(b)
+}
+fn sameMutable() -> void {
+    let b: Box = {v: 1}
+    let r = same<Box>(b)
+    r.v = 2
+}
+
+// Fresh results of a generic stay mutable.
+fn make<T: int | f64>(v: T) -> T[] = [v]
+fn makeAny<T>(mut v: T) -> T[] = [v]
+fn useMake(n: int) -> void {
+    let xs = make<int>(1)
+    xs.push(2)
+    let ys = makeAny<int>(n)
+    ys.push(n)
+}
+
+// A generic container stores through a `mut` parameter.
+type Bag<T> = class {
+    let items: T[]
+    mut fn init() { this.items = [] }
+    mut fn put(mut *x: T) -> void { this.items.push(x) }
+}
+fn fill() -> void {
+    let bag = new Bag<Box>()
+    let b: Box = {v: 1}
+    bag.put(b)
+}
+
+// An operator through an interface constraint is opaque: its result is bound `let const`.
+type Addable = interface { fn +(o: Addable) -> Addable }
+fn add<T: Addable>(a: T, b: T) -> void {
+    let const _c = a + b
+}
+
+// Overload resolution: a cast of a `mut` parameter takes the `mut` candidate.
+fn put(mut c: Shape, x: int) -> int = 1
+fn put(c: Shape, x: int?) -> string = ""
+fn castMut<T: Shape>(mut c: T) -> void { let _n: int = put(c as Shape, 1i) }
+
+// The parts of an array a callback gave back, kept in an array of the same type parameter:
+// the callback's result is not const data.
+fn flatParts<T, U>(xs: T[], f: fn(T) -> U[]) -> U[] {
+    let out: U[] = []
+    foreach x in xs {
+        let part: U[] = f(x)
+        foreach inner in part {
+            out.push(inner)
+        }
+    }
+    return out
+}
+fn keepBasic(mut out: int[], v: int) -> void {
+    let const c = v
+    out.push(c)
+}
+
+fn main() -> int { return 0 }

@@ -1,0 +1,67 @@
+from std.io import println
+from std.concurrent.primitives import ChannelStatus, ProcessStatus
+from messageTypes import Message
+
+local fn countMsg(n: uint) -> uint = n + 1u
+
+fn runSubscriber(id: uint, incoming: receiver<Message>, shutdown: receiver<bool>) -> uint {
+    let count: uint = 0u
+    let running = true
+    while running {
+        let fired = select {
+            msg << incoming => 1u,
+            stop << shutdown => 2u,
+            _ => 0u,
+        }
+        if fired == 1u {
+            count = countMsg(count)
+        } else if fired == 2u {
+            running = false
+        }
+    }
+    println("subscriber " + id + " received " + count)
+    return count
+}
+
+local fn subWorker(n: uint) -> uint = n * 3u
+
+local fn subHarness() -> void {
+    process.trapExit(1u)
+
+    let ch1: channel<uint> = channel<uint>(8u)
+    let ch2: channel<bool> = channel<bool>(4u)
+    ch1.send(7u)
+    ch2.send(true)
+
+    select {
+        v << ch1 => {
+            let delta = v + 2u
+            ch1.send(delta)
+        },
+        _ => {
+            let noop: uint = 0u
+            ch1.send(noop)
+        },
+    }
+
+    let p1 = spawn subWorker(1u)
+    let p2 = spawn subWorker(2u)
+    let p3 = spawn subWorker(3u)
+    let p4 = spawn subWorker(4u)
+
+    let r1 = select {
+        x << ch1 => x,
+        _ => 0u,
+    }
+    let r2 = select {
+        b << ch2 => if b => 1u else 0u,
+        _ => 0u,
+    }
+
+    let (sigType, srcPid, exitStatus) = process.recvSignal()
+
+    let (_, _) = p1.await()
+    let (_, _) = p2.await()
+    let (_, _) = p3.await()
+    let (_, _) = p4.await()
+}

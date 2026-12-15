@@ -1,0 +1,41 @@
+from std.io import printlnNum
+
+// Select receiving structs from 2 channels.
+// 2 producers send 100 structs each (x=i, y=i*2) to different channels.
+// Worker selects from both, sums x+y from each struct.
+// Each struct contributes x+y = i + 2*i = 3*i for i in 0..99.
+// Total = 2 * 3 * (99*100/2) = 29700.
+
+fn producer(ch: channel<{x: uint, y: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({x: i, y: i * 2})
+    }
+}
+
+fn worker(ch1: channel<{x: uint, y: uint}>, ch2: channel<{x: uint, y: uint}>, total: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, total, 1 {
+        select {
+            v1 << ch1 => sum = sum + v1.x + v1.y,
+            v2 << ch2 => sum = sum + v2.x + v2.y
+        }
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch1 = channel<{x: uint, y: uint}>(64)
+    let ch2 = channel<{x: uint, y: uint}>(64)
+    let count: uint = 100
+
+    spawn producer(ch1, count)
+    spawn producer(ch2, count)
+
+    let p = spawn worker(ch1, ch2, count * 2)
+    let (result, status) = p.await()
+
+    // Expected: 29700
+    printlnNum(result)
+
+    return 0
+}

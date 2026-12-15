@@ -1,0 +1,42 @@
+from std.io import printlnNum
+
+// Test 7: Channel close semantics.
+// Producer sends N values then closes. Consumer reads until closed.
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i + 1)
+    }
+    ch.close()
+}
+
+fn consumer(ch: channel<uint>) -> uint {
+    let sum: uint = 0
+    let running: uint = 1
+    foreach guard in 0, 100000, 1 {
+        if running == 0 {
+            return sum
+        }
+        let (val, status) = ch.recv()
+        if status == ChannelStatus.Ok {
+            sum = sum + val
+        } else {
+            running = 0
+        }
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(32)
+    let count: uint = 100
+
+    spawn producer(ch, count)
+    let p = spawn consumer(ch)
+    let (result, status) = p.await()
+
+    // Sum of 1+2+...+100 = 5050
+    printlnNum(result)
+
+    return 0
+}

@@ -1,0 +1,49 @@
+/**
+ * Const group 10, lambda values and captures (spec 3.7, 3.7.1; verified const core section
+ * 4b): a call through a local bound only to lambda literals combines every target's
+ * result; a variable captured while it may be read-only is const in the body, so a write
+ * through it is TCE481 and returning it gives a read-only result.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+fn coin() -> bool = true
+
+fn oneTargetReturnsConst(p: Leaf) -> void {
+    let k = fn(*a: Leaf) -> Leaf = new Leaf(a.v)
+    if coin() { k = fn(*a: Leaf) -> Leaf = a }
+    let _x = k(p)
+}
+
+fn capturedConst() -> void {
+    let const c = new Leaf(1)
+    /// @Error(TCE481)[28:31]: Cannot assign to member of const variable 'c'
+    let _w = fn() -> void { c.v = 2 }
+    /// @Error(TCE195)
+    let r = fn() -> Leaf = c
+    let _x = r()
+}
+
+fn capturedParameter(p: Leaf) -> void {
+    let r = fn() -> Leaf = p
+    let _x = r()
+}
+
+// what a function value returns keeps the permissions of what it captured (3.7.1)
+fn keepLeaf(*p: Leaf) -> fn() -> Leaf = fn() -> Leaf = p
+fn resultOfReturnedLambda(p: Leaf) -> void {
+    let f = keepLeaf(p)
+    let q = f()
+    /// @Error(TCE481)
+    q.v = 1
+}
+fn resultOfCallback(f: fn() -> Leaf) -> void {
+    let r = f()
+    r.v = 1
+}
+fn passLeaf(f: fn() -> Leaf) -> Leaf = f()
+fn resultThroughHelper(p: Leaf) -> void {
+    let q = passLeaf(fn() -> Leaf = p)
+    /// @Error(TCE481)
+    q.v = 1
+}
+
+fn main() -> int { return 0 }

@@ -1,0 +1,53 @@
+/**
+ * An empty array literal returned where the result is inferred has no type from its context:
+ * literal.untyped-empty-array, named once at the function, method or lambda (spec 2.9.10).
+ * The lack of an element type does not make the result a never[] (spec 3.4.4): the callers
+ * report nothing more.
+ */
+/// @Error(TCE524)
+fn empty() = []
+/// @Error(TCE524)
+fn emptyBlock() { return [] }
+/// @Error(TCE524)
+fn emptyConst() -> const = []
+
+type K = class {
+    mut fn init() {}
+    /// @Error(TCE524)
+    fn em() = []
+    /// @Error(TCE524)
+    fn emBlock() { return [] }
+    /// @Error(TCE524)
+    static fn sem() = []
+}
+/// @Error(TCE524)
+type Im = impl { fn iem() = [] }
+type H = class { impl Im()  mut fn init() {} }
+
+fn uses(k: K, h: H) -> int {
+    let d = empty()
+    let xs: int[] = d
+    let ys: string = d
+    let zs = d
+    let q: int = zs
+    let b: int[] = emptyBlock()
+    let c: const int?[] = emptyConst()
+    let m1: int[] = k.em()
+    let m2: int[] = k.emBlock()
+    let m3: int[] = K.sem()
+    let m4: int[] = h.iem()
+    return xs.length + ys.length + q + b.length + c.length + m1.length + m2.length + m3.length + m4.length
+}
+
+fn lambdas() -> int {
+    /// @Error(TCE524)
+    let f = fn() = []
+    let e: int[] = f()
+    /// @Error(TCE524)
+    let g = fn() { return [] }
+    let e2: int[] = g()
+    let typed: fn() -> int[] = fn() = []
+    let typedBlock: fn() -> int[] = fn() { return [] }
+    let written = fn() -> int[] = []
+    return e.length + e2.length + typed().length + typedBlock().length + written().length
+}

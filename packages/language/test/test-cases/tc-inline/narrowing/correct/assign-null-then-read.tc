@@ -1,0 +1,16 @@
+/// Post-`= null` narrowing reset: after assigning null inside a narrowing
+/// guard, subsequent reads must see the declared (nullable) type, not the
+/// pre-assignment narrowed (non-null) type.
+
+type Box = class {
+    let value: uint = 0
+}
+
+fn testReReadAfterAssignNull() -> void {
+    let probe: Box? = new Box()
+    if probe != null {
+        probe = null
+        /// @Type(probe): Box?
+        let const r = probe
+    }
+}

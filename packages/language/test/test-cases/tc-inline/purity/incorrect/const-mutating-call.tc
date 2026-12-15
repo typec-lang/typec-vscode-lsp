@@ -1,0 +1,53 @@
+// Test: calling mutating method on const class-typed variable
+
+type Counter = class {
+    let count: int
+
+    mut fn init() {
+        this.count = 0
+    }
+
+    mut fn increment() -> void {
+        this.count = this.count + 1
+    }
+
+    fn getCount() -> int = this.count
+}
+
+fn test() {
+    let const c = new Counter()
+
+    // Calling pure method on const is OK
+    let v = c.getCount()
+
+    // Calling mutating method on const is an error
+    /// @Error(TCE481)
+    c.increment()
+}
+
+// --- Struct prototype const enforcement ---
+
+type Vec2 = struct {
+    x: f32,
+    y: f32
+}
+
+prototype Vec2 {
+    fn length() -> f32 = this.x * this.x + this.y * this.y
+
+    mut fn scale(factor: f32) -> void {
+        this.x = this.x * factor
+        this.y = this.y * factor
+    }
+}
+
+fn testStructProto() {
+    let const v: Vec2 = { x: 1.0f, y: 2.0f }
+
+    // Calling pure prototype method on const is OK
+    let len = v.length()
+
+    // Calling mutating prototype method on const is an error
+    /// @Error(TCE481)
+    v.scale(2.0f)
+}

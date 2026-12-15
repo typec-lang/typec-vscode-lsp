@@ -1,0 +1,28 @@
+/**
+ * A namespace or extern declaration is not a value: it may only appear before a `.`
+ * [namespace.not-a-value] (2.2.4, 2.7). Passing one as an argument also fails the
+ * argument check (TCE021).
+ */
+namespace math {
+    fn abs(x: int) -> int = x
+    namespace trig {
+        fn deg(r: int) -> int = r
+    }
+}
+extern io from "stdio" = {
+    fn puts(s: string) -> int
+}
+
+fn take(x: int) -> int = x
+
+fn main() -> int {
+    /// @Error(TCE338)[12:16]: Namespace 'math' is not a value; it may only appear before a '.', as in 'math.member'.
+    let n = math
+    /// @Error(TCE338)[12:14]: Extern declaration 'io' is not a value; it may only appear before a '.', as in 'io.member'.
+    let e = io
+    /// @Error(TCE338)[12:21]: Namespace 'trig' is not a value; it may only appear before a '.', as in 'math.trig.member'.
+    let t = math.trig
+    /// @Error(TCE338)[+1:17:21]: Namespace 'math' is not a value; it may only appear before a '.', as in 'math.member'.
+    let a = take(math)
+    return 0
+}

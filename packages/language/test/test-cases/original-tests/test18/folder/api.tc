@@ -1,0 +1,23 @@
+
+local namespace privateAPI {
+    let value: uint = 1
+}
+
+namespace publicAPI {
+    fn getValue() = privateAPI.value
+
+    local type AbstractVector = interface {
+        fn getPos() -> {x: uint, y: uint}
+    }
+
+    type ConcreteVector = class AbstractVector {
+        let pos: {x: uint, y: uint}
+        fn init(x: uint, y: uint) {
+            this.pos = {x, y}
+        }
+
+        fn getPos() {
+            return this.pos
+        }
+    }
+}

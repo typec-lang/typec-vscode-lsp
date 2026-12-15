@@ -1,0 +1,124 @@
+/// Exhaustive type guard narrowing tests
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+    fn purr() -> string { return "purrr" }
+}
+
+fn isDog(a: Animal) -> a is Dog {
+    return a is Dog
+}
+
+fn isCat(a: Animal) -> a is Cat {
+    return a is Cat
+}
+
+/// 1. Type guard true branch
+fn testGuardTrue(a: Animal) -> void {
+    if isDog(a) {
+        /// @Type(a): Dog
+        let const d = a
+    }
+}
+
+/// 2. Type guard else branch (conservative)
+fn testGuardElse(a: Animal) -> void {
+    if isDog(a) {
+        /// @Type(a): Dog
+        let const d = a
+    } else {
+        /// @Type(a): Animal
+        let const o = a
+    }
+}
+
+/// 3. Type guard with negation
+fn testGuardNegated(a: Animal) -> void {
+    if !isDog(a) {
+        /// @Type(a): Animal
+        let const o = a
+    } else {
+        /// @Type(a): Dog
+        let const d = a
+    }
+}
+
+/// 4. Type guard early exit
+fn testGuardEarlyExit(a: Animal) -> void {
+    if !isDog(a) {
+        return
+    }
+    /// @Type(a): Dog
+    let const d = a
+}
+
+/// 5. Type guard with &&
+fn testGuardAnd(a: Animal, b: Animal) -> void {
+    if isDog(a) && isCat(b) {
+        /// @Type(a): Dog
+        let const d = a
+        /// @Type(b): Cat
+        let const c = b
+    }
+}
+
+/// 6. Type guard with || else
+fn testGuardOrElse(a: Animal, b: Animal) -> void {
+    if isDog(a) || isCat(b) {
+        // Can't narrow — at least one is true
+    } else {
+        /// @Type(a): Animal
+        let const x = a
+        /// @Type(b): Animal
+        let const y = b
+    }
+}
+
+/// 7. Chained type guard else-if
+fn testGuardElseIf(a: Animal) -> void {
+    if isDog(a) {
+        /// @Type(a): Dog
+        let const d = a
+    } else if isCat(a) {
+        /// @Type(a): Cat
+        let const c = a
+    }
+}
+
+/// 8. Type guard in while
+fn testGuardInWhile(a: Animal) -> void {
+    while isDog(a) {
+        /// @Type(a): Dog
+        let const d = a
+        break
+    }
+}
+
+/// 9. Type guard no narrowing outside scope
+fn testGuardOutsideScope(a: Animal) -> void {
+    if isDog(a) {
+        /// @Type(a): Dog
+        let const d = a
+    }
+    /// @Type(a): Animal
+    let const x = a
+}
+
+/// 10. Type guard on different variable (no narrowing for other)
+fn testGuardDifferentVar(a: Animal, b: Animal) -> void {
+    if isDog(a) {
+        /// @Type(a): Dog
+        let const d = a
+        /// @Type(b): Animal
+        let const o = b
+    }
+}

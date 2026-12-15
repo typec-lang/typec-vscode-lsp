@@ -1,0 +1,61 @@
+/// FFI methods with disallowed parameter and return types (2.7.2); structs cross as VM objects
+
+type Point = struct {
+    x: f64,
+    y: f64
+}
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+}
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+/// Interface parameter
+extern bad_interface from "libtest" {
+    /// @Error(TCE300): FFI method parameter 'a' has a non-FFI-compatible type. Only primitives, strings, arrays, enums, and opaque handles are allowed in FFI declarations.
+    fn use_interface(a: Animal) -> void
+}
+
+/// Class parameter
+extern bad_class from "libtest" {
+    /// @Error(TCE300): FFI method parameter 'd' has a non-FFI-compatible type. Only primitives, strings, arrays, enums, and opaque handles are allowed in FFI declarations.
+    fn use_class(d: Dog) -> void
+}
+
+/// Variant parameter
+extern bad_variant from "libtest" {
+    /// @Error(TCE300): FFI method parameter 'r' has a non-FFI-compatible type. Only primitives, strings, arrays, enums, and opaque handles are allowed in FFI declarations.
+    fn use_variant(r: Result<int, string>) -> void
+}
+
+/// Function parameter
+extern bad_function from "libtest" {
+    /// @Error(TCE300): FFI method parameter 'f' has a non-FFI-compatible type. Only primitives, strings, arrays, enums, and opaque handles are allowed in FFI declarations.
+    fn use_function(f: fn(int) -> int) -> void
+}
+
+/// Interface return type
+extern bad_return_iface from "libtest" {
+    /// @Error(TCE301): FFI method return type is not FFI-compatible. Only primitives, strings, arrays, enums, and opaque handles are allowed in FFI declarations.
+    fn get_interface() -> Animal
+}
+
+/// Class return type
+extern bad_return_class from "libtest" {
+    /// @Error(TCE301): FFI method return type is not FFI-compatible. Only primitives, strings, arrays, enums, and opaque handles are allowed in FFI declarations.
+    fn get_class() -> Dog
+}
+
+/// Multiple bad params in one method
+extern bad_multi from "libtest" {
+    /// @Error(TCE300): FFI method parameter 'd' has a non-FFI-compatible type. Only primitives, strings, arrays, enums, and opaque handles are allowed in FFI declarations.
+    fn use_class2(d: Dog) -> void
+}

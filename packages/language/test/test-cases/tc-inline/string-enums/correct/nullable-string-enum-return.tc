@@ -1,0 +1,14 @@
+type TokenKind = "IntLiteral" | "FloatLiteral" | "StringLiteral" |
+    "Identifier" | "from" | "import" | "fn" | "let"
+
+fn lookupKeyword(name: string) -> TokenKind? {
+    if name == "from" { return "from" }
+    if name == "import" { return "import" }
+    if name == "fn" { return "fn" }
+    if name == "let" { return "let" }
+    return null
+}
+
+fn main() -> void {
+    let result = lookupKeyword("from")
+}

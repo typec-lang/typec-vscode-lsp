@@ -1,0 +1,22 @@
+/**
+ * Spec 3.1.19: "Through an ordinary interface value, a Self result is exposed only with the
+ * interface's available contract": a `Self` result of an interface, or of a join as a whole
+ * (3.1.26), is a value of that interface where the target requirement names a result type.
+ */
+type A = interface { fn next() -> Self }
+type B = interface { fn y() -> int }
+type AB = interface { fn next() -> Self  fn y() -> int }
+type Afixed = interface { fn next() -> A }
+type ABfixed = interface { fn next() -> A  fn y() -> int }
+type Anull = interface { fn next() -> A? }
+type N = interface { fn step() -> Self? }
+type Nfixed = interface { fn step() -> N? }
+
+fn one(*v: A) -> Afixed = v
+fn joined(*v: A & B) -> ABfixed = v
+fn named(*v: AB) -> ABfixed = v
+fn narrower(*v: AB) -> Afixed = v
+fn nullableTarget(*v: A) -> Anull = v
+fn nullableSelf(*v: N) -> Nfixed = v
+fn sameSelf(*v: A & B) -> AB = v
+fn main() -> int = 0

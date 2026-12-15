@@ -1,0 +1,18 @@
+/**
+ * 2.9.3/3.1.13: an enum without a backing type is not a numeric operand; arithmetic and
+ * bitwise operators on it are errors [expr.bad-operand, TCE013]. An enum declared
+ * `enum as int` is one (enum-coercion/correct/enum-to-integer.tc).
+ */
+type P = enum { Low, High }
+
+fn check(p: P) -> int {
+    /// @Error(TCE013)[12:22]: Arithmetic operator '+' error: Requires numeric operands, but got 'enum { Low, High }' and 'int'. An enum without a backing type is not a numeric operand
+    let a = P.High + 1
+    /// @Error(TCE013)[12:22]: Arithmetic operator '|' error: Requires numeric operands, but got 'enum { Low, High }' and 'int'
+    let b = P.High | 4
+    /// @Error(TCE013)[12:17]: Arithmetic operator '*' error: Requires numeric operands
+    let c = 2 * p
+    /// @Error(TCE013)[12:14]: Unary operator '~' error: Requires a numeric operand
+    let d = ~p
+    return 0
+}

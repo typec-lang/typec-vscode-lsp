@@ -1,0 +1,18 @@
+type Option<T> = variant {
+    Some(value: T),
+    None()
+}
+
+type Stuff<T> = class {
+	let data: Option.Some<T>
+
+	mut fn init(mut *data: Option.Some<T>) {
+		this.data = data
+	}
+}
+
+// Test 1: Simple variant constructor type without generics
+fn testSimpleConstructorType() -> void { 
+	let m = new Stuff<string>(Option.Some<string>("x"))
+	let f = m.data
+}

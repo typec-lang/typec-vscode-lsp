@@ -1,0 +1,123 @@
+/**
+ * Common types (3.4.4) that exist: the ordered identical struct prefix, identical
+ * arrays, nullability joins, literals adapting to the other operands, function values
+ * with identical parameters and a safe common result, and the nonempty common contract
+ * of classes and interfaces. Every combination is also written in the other branch
+ * order, with the same result.
+ */
+type A = struct { x: int, y: int }
+type B = struct { x: int, z: int }
+type Named = interface { fn name() -> string }
+type Dog = class Named {
+    fn name() -> string = "dog"
+    fn bark() -> int = 1
+    fn legs() -> int = 4
+}
+type Cat = class Named {
+    fn name() -> string = "cat"
+    fn legs() -> int = 4
+}
+type Robot = class {
+    fn legs() -> int = 2
+    fn beep() -> int = 3
+}
+type Walker = interface {
+    fn legs() -> int
+    fn speed() -> int
+}
+type Runner = interface {
+    fn legs() -> int
+    fn stamina() -> int
+}
+
+fn prefixAB(c: bool, *a: A, *b: B) = if c => a else b
+fn prefixBA(c: bool, *a: A, *b: B) = if c => b else a
+fn sameArray(c: bool, *xs: int[], *ys: int[]) = if c => xs else ys
+fn arrayOrNull(c: bool, *xs: int[]) = if c => xs else null
+fn nullOrArray(c: bool, *xs: int[]) = if c => null else xs
+fn valueOrNullable(c: bool, a: int, b: int?) = if c => a else b
+fn nullableOrValue(c: bool, a: int, b: int?) = if c => b else a
+fn byteOrLiteral(c: bool, b: byte) = if c => b else 2
+fn literalOrByte(c: bool, b: byte) = if c => 2 else b
+fn sameFunctions(c: bool, *f: fn(x: int) -> int, *g: fn(x: int) -> int) = if c => f else g
+fn mutOrPlain(c: bool, *f: fn(mut xs: int[]) -> int, *g: fn(xs: int[]) -> int) = if c => f else g
+fn plainOrMut(c: bool, *f: fn(mut xs: int[]) -> int, *g: fn(xs: int[]) -> int) = if c => g else f
+fn animalMakers(c: bool, *f: fn() -> Dog, *g: fn() -> Cat) = if c => f else g
+fn dogOrCat(c: bool, *d: Dog, *k: Cat) = if c => d else k
+fn catOrDog(c: bool, *d: Dog, *k: Cat) = if c => k else d
+fn dogOrRobot(c: bool, *d: Dog, *r: Robot) = if c => d else r
+fn robotOrDog(c: bool, *d: Dog, *r: Robot) = if c => r else d
+fn walkerOrRunner(c: bool, *w: Walker, *r: Runner) = if c => w else r
+fn runnerOrWalker(c: bool, *w: Walker, *r: Runner) = if c => r else w
+fn sharedLegs(w: Walker, r: Runner) -> int = walkerOrRunner(true, w, r).legs() + runnerOrWalker(false, w, r).legs()
+fn dogOrNamed(c: bool, *d: Dog, *n: Named) = if c => d else n
+fn namedOrDog(c: bool, *d: Dog, *n: Named) = if c => n else d
+
+fn pickReturn(c: bool, b: byte) {
+    if c { return b }
+    return 7
+}
+
+fn main() -> int {
+    let a: A = { x: 1, y: 2 }
+    let b: B = { x: 3, z: 4 }
+    /// @Type(_p1): struct { x: int }
+    let _p1 = prefixAB(true, a, b)
+    /// @Type(_p2): struct { x: int }
+    let _p2 = prefixBA(true, a, b)
+    let xs: int[] = [1]
+    /// @Type(_s1): int[]
+    let _s1 = sameArray(true, xs, xs)
+    /// @Type(_s2): int[]?
+    let _s2 = arrayOrNull(true, xs)
+    /// @Type(_s3): int[]?
+    let _s3 = nullOrArray(true, xs)
+    /// @Type(_n1): int?
+    let _n1 = valueOrNullable(true, 1, null)
+    /// @Type(_n2): int?
+    let _n2 = nullableOrValue(true, 1, null)
+    let bt: byte = 1
+    /// @Type(_l1): byte
+    let _l1 = byteOrLiteral(true, bt)
+    /// @Type(_l2): byte
+    let _l2 = literalOrByte(true, bt)
+    /// @Type(_l3): f64
+    let _l3 = if a.x > 0 => 1 else 2.5
+    /// @Type(_l4): f64
+    let _l4 = if a.x > 0 => 2.5 else 1
+    /// @Type(_l5): f64[]
+    let _l5 = [1, 2.5]
+    /// @Type(_l6): f64[]
+    let _l6 = [2.5, 1]
+    /// @Type(_l7): uint
+    let _l7 = if a.x > 0 => 1u else 0
+    /// @Type(_l8): byte
+    let _l8 = pickReturn(true, bt)
+    /// @Type(_e1): uint[]
+    let _e1 = if a.x > 0 => [] else [1u]
+    /// @Type(_e2): uint[]
+    let _e2 = if a.x > 0 => [1u] else []
+    let _f1 = sameFunctions(true, fn(x: int) -> int = x, fn(x: int) -> int = x + 1)
+    let ys: int[] = [1, 2]
+    let m1 = mutOrPlain(true, fn(mut v: int[]) -> int = v.length as int, fn(v: int[]) -> int = 0)
+    let m2 = plainOrMut(true, fn(mut v: int[]) -> int = v.length as int, fn(v: int[]) -> int = 0)
+    let _r1 = m1(ys)
+    let _r2 = m2(ys)
+    let maker = animalMakers(true, fn() -> Dog = new Dog(), fn() -> Cat = new Cat())
+    let _made = maker().name()
+    let d = new Dog()
+    let k = new Cat()
+    /// @Type(_c1): Named
+    let _c1 = dogOrCat(true, d, k)
+    /// @Type(_c2): Named
+    let _c2 = catOrDog(true, d, k)
+    let _legs1 = dogOrRobot(true, d, new Robot()).legs()
+    let _legs2 = robotOrDog(true, d, new Robot()).legs()
+    /// @Type(_c3): Named
+    let _c3 = dogOrNamed(true, d, k)
+    /// @Type(_c4): Named
+    let _c4 = namedOrDog(true, d, k)
+    /// @Type(_mt): int
+    let _mt = match a.x { 0 => 1, _ => 2 }
+    return 0
+}

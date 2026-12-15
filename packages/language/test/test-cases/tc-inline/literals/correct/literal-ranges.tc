@@ -1,0 +1,21 @@
+/**
+ * Literal ranges (2.9.9.2): every boundary of byte, int and uint is accepted, and an
+ * explicit conversion truncates. Controls for literals/incorrect/literal-ranges.tc.
+ */
+fn main() -> int {
+    let b: byte = 255
+    let b0: byte = 0
+    let imax: int = 9223372036854775807
+    let imin: int = -9223372036854775808
+    let iminSuffix = -9223372036854775808i
+    let umax = 18446744073709551615u
+    let umaxAnnotated: uint = 18446744073709551615
+    let hexMax = 0xFFFF_FFFF_FFFF_FFFFu
+    let hexInt = 0x7FFF_FFFF_FFFF_FFFF
+    let w = 300 as byte
+    let wn = -1 as int
+    // A parenthesised literal is checked by its own token, not the span with the parentheses.
+    let grouped: uint = (42u)
+    let groupedFloat = (1.5f)
+    return 0
+}

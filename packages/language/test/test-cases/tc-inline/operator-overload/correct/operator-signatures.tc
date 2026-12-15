@@ -1,0 +1,55 @@
+/**
+ * Legal operator method headers (2.9.13), the nearest legal forms of
+ * operator-overload/incorrect/operator-signatures.tc: one operand for binary operators,
+ * none for unary ones, unary and binary - side by side, bool from comparisons, string from
+ * #, the declaring type from ++/--, void from the index setters, a uint reverse distance.
+ */
+type Grid = class {
+    let cells: int[]
+
+    mut fn init() {
+        this.cells = [0, 0, 0, 0]
+    }
+
+    fn * *(other: Grid) -> Grid = this
+
+    fn *~() -> Grid = this
+
+    fn *-() -> Grid = this
+
+    fn *-(other: Grid) -> Grid = this
+
+    fn <(other: Grid) -> bool = false
+
+    fn >= | ge(other: Grid) -> bool = true
+
+    fn #() -> string = "grid"
+
+    fn *++() -> Grid = this
+
+    fn [](row: uint, col: uint) -> int = this.cells[row * 2u + col]
+
+    mut fn []=(row: uint, col: uint, value: int) -> void {
+        this.cells[row * 2u + col] = value
+    }
+
+    fn [-](distance: uint) -> int = this.cells[-distance]
+
+    mut fn [-]=(distance: uint, value: int) -> void {
+        this.cells[-distance] = value
+    }
+}
+
+type Cell = struct { v: int }
+
+prototype Cell {
+    fn /(other: Cell) -> Cell = { v: this.v / other.v }
+
+    fn <=(other: Cell) -> bool = this.v <= other.v
+
+    fn --() -> Cell = { v: this.v - 1 }
+}
+
+type Counter = impl () {
+    fn ++() -> Self = this
+}

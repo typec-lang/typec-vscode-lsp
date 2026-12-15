@@ -1,0 +1,34 @@
+/**
+ * 2.9.8: a bare type parameter may be a number, and an integer-backed opaque is a number to
+ * the language: neither is a condition [expr.number-condition, TCE094], also under `!`. A
+ * nullable integer-backed opaque, and a nullable basic under `!`, are ambiguous
+ * [expr.nullable-basic-condition, TCE179]. Nearest legal forms:
+ * conditions/correct/parameter-and-opaque-controls.tc.
+ */
+type Handle = opaque
+extern sys from "libsys" {
+    fn handle() -> Handle
+    fn maybeHandle() -> Handle?
+}
+
+fn bare<T>(x: T) -> int {
+    /// @Error(TCE094)[7:8]: An 'if' condition must be a bool or an object - the type parameter 'T' may be a number
+    if x { return 1 }
+    /// @Error(TCE094)[8:9]: An operand of '!' must be a bool or an object - the type parameter 'T' may be a number
+    if !x { return 2 }
+    return 0
+}
+
+fn check(m: int?) -> int {
+    let h = sys.handle()
+    let hq = sys.maybeHandle()
+    /// @Error(TCE094)[7:8]: An 'if' condition must be a bool or an object - 'Handle' is a value
+    if h { }
+    /// @Error(TCE094)[8:9]: An operand of '!' must be a bool or an object - 'Handle' is a value
+    if !h { }
+    /// @Error(TCE179)[7:9]: A nullable basic 'Handle?' cannot be used as an 'if' condition
+    if hq { }
+    /// @Error(TCE179)[8:9]: A nullable basic 'int?' cannot be used as an operand of '!'
+    if !m { }
+    return 0
+}

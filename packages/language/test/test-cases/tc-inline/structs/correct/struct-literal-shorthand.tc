@@ -1,0 +1,14 @@
+/** A bare name fills the field named like it, in any order (2.9.11). */
+type Point = struct { x: int, y: int }
+type Trip = struct { a: f64, b: f64, n: uint }
+fn trip(n: uint) -> Trip {
+    let a = 1.5
+    let b = 2.5
+    return {n: n, a, b}
+}
+fn main() -> int {
+    let x = 3, y = 4
+    let q: Point = { y, x }
+    let r = { x, y }
+    return q.x + r.y
+}

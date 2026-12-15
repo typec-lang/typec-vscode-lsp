@@ -1,0 +1,36 @@
+// An instance of a generic class has every method of the class as an instance of its own.
+// A method that creates an instance of its class with a growing argument needs that method
+// again in the larger instance, and so on without end: expanding instantiation (2.6.3).
+type Grower<T> = interface { fn grow() -> Grower<T[]>  fn get() -> T }
+type Cell<T> = class Grower<T> {
+    let v: T
+    mut fn init(mut v: T) {
+        this.v = v
+    }
+    /// @Error(TCE498)
+    fn grow() -> Grower<T[]> = new Cell<T[]>([this.v])
+    fn get() -> T = this.v
+}
+
+type Plain<T> = class {
+    let v: T
+    mut fn init(mut v: T) { this.v = v }
+    /// @Error(TCE498)
+    fn grow() -> Plain<T[]> = new Plain<T[]>([this.v])
+}
+
+// Another class, which creates nothing larger in turn, is a finite chain.
+type Other<T> = class {
+    let v: T
+    mut fn init(mut v: T) { this.v = v }
+}
+type Maker<T> = class {
+    mut fn init() {}
+    fn make(mut v: T) -> Other<T[]> = new Other<T[]>([v])
+}
+
+fn main() -> int {
+    let c = new Cell<int>(1)
+    let m = new Maker<int>()
+    return m.make(1).v.length as int + c.get()
+}

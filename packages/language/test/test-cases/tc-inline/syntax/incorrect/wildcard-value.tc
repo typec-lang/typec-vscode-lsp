@@ -1,0 +1,18 @@
+/**
+ * `_` is a wildcard token, not a name (B.2): in a value position it does not match the
+ * grammar (syntax.invalid-source, TCE421), and the type checker adds nothing more.
+ * Legitimate positions: syntax/correct/wildcard-positions.tc.
+ */
+fn g(x: int) -> int = x
+
+fn values() -> int {
+    let _ = 1
+    /// @Error(TCE421)[12:13]: `_` is a wildcard, not a value
+    let y = _ + 1
+    /// @Error(TCE421)[14:15]: `_` is a wildcard, not a value
+    let z = g(_)
+    /// @Error(TCE421)[17:18]: `_` is a wildcard, not a value
+    let w: int = _
+    /// @Error(TCE421)[11:12]: `_` is a wildcard, not a value
+    return _ + y + z + w
+}

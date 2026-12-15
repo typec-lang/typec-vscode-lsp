@@ -1,0 +1,49 @@
+/// Process supervision methods:
+/// - process.link(target) returns uint status
+/// - process.unlink(target) returns void
+/// - process.monitor(target) returns void
+/// - process.trapExit(flag) returns void
+/// - process.recvSignal() returns (uint, uint, uint) tuple
+/// - p.getError() returns (uint, string?) tuple (method on process handle)
+
+fn worker(x: uint) -> uint { return x * 2 }
+fn background() -> void {}
+
+fn main() {
+    let p1 = spawn worker(10)
+    let p2 = spawn background()
+
+    // link returns uint status
+    /// @Type(linkStatus): uint
+    let linkStatus = process.link(p2)
+
+    // unlink returns void
+    process.unlink(p2)
+
+    // monitor returns void
+    process.monitor(p2)
+
+    // await returns result
+    let p3 = spawn worker(5)
+    let (result, status) = p3.await()
+
+    // trapExit takes a uint flag
+    process.trapExit(1)
+    process.trapExit(0)
+
+    // recvSignal returns (uint, uint, uint) — signal_type, source_pid, exit_status
+    let (sigType, srcPid, exitStatus) = process.recvSignal()
+    /// @Type(sigType): uint
+    let _st = sigType
+    /// @Type(srcPid): uint
+    let _sp = srcPid
+    /// @Type(exitStatus): uint
+    let _es = exitStatus
+
+    // getError returns (uint, string?) — error_code, error_message
+    let (errCode, errMsg) = p1.getError()
+    /// @Type(errCode): uint
+    let _ec = errCode
+    /// @Type(errMsg): string?
+    let _em = errMsg
+}

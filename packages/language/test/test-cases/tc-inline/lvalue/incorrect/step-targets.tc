@@ -1,0 +1,49 @@
+// `++` and `--` store into their operand like `=` (spec 2.9.24): the same target rules.
+type In = struct { v: int }
+type P = struct { x: int, inner: In }
+type C = class {
+    let const k: int
+    mut fn init() { this.k = 0 }
+    fn bump() {
+        /// @Error(TCE191): Cannot assign to const attribute 'k'
+        this.k++
+    }
+}
+
+fn steps(n: int, p: P, xs: int[], mut m: int, mut q: P) {
+    let const k = 1
+    /// @Error(TCE191): Cannot assign to const variable 'k'
+    k++
+    /// @Error(TCE191): Cannot assign to parameter 'n'
+    n++
+    /// @Error(TCE191): Cannot assign to parameter 'n'
+    --n
+    p.x++
+    p.inner.v--
+    xs[0u]++
+    m++
+    q.x++
+    foreach x in xs {
+        /// @Error(TCE192): Cannot assign to iterator variable
+        x++
+    }
+    let const [a, b] = [1, 2]
+    /// @Error(TCE191): Cannot assign to const variable 'a'
+    a++
+}
+
+type Counter = class {
+    let n: int
+    mut fn init() { this.n = 0 }
+    fn ++() -> Counter { this.n = this.n + 1  return this }
+    fn --() -> Counter = new Counter()
+}
+fn customSteps() {
+    let r: const Counter = new Counter()
+    r++
+    r--
+    let m = new Counter()
+    m++
+}
+
+fn main() -> int { return 0 }

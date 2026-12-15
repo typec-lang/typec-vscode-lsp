@@ -1,0 +1,57 @@
+from std.io import println
+from std.concurrent.primitives import ChannelStatus, ProcessStatus
+from messageTypes import BrokerSignal, Message
+
+fn runPublisher(id: uint, topic: string, out: sender<BrokerSignal>, total: uint) -> void {
+    let i: uint = 0u
+    while i < total {
+        let msg: Message = {topic: topic, id: id, payload: "payload-" + i}
+        let signal = BrokerSignal.Publish(msg)
+        out.send(signal)
+        i = i + 1u
+    }
+    println("publisher " + id + " done")
+}
+
+local fn pubWorker(n: uint) -> uint = n + 10u
+
+local fn pubHarness() -> void {
+    process.trapExit(1u)
+
+    let ch1: channel<uint> = channel<uint>(8u)
+    let ch2: channel<bool> = channel<bool>(4u)
+    ch1.send(5u)
+    ch2.send(true)
+
+    select {
+        v << ch1 => {
+            let delta = v + 1u
+            ch1.send(delta)
+        },
+        _ => {
+            let noop: uint = 0u
+            ch1.send(noop)
+        },
+    }
+
+    let p1 = spawn pubWorker(1u)
+    let p2 = spawn pubWorker(2u)
+    let p3 = spawn pubWorker(3u)
+    let p4 = spawn pubWorker(4u)
+
+    let r1 = select {
+        x << ch1 => x,
+        _ => 0u,
+    }
+    let r2 = select {
+        b << ch2 => if b => 1u else 0u,
+        _ => 0u,
+    }
+
+    let (sigType, srcPid, exitStatus) = process.recvSignal()
+
+    let (_, _) = p1.await()
+    let (_, _) = p2.await()
+    let (_, _) = p3.await()
+    let (_, _) = p4.await()
+}

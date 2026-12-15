@@ -1,0 +1,127 @@
+/**
+ * Const group 13, calls whose targets are not all known (verified const core section 4,
+ * opaque form): an interface method, an interface operator or `()` operator, a coroutine
+ * resumption. The result may be const data, any argument or the receiver, so it needs
+ * `let const`; a `mut` parameter is checked against the signature. Unknown targets never
+ * give mutable permission. A class operator has every target known (no inheritance,
+ * 3.1.17) and returns what its bodies return. An operand passed to a `mut` operator
+ * parameter is checked like any argument (MutArg).
+ */
+type Box = struct { v: int }
+type Source = interface { fn get() -> Box }
+/// @Error(TCE195)[89:90]: Where it comes from: 'b' is declared 'let const'
+type Maker = class { mut fn init() {} fn get() -> Box { let const b: Box = {v: 1} return b } }
+
+// The reproducer: `Maker.get` returns `let const` data through the interface. The `return`
+// is refused; `Maker` is the one class that answers, so the caller's result keeps the
+// restriction of what it returns (3.7.1).
+fn use(mut s: Source) {
+    let y = s.get()
+    /// @Error(TCE481)
+    y.v = 3
+}
+
+fn writeConstResult(mut s: Source) -> void {
+    let const y = s.get()
+    /// @Error(TCE481)[4:7]: Cannot assign to member of const variable 'y'
+    y.v = 3
+}
+
+// The receiver is an argument of the opaque call: a read-only receiver is named too.
+fn readOnlyReceiver(s: Source) -> void {
+    let _z = s.get()
+}
+
+type Sink = interface { fn put(mut b: Box) -> void }
+fn feed(mut k: Sink, b: Box) -> void {
+    /// @Error(TCE481)
+    k.put(b)
+}
+
+type Callable = interface { fn ()(b: Box) -> Box }
+fn callOperator(c: Callable, mut b: Box) -> void {
+    let _r = c(b)
+}
+
+type Num = interface { fn +(o: Num) -> Num }
+fn interfaceOperator(mut a: Num, mut b: Num) -> void {
+    let _c = a + b
+}
+
+type Pick = class {
+    let n: int
+    mut fn init(n: int) { this.n = n }
+    fn +(*o: Pick) -> Pick = o
+}
+fn classOperator(mut a: Pick, b: Pick) -> void {
+    let _c = a + b
+}
+
+// Indexing an object calls its `[]` operator: an interface's is opaque, a class's returns
+// what its body returns.
+type Store = interface { fn [](i: int) -> Box }
+fn interfaceIndex(mut src: Store) -> void {
+    let _y = src[0]
+}
+type Table = class {
+    mut fn init() {}
+    /// @Error(TCE195)
+    fn [](i: int) -> Box { let const b: Box = {v: 1} return b }
+}
+fn classIndex(mut t: Table) -> void {
+    let const y = t[0]
+    /// @Error(TCE481)[4:7]: Cannot assign to member of const variable 'y'
+    y.v = 3
+    let _z = t[1]
+}
+
+cfn gen(*b: Box) -> Box {
+    yield b
+    return b
+}
+fn resume(mut b: Box) -> void {
+    let co = coro gen
+    let _first = co(b)
+}
+
+// An operator call checks MutArg: every target of a class or struct-prototype operator,
+// the signature of an interface operator.
+type Acc = class {
+    let n: int
+    mut fn init(n: int) { this.n = n }
+    fn +(mut o: Box) -> Acc { o.v = 0  return new Acc(this.n) }
+    fn [](mut key: Box) -> int { key.v = 0  return key.v }
+}
+type Merge = interface { fn +(mut o: Box) -> Merge }
+type Pair = struct { a: int }
+prototype Pair {
+    fn -(mut o: Box) -> Pair { o.v = 0  return {a: o.v} }
+}
+fn operatorMutArgs(mut acc: Acc, mut m: Merge, mut p: Pair, b: Box) -> void {
+    /// @Error(TCE481)
+    let _x = acc + b
+    /// @Error(TCE481)
+    let _k = acc[b]
+    /// @Error(TCE481)
+    let const _y = m + b
+    /// @Error(TCE481)
+    let _z = p - b
+}
+
+// Resuming a coroutine instance checks `mut` against its function's signature.
+cfn fill(mut b: Box) -> int {
+    b.v = 2
+    yield 1
+    return 2
+}
+fn resumeWith(b: Box) -> void {
+    let co = coro fill
+    /// @Error(TCE481)
+    let _n = co(b)
+}
+
+fn main() -> int {
+    let s = new Maker()
+    use(s)
+    return 0
+}

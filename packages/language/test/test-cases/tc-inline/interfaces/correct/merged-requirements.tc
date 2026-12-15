@@ -1,0 +1,56 @@
+// Structurally identical requirements from several parents are one requirement (3.1.16):
+// the class implements it once.
+type Named = interface { fn name() -> string }
+type Labelled = interface { fn name() -> string  fn label() -> string }
+type Tagged = interface Named, Labelled { fn name() -> string }
+
+type Item = class Tagged {
+    fn name() -> string = "item"
+    fn label() -> string = "label"
+}
+
+fn useTagged(t: Tagged) -> string = t.name() + t.label()
+
+// Identical requirements, including mut parameters and purity, merge as well.
+type FillA = interface { fn fill(mut xs: int[]) -> void  fn size() -> uint }
+type FillB = interface { fn fill(mut xs: int[]) -> void  fn size() -> uint }
+type Filler = interface FillA, FillB {}
+type JoinedFiller = FillA & FillB
+
+type Zeroes = class Filler {
+    fn fill(mut xs: int[]) -> void {
+        xs[0] = 0
+    }
+    fn size() -> uint = 0u
+}
+
+fn useFiller(f: JoinedFiller) -> uint = f.size()
+
+// Overlapping alias groups merge transitively: a|b and b|c require one a|b|c method.
+type AB = interface { fn a | b(x: int) -> int }
+type BC = interface { fn b | c(x: int) -> int }
+type ABC = interface AB, BC {}
+type JoinedABC = AB & BC
+
+type Shared = class ABC {
+    fn a | b | c(x: int) -> int = x + 1
+}
+
+fn useShared() -> int {
+    let s: JoinedABC = new Shared()
+    let v: ABC = new Shared()
+    return s.a(1) + s.b(2) + v.c(3)
+}
+
+// A plain requirement that names one alias of a group joins that group.
+type OnlyB = interface { fn b(x: int) -> int }
+type WithB = interface AB, OnlyB {}
+
+type SharedAB = class WithB {
+    fn a | b(x: int) -> int = x
+}
+
+// An implementing method may carry more aliases than the group requires.
+type WiderAliases = class AB {
+    fn a | b | extra(x: int) -> int = x
+}

@@ -1,0 +1,58 @@
+/**
+ * Declaration rules: init [class.bad-init TCE568, class.direct-init-call TCE569], a mixed const
+ * declaration [variable.mixed-const TCE571], untyped parameters [TCE495], rest groups
+ * [function.rest-context TCE566, function.rest-overload TCE567], prototypes [TCE560-TCE565],
+ * a struct join field on both sides [struct.duplicate-join-field TCE004], an unknown type
+ * name [type.not-a-type TCE142] and an extern struct with a nullable basic field [TCE174].
+ * Nearest legal forms: declarations/correct/declaration-rules.tc.
+ */
+/// @Error(TCE568): 'init' is static; an init initializes an
+type StaticInit = class { static fn init() {} }
+/// @Error(TCE568): 'init' declares a result type; an init i
+type ResultInit = class { mut fn init() -> int { return 1 } }
+type Fine = class { mut fn init() {} }
+
+/// @Error(TCE495): Parameter 'x' requires a written type or
+fn untyped(x) -> int = 1
+
+fn only(...(items: int)) -> uint = items.length
+fn single(...(items: int)) -> uint = items.length
+/// @Error(TCE567): A declaration with a rest group cannot b
+fn only(item: string) -> uint = 1u
+/// @Error(TCE566): A rest group is not allowed in a corouti
+cfn badCo(...(xs: int)) -> int { yield 1  return 2 }
+
+type Vec = struct { x: int }
+type Cls = class { mut fn init() {} }
+prototype Vec {
+    fn get() -> int = this.x
+    /// @Error(TCE564): Static methods are not allowed in struct
+    static fn make() -> int = 1
+    /// @Error(TCE563): Duplicate method 'get' in prototype for
+    fn get() -> int = 2
+}
+/// @Error(TCE561): Duplicate prototype for struct 'Vec'
+prototype Vec { fn other() -> int = 1 }
+/// @Error(TCE560): Prototype target 'Cls' is not a struct t
+prototype Cls { fn f() -> int = 1 }
+
+/// @Error(TCE004): Join struct field 'x' is in struct { x:
+type Twice = Vec & { x: int }
+
+type WithNullable = struct { i: int? }
+extern lib from "lib" {
+    /// @Error(TCE174): FFI method parameter 's' cannot have nul
+    fn take(s: WithNullable) -> void
+}
+
+fn uses(c: Fine) -> int {
+    /// @Error(TCE569): 'init' is called only by 'new'.
+    c.init()
+    /// @Error(TCE571): Either every name of this declaration is
+    let const a = 1, b = 2
+    /// @Error(TCE566): 'single' declares a rest group and canno
+    let f = single
+    /// @Error(TCE142): Could not resolve reference to Identifia
+    let y: zzz = 1
+    return a + b
+}

@@ -1,0 +1,55 @@
+from std.io import printlnNum
+
+// 5-level process tree using shared channel.
+// Level 0 (main) spawns 3 level-1.
+// Each level-1 spawns 3 level-2.
+// Each level-2 spawns 2 level-3 (leaves).
+// Leaves send 1 to shared channel.
+// Total leaves = 3 * 3 * 2 = 18. Main reads 18 values. Sum = 18.
+
+fn leaf(ch: channel<uint>) -> void {
+    ch.send(1)
+}
+
+fn level2(ch: channel<uint>) -> void {
+    // Spawn 2 leaves
+    let p0 = spawn leaf(ch)
+    let p1 = spawn leaf(ch)
+    let (r0, s0) = p0.await()
+    let (r1, s1) = p1.await()
+}
+
+fn level1(ch: channel<uint>) -> void {
+    // Spawn 3 level-2 nodes
+    let p0 = spawn level2(ch)
+    let p1 = spawn level2(ch)
+    let p2 = spawn level2(ch)
+    let (r0, s0) = p0.await()
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(32)
+
+    // Level 0: spawn 3 level-1 nodes
+    let p0 = spawn level1(ch)
+    let p1 = spawn level1(ch)
+    let p2 = spawn level1(ch)
+
+    let (r0, s0) = p0.await()
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+
+    // Read 18 values from channel
+    let sum: uint = 0
+    foreach i in 0, 18, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+
+    // Expected: 18
+    printlnNum(sum)
+
+    return 0
+}

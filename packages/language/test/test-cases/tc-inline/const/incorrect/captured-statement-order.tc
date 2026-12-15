@@ -1,0 +1,107 @@
+// Store order affects the caller. A write through a capture is rejected independently of when the closure is invoked.
+type St = struct { n: int }
+type Ticker = class {
+    let s: St
+    let r: fn(*St) -> St
+    mut fn init(mut *r: fn(*St) -> St) { this.s = {n: 0}  this.r = r }
+    mut fn *tick() -> void { this.s = this.r(this.s) }
+    mut fn set(*s: St) -> void { this.s = s }
+}
+type Runner = interface { fn run(mut f: fn() -> void) -> void  fn again() -> void }
+fn neverCalled() -> void {
+    let seen: St = {n: 0}
+    /// @Error(TCE481)
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    /// @Warning(TCW04800)[+2:8:9]: 'k' is never read
+    /// @Error(TCE481)
+    let k = fn() -> void { st.set(seen) }
+    st.tick()
+}
+fn calledAfter() -> void {
+    let seen: St = {n: 0}
+    /// @Error(TCE481)
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    /// @Error(TCE481)
+    let k = fn() -> void { st.set(seen) }
+    st.tick()
+    k()
+}
+fn copiedOnly() -> void {
+    let seen: St = {n: 0}
+    /// @Error(TCE481)
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    /// @Error(TCE481)
+    let k = fn() -> void { st.set(seen) }
+    let other = k
+    st.tick()
+    other()
+}
+fn anotherObjectStored() -> void {
+    let seen: St = {n: 0}
+    let other: St = {n: 0}
+    /// @Error(TCE481)
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn(mut dest: Ticker, *x: St) -> void { dest.set(x) }
+    k(st, other)
+    st.tick()
+}
+fn calledBeforeTheStore() -> void {
+    let seen: St = {n: 0}
+    /// @Error(TCE481)
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    /// @Error(TCE481)
+    let k = fn() -> void {
+        /// @Error(TCE481)
+        st.tick()
+    }
+    k()
+    st.set(seen)
+}
+fn calledOnce() -> void {
+    let seen: St = {n: 0}
+    /// @Error(TCE481)
+    let st = new Ticker(fn(s: St) -> St { seen.n = seen.n + 1  return seen })
+    /// @Error(TCE481)
+    let k = fn() -> void {
+        /// @Error(TCE481)
+        st.tick()
+    }
+    k()
+}
+fn givesBackItsArgument(mut r: Runner) -> void {
+    let seen: St = {n: 0}
+    /// @Error(TCE481)
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    /// @Error(TCE481)
+    r.run(fn() -> void {
+        /// @Error(TCE481)
+        st.tick()
+    })
+    st.tick()
+    r.again()
+}
+type Source = interface {
+    fn +(k: int) -> fn(*St) -> St
+    fn [](k: int) -> fn(*St) -> St
+}
+fn anotherNewObject(mut h: Source) -> int {
+    let s: St = {n: 0}
+    let t: St = {n: 0}
+    let r = h + 1
+    let a = r(s)
+    let b = h[0](t)
+    return a.n + b.n
+}
+// a holder whose function value gives back only its argument holds nothing of what that function writes
+type Stepper = class {
+    let s: St
+    let r: fn(*St) -> St
+    mut fn init(mut *r: fn(*St) -> St) { this.s = {n: 0}  this.r = r }
+    mut fn *stepTwice() -> void { this.s = this.r(this.s)  this.s = this.r(this.s) }
+}
+fn stepsWithItsOwnData() -> void {
+    let seen: St = {n: 0}
+    /// @Error(TCE481)
+    let st = new Stepper(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    st.stepTwice()
+}

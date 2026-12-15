@@ -1,0 +1,48 @@
+/**
+ * A number or an enum is not a condition (TCE094); a nullable basic is not either (TCE179,
+ * also under '!'), because null and a present zero would take the same branch.
+ */
+type Color = enum { Red, Green }
+
+fn maybeCount() -> int? = 0
+fn maybeFlag() -> bool? = false
+
+fn nullableParam<U>(x: U?) -> int {
+    /// @Error(TCE179)
+    if x { return 1 }
+    return 0
+}
+
+fn main() -> int {
+    let n = 3
+    let f = 1.5
+    let c = Color.Red
+    let count = maybeCount()
+    let flag = maybeFlag()
+    let ready = true
+
+    /// @Error(TCE094)
+    if n { }
+    /// @Error(TCE094)
+    while f { }
+    /// @Error(TCE094)
+    if c { }
+    /// @Error(TCE094)
+    if !n { }
+    /// @Error(TCE094)
+    if ready && n { }
+
+    /// @Error(TCE179)
+    if count { }
+    /// @Error(TCE179)
+    if flag { }
+    /// @Error(TCE179)
+    if !count { }
+    /// @Error(TCE179)
+    if count || ready { }
+
+    /// @Error(TCE094)
+    let s = if n => "yes" else "no"
+
+    return 0
+}

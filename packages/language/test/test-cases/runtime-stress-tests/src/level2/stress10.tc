@@ -1,0 +1,41 @@
+from std.unit.test import TestUnit, UnitSet
+
+fn mapValues<T, U>(items: T[], f: fn(T) -> U) -> U[] {
+    let out: U[] = []
+    out.resize(items.length)
+
+    for let i: uint = 0; i < items.length; i += 1 {
+        out[i] = f(items[i])
+    }
+
+    return out
+}
+
+fn foldValues<T>(items: T[], init: T, f: fn(T, T) -> T) -> T {
+    let acc = init
+    for let i: uint = 0; i < items.length; i += 1 {
+        acc = f(acc, items[i])
+    }
+    return acc
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    let factor = 3
+
+    let scaled = mapValues<uint, uint>([1, 2, 3, 4], fn(x: uint) = x * factor)
+    rn.assert_eq(scaled[0], 3)
+    rn.assert_eq(scaled[3], 12)
+
+    let total = foldValues<uint>(scaled, 0, fn(a: uint, b: uint) = a + b)
+    rn.assert_eq(total, 30)
+
+    let words = mapValues<uint, string>([1, 2, 3], fn(x: uint) = "n" + x)
+    rn.assert_eq(words[0], "n1")
+    rn.assert_eq(words[2], "n3")
+}
+
+fn stress10() -> uint {
+    let t1 = new TestUnit("higher-order", "Lambdas, generics and array transforms", test_case_1)
+    let set = new UnitSet("Stress 10", "Higher-order function stress", [t1])
+    return set.run()
+}

@@ -1,0 +1,29 @@
+from std.io import printlnNum
+
+// Struct with uint, uint, uint fields through channel.
+// Uses properly typed loop counters to avoid narrowing errors.
+
+fn producer(ch: channel<{small: uint, medium: uint, large: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send({small: 1, medium: 1, large: i * 3})
+    }
+}
+
+fn consumer(ch: channel<{small: uint, medium: uint, large: uint}>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val.large
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<{small: uint, medium: uint, large: uint}>(64)
+    spawn producer(ch, 100)
+    let p = spawn consumer(ch, 100)
+    let (result, status) = p.await()
+    // sum(i*3 for i=0..99) = 3*4950 = 14850
+    printlnNum(result)
+    return 0
+}

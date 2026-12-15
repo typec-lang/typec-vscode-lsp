@@ -1,0 +1,151 @@
+// Cross-variant structural assignability tests
+// Spec: Variants use structural typing on constructors.
+// A variant/constructor from one variant can be assigned to another if constructors match.
+
+// ============================================================================
+// Setup: Two variants with overlapping constructors
+// ============================================================================
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+type MaybeError<U, V> = variant {
+    Ok(value: U),
+    Err(error: V)
+}
+
+// Variant with a subset of constructors
+type OkOnly<T> = variant {
+    Ok(value: T)
+}
+
+// Variant with a superset of constructors
+type ExtendedResult<T, E> = variant {
+    Ok(value: T),
+    Err(error: E),
+    Pending(message: string)
+}
+
+// Non-generic variant
+type HttpError = variant {
+    Ok(value: uint),
+    Err(error: string)
+}
+
+// ============================================================================
+// Case 1: Variant <- Variant (all source constructors must exist in target)
+// ============================================================================
+
+fn testVariantToVariant() -> void {
+    // OkOnly has 1 constructor (Ok). Result has 2 (Ok, Err).
+    // OkOnly<uint> -> Result<uint, string>: Ok exists in Result -> OK
+    let ok: OkOnly<uint> = OkOnly.Ok(42u)
+    let result: Result<uint, string> = ok
+
+    // Result<uint, string> -> ExtendedResult<uint, string>: Ok and Err both exist -> OK
+    let r: Result<uint, string> = Result.Ok(1u)
+    let ext: ExtendedResult<uint, string> = r
+}
+
+// ============================================================================
+// Case 2: Variant <- VariantConstructor (cross-variant)
+// ============================================================================
+
+fn testVariantConstructorToVariant() -> void {
+    // MaybeError.Ok<uint, never> -> Result<uint, string>
+    // Result has Ok(value: T) constructor, and MaybeError.Ok structurally matches
+    let a = MaybeError.Ok(42u)
+    let b: Result<uint, string> = a
+
+    // OkOnly.Ok<uint> -> Result<uint, string>
+    let c = OkOnly.Ok(100u)
+    let d: Result<uint, string> = c
+
+    // OkOnly.Ok<uint> -> ExtendedResult<uint, string>
+    let e = OkOnly.Ok(200u)
+    let f: ExtendedResult<uint, string> = e
+}
+
+// ============================================================================
+// Case 3: VariantConstructor <- VariantConstructor (cross-variant)
+// ============================================================================
+
+fn testConstructorToConstructor() -> void {
+    // MaybeError.Ok<uint, never> -> Result.Ok<uint, never>
+    // Both are "Ok(value: uint)" structurally
+    let a = MaybeError.Ok(42u)
+    let b: Result.Ok<uint, never> = a
+
+    // Result.Err<never, string> -> MaybeError.Err<never, string>
+    let c = Result.Err("error")
+    let d: MaybeError.Err<never, string> = c
+}
+
+// ============================================================================
+// Case 4: never type transparency in cross-variant contexts
+// ============================================================================
+
+fn testNeverTransparency() -> void {
+    // MaybeError.Ok<uint, never> should be assignable to Result<uint, string>
+    // because never in the E position is transparent
+    let a = MaybeError.Ok(1u)
+    let b: Result<uint, string> = a
+
+    // HttpError.Ok -> Result<uint, string> (non-generic to generic variant)
+    // HttpError.Ok is Ok(value: uint), Result.Ok<uint, string> is Ok(value: uint) -> match
+    let c = HttpError.Ok(200u)
+    let d: Result<uint, string> = c
+}
+
+// ============================================================================
+// Case 5: Same-variant subtype relationships (already supported, regression test)
+// ============================================================================
+
+fn testSameVariantSubtype() -> void {
+    // Result.Ok is a subtype of Result
+    let a = Result.Ok(42)
+    let b: Result<int, string> = a
+
+    // Result.Err is a subtype of Result
+    let c = Result.Err("error")
+    let d: Result<int, string> = c
+
+    // Both in conditional
+    let cond = true
+    let e: Result<int, string> = if cond => Result.Ok(1) else Result.Err("no")
+}
+
+// ============================================================================
+// Case 6: Function parameter and return type contexts
+// ============================================================================
+
+fn processResult(r: Result<uint, string>) -> uint {
+    return 0u
+}
+
+fn testFunctionContext() -> void {
+    // Passing cross-variant constructor as argument
+    let a = MaybeError.Ok(42u)
+    processResult(a)
+
+    // Passing OkOnly constructor as argument
+    let b = OkOnly.Ok(100u)
+    processResult(b)
+}
+
+fn returnCrossVariant() -> Result<uint, string> {
+    // Returning a cross-variant constructor
+    return MaybeError.Ok(42u)
+}
+
+fn main() -> void {
+    testVariantToVariant()
+    testVariantConstructorToVariant()
+    testConstructorToConstructor()
+    testNeverTransparency()
+    testSameVariantSubtype()
+    testFunctionContext()
+    let r = returnCrossVariant()
+}

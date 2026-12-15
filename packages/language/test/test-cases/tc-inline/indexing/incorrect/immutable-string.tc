@@ -1,0 +1,19 @@
+/**
+ * index.immutable-string (2.9.14.2): a string is immutable, so writing through an
+ * index is an error at the assignment target. Reading the same positions, and
+ * writing through an index into an array of strings, is fine.
+ */
+fn main() {
+    let s = "hello"
+    /// @Error(TCE155)[4:9]: A string is immutable and cannot be written through an index
+    s[0u] = "x"
+    /// @Error(TCE155)[4:10]: A string is immutable and cannot be written through an index
+    s[-1u] = "x"
+    /// @Error(TCE155)[4:8]: A string is immutable and cannot be written through an index
+    s[0] = "j"
+    let first = s[0u]
+    let last = s[-1u]
+    let arr = ["a", "b"]
+    arr[0u] = "x"
+    arr[-1u] = "y"
+}

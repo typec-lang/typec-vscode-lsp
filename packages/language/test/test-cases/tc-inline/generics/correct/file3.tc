@@ -1,0 +1,72 @@
+type Container<U> = interface {
+    fn size() -> uint
+    fn *copy() -> Container<U>
+    fn *[] (index: uint) -> U
+    fn *slice(end: uint) -> Container<U>
+    fn *slice(start: uint, end: uint) -> Container<U>
+}
+
+type Array<T> = class Container<T>{
+    let items: T[]
+    
+    mut fn init(mut *items: T[]) {
+        this.items = items
+    }
+    
+    fn size() -> uint {
+        return this.items.length as uint
+    }
+    
+    fn *copy() -> Container<T> {
+        let newItems: T[] = []
+        newItems.resize(this.size())
+        for let i: uint = 0; i < this.size(); i = i + 1 {
+            newItems[i] = this.items[i]
+        }
+
+        return new Array<T>(newItems)
+    }
+
+    fn *slice(end: uint) -> Array<T> {
+        let newItems: T[] = []
+        newItems.resize(end)
+        for let i: uint = 0; i < end; i = i + 1 {
+            newItems[i] = this.items[i]
+        }
+        return new Array<T>(newItems)
+    }
+
+    fn *slice(start: uint, end: uint) -> Array<T> {
+        let newItems: T[] = []
+        newItems.resize(end - start)
+        for let i = start; i < end; i = i + 1 {
+            newItems[i - start] = this.items[i]
+        }
+        return new Array<T>(newItems)
+    }
+
+    fn *[] (index: uint) -> T {
+        return this.items[index]
+    }
+}
+
+fn main() -> void {
+    let arr: Array<uint> = new Array<uint>([1, 2, 3])
+    let size = arr.size()
+    let arrCopy: Container<uint> = arr.copy()
+
+    let slice1 = arr.slice(2)
+    let slice2 = arr.slice(1, 3)
+
+    let arr2: Container<uint> = arr
+}
+
+fn main2() {
+    let arr = new Array<Array<{x: uint, y: uint}> >([
+        new Array<{x: uint, y: uint}>([{x: 1, y: 1}, {x: 2, y: 1}]),
+        new Array<{x: uint, y: uint}>([{x: 3, y: 1}, {x: 4, y: 1}])
+    ])
+
+    let size = arr.size()
+    let firstInnerArray = arr[0][0].y
+}

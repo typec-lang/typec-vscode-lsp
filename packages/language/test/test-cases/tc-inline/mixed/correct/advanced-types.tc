@@ -1,0 +1,50 @@
+// Variant types
+type Option<T> = variant {
+    Some(value: T),
+    None
+}
+
+fn testVariants() -> void {
+    /// @Type(someValue): Option<int>
+    let someValue: Option<int> = Option.Some(42)
+    /// @Type(noneValue): Option<string>
+    let noneValue: Option<string> = Option.None()
+}
+
+// Array operations
+fn testArrayOps() -> void {
+    /// @Type(numbers): int[]
+    let numbers: int[] = [1, 2, 3, 4, 5]
+    /// @Type(len): uint
+    let len = numbers.length
+    /// @Type(first): int
+    let first = numbers[0]
+}
+
+// Nullable chains
+type LinkedNode<T> = class {
+    let value: T
+    let next: LinkedNode<T>?
+    
+    mut fn init(mut value: T) {
+        this.value = value
+        this.next = null
+    }
+}
+
+fn testNullableChains() -> void {
+    /// @Type(node1): LinkedNode<string>
+    let node1: LinkedNode<string> = new LinkedNode<string>("1")
+    /// @Type(nextNode): LinkedNode<string>?
+    let nextNode = node1.next
+    /// @Type(nextValue): string?
+    let nextValue = node1.next?.value
+}
+
+// Type casting
+fn testTypeCasting() -> void {
+    /// @Type(num): int
+    let num: int = 42
+    /// @Type(bigNum): int
+    let bigNum = num as int
+}

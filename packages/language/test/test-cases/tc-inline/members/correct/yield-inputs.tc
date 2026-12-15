@@ -1,0 +1,18 @@
+/**
+ * A yield expression's result is the next resume inputs (2.5.10): one input's type, or
+ * several inputs taken apart where the yield stands; a yield statement drops them.
+ */
+cfn one(a: int) -> int {
+    let x = yield a
+    return x
+}
+cfn two(a: int, b: string) -> int {
+    let (x, y) = yield a
+    yield x
+    return a + y.length() as int
+}
+fn main() -> int {
+    let c = coro one
+    let alive = c.alive
+    return 0
+}

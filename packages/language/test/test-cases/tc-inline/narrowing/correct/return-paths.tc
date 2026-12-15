@@ -1,0 +1,51 @@
+/**
+ * Paths that never complete need no return (3.5.3, 3.6).
+ */
+fn die() -> never { throw "dead" }
+
+fn endsInNever(c: bool) -> int {
+    if c { return 1 }
+    die()
+}
+
+fn forEver(c: bool) -> int {
+    for ;; {
+        if c { return 1 }
+    }
+}
+
+fn constCondition(c: bool) -> int {
+    let const T = true
+    while T {
+        if c { return 1 }
+    }
+}
+
+fn doWhileTrue(c: bool) -> int {
+    do {
+        if c { return 1 }
+    } while true
+}
+
+fn exhaustiveBool(b: bool) -> int {
+    match b {
+        true { return 1 }
+        false { return 0 }
+    }
+}
+
+fn innerBlock() -> int {
+    let x = 1
+    {
+        let y = x
+        return y
+    }
+}
+
+cfn endsFinal(c: bool) -> int {
+    yield 1
+    if c { throw "x" }
+    return 2
+}
+
+fn main() -> int = endsInNever(true) + forEver(true) + constCondition(true) + doWhileTrue(true) + exhaustiveBool(true) + innerBlock()

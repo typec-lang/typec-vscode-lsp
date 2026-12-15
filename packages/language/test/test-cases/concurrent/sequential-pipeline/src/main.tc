@@ -1,0 +1,30 @@
+from std.io import printlnNum
+
+// Sequential processing: spawn A with input 10, await A's result,
+// spawn B with A's result, await B's result, etc.
+// 4 stages, each doubles the input.
+// 10 -> 20 -> 40 -> 80 -> 160
+// Expected: 160
+
+fn doubler(x: uint) -> uint {
+    return x * 2
+}
+
+fn main() -> uint {
+    let p1 = spawn doubler(10)
+    let (r1, s1) = p1.await()
+
+    let p2 = spawn doubler(r1)
+    let (r2, s2) = p2.await()
+
+    let p3 = spawn doubler(r2)
+    let (r3, s3) = p3.await()
+
+    let p4 = spawn doubler(r3)
+    let (r4, s4) = p4.await()
+
+    // Expected: 160
+    printlnNum(r4)
+
+    return 0
+}

@@ -1,0 +1,130 @@
+// Test file for match expression scoping
+
+fn testSimpleMatch() -> uint {
+    let x = 5u
+    
+    // Simple variable pattern
+    let z = match x {
+        /// @Type(a): uint
+        a => a + 1u,  // 'a' should be in scope here
+        _ => 0u
+    }
+
+    return x
+}
+
+fn testArrayPatternMatch() -> uint {
+    let arr = [1u, 2u, 3u]
+    
+    // Array destructuring pattern
+    let _ = match arr {
+        [
+            /// @Type(first): uint
+            first, 
+            /// @Type(second): uint
+            second, 
+            /// @Type(third): uint
+            third, 
+            /// @Type(rest): uint[]
+            ...rest
+        ] => first + second + third,  // all should be in scope
+        [a, b] => a + b,
+        [single] => single,
+        _ => 0u
+    }
+
+    return 1u
+}
+
+fn testNestedArrayMatch() -> uint {
+    let nested = [[1u, 2u], [3u, 4u]]
+    
+    let _ = match nested {
+        [
+            /// @Type(a): uint
+            [a, 
+            /// @Type(b): uint
+            b], 
+            /// @Type(c): uint
+            [c, 
+            /// @Type(d): uint
+            d], 
+            /// @Type(e): uint[][]
+        ...e] => a + b + c + d,  // all nested variables should be in scope
+        _ => 0u
+    }
+
+    return 1u
+}
+
+// Test with match statement (not expression)
+fn testMatchStatement() -> uint {
+    let x = 10u
+    let result = 0u
+    
+    match x {
+        value {
+            // 'value' should be in scope in this block
+            let doubled = value * 2u
+            result = doubled
+        }
+        _ {
+            result = 0u
+        }
+    }
+    
+    return result
+}
+
+// Test with guard expressions
+fn testMatchWithGuard() -> uint {
+    let x = 15u
+    
+    let _ = match x {
+        a if a > 10u => a * 2u,  // 'a' should be in scope in guard
+        b => b,
+        _ => 0u
+    }
+
+    return x
+}
+
+
+type IA = interface {
+    fn a() -> uint
+}
+
+type IB = interface {
+    fn b() -> uint
+}
+
+type OnlyA = class IA {
+    mut fn init() {}
+    fn a() -> uint = 10u
+}
+
+type Both = class IA, IB {
+    mut fn init() {}
+    fn a() -> uint = 20u
+    fn b() -> uint = 30u
+}
+
+fn describe<T: IA | IB>(x: T) -> string {
+    match x {
+        IA & IB {
+            let const y = (x as? IA & IB)!
+            return "ab:" + y.a() + ":" + y.b()
+        }
+        IA {
+            let const y = (x as? IA)!
+            return "a:" + y.a()
+        }
+        IB {
+            let const y = (x as? IB)!
+            return "b:" + y.b()
+        }
+        _ {
+            return "none"
+        }
+    }
+}

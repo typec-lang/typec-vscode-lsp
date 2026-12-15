@@ -1,0 +1,73 @@
+// Test coroutine yield type inference
+
+// ✅ Simple coroutine with inferred yield type
+cfn simpleGen() {
+    yield 1
+    yield 2
+    yield 3
+    return 3
+}
+
+// ✅ Coroutine with explicit yield type
+cfn explicitGen() -> uint {
+    yield 1
+    yield 2
+    return 2
+}
+
+// ✅ Coroutine yielding strings
+cfn stringGen() -> string {
+    yield "hello"
+    yield "world"
+    return "world"
+}
+
+// ✅ Coroutine yielding inferred strings
+cfn inferredStringGen() {
+    yield "hello"
+    yield "world"
+    return "world"
+}
+
+// ✅ Coroutine with conditional yields (all same type)
+cfn conditionalGen(flag: bool) -> uint {
+    if flag {
+        yield 1
+    } else {
+        yield 2
+    }
+    return 2
+}
+
+// ✅ Coroutine yielding void
+cfn voidGen() {
+    yield
+    yield
+    return
+}
+
+// ✅ Explicit void yield type
+cfn explicitVoidGen() -> void {
+    yield
+    return
+}
+
+// ✅ Coroutine with struct yields
+cfn structGen() {
+    yield {x: 1, y: 2}
+    yield {x: 3, y: 4}
+    return {x: 3, y: 4}
+}
+
+// ✅ Generic coroutine with yield
+cfn genericGen<T>(*value: T) -> T {
+    yield value
+    return value
+}
+
+// ✅ Coroutine yielding arrays
+cfn arrayGen() -> uint[] {
+    yield [1, 2, 3]
+    yield [4, 5]
+    return [4, 5]
+}

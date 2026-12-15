@@ -1,0 +1,68 @@
+/**
+ * Spec 2.10.2.2, 3.7: an unmarked parameter keeps its declared type, so what is read out of
+ * it (`p!`, `p.inner`, `p.items[i]`, a cast, either side of `??`, a branch, a destructured
+ * part, a `push`) is not const-qualified; the invocation's nonmutation promise protects the
+ * entry-reachable graph instead. Writes through such a value, or through a `let const`, are
+ * TCE481, down to an array element inside the struct.
+ */
+type In = struct { x: int }
+type Q = struct { x: int, inner: In, items: In[], nums: int[] }
+
+fn denull(p: Q?) -> void {
+    /// @NoError
+    let _n = p!
+}
+
+fn member(p: Q) -> void {
+    /// @NoError
+    let _i = p.inner
+    /// @NoError
+    let _e = p.items[0]
+    /// @NoError
+    let _c = p as Q
+}
+
+fn coalesce(p: In?, d: In) -> void {
+    let fresh: In = {x: 0}
+    /// @NoError
+    let _a = p ?? fresh
+    /// @NoError
+    let _b = if fresh.x > 0 => fresh else d
+}
+
+fn branch(p: In, k: int) -> void {
+    let fresh: In = {x: 0}
+    /// @NoError
+    let _m = match k { 0 => p, _ => fresh }
+}
+
+fn parts(p: Q?) -> void {
+    /// @NoError
+    let {inner: _inner} = p!
+}
+
+fn keep(*p: In, mut xs: In[]) -> void {
+    /// @NoError
+    xs.push(p)
+    /// @NoError
+    xs.insert(0, p)
+}
+
+fn generic<T>(p: T) -> void {
+    /// @NoError
+    let _q: T = p
+}
+
+fn writes(p: Q?, s: Q) -> void {
+    /// @Error(TCE481)
+    p!.inner.x = 1
+    /// @Error(TCE481)
+    s.items[0].x = 1
+    /// @Error(TCE481)
+    s.nums[0] = 1
+    let const c: In = {x: 0}
+    /// @Error(TCE481)
+    c.x = 2
+}
+
+fn main() -> int { return 0 }

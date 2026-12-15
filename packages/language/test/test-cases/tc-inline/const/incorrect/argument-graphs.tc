@@ -1,0 +1,281 @@
+/**
+ * Const group 18 (spec 3.7, 3.7.1, 2.6.4, 2.10.2.2; design sections 5, 5d and 5e): the graph
+ * an argument reaches. A method or operator of an interface that is not `pure` may write its
+ * receiver, which stays apart from every argument it takes without `mut`; a lambda that writes
+ * its argument while a call it makes protects what it captured needs the two apart, wherever it
+ * is called; a protected object reaches what the function values it holds captured; a function
+ * value a user operator returned may write what it captured; the result of a known lambda that
+ * returns what it captured is that object; a read sees a store made through another name; a
+ * held call made in an `impl` method or in a lambda gives the object its obligation; a local
+ * that holds const data has a const part in its type.
+ */
+type St = struct { n: int }
+type Box = struct { inner: St, k: int }
+fn writer(mut a: St, b: St) -> void { a.n = b.n }
+fn deepWriter(mut a: Box, b: St) -> void { a.inner.n = b.n + 1 }
+fn set(mut a: St, b: St) { a.n = b.n + 1 }
+fn wrapMut(mut f: fn(mut x: St) -> void, mut x: St) { f(x) }
+
+// a method of an interface that is not `pure` may write its receiver
+type Sink = interface {
+    fn absorb(o: Sink) -> void
+    fn +(o: Sink) -> int
+}
+type Bag = class Sink {
+    let n: int
+    mut fn init() { this.n = 0 }
+    fn absorb(o: Sink) -> void { this.n = this.n + 1 }
+    fn +(o: Sink) -> int = this.n
+}
+fn sameReceiver(mut i: Sink) {
+    i.absorb(i)
+}
+fn twoSinks(mut i: Sink, mut j: Sink) { i.absorb(j) }
+fn sameArgument() {
+    let b = new Bag()
+    twoSinks(b, b)
+}
+fn sameOperand(mut i: Sink) -> int {
+    return i + i
+}
+type Feeder = class {
+    let out: Sink
+    let keep: Sink
+    mut fn init(mut out: Sink, mut keep: Sink) { this.out = out  this.keep = keep }
+    fn feed() {
+        this.out.absorb(this.keep)
+    }
+}
+
+// a lambda writes its argument while a call it makes protects what it captured
+fn lambdaWritesArgument() {
+    let p: St = {n: 0}
+    let l5 = fn(mut x: St) { writer(x, p) }
+    l5(p)
+}
+fn aliasInsideLambda() {
+    let p: St = {n: 0}
+    let l = fn() {
+        let y = p
+        writer(y, p)
+    }
+    l()
+}
+fn nestedLambdas() {
+    let p: St = {n: 0}
+    let inner = fn(mut x: St) { writer(x, p) }
+    let outer = fn(mut z: St) { inner(z) }
+    outer(p)
+}
+fn heldArgument() {
+    let p: St = {n: 0}
+    let b: Box = {inner: p, k: 0}
+    let d = fn(mut x: Box) { deepWriter(x, p) }
+    d(b)
+}
+fn throughWrapper() {
+    let p: St = {n: 0}
+    let l5 = fn(mut x: St) { writer(x, p) }
+    wrapMut(l5, p)
+}
+fn maker(mut p: St) -> fn(mut x: St) -> void = fn(mut x: St) { writer(x, p) }
+fn givenByMaker() {
+    let p: St = {n: 0}
+    let f = maker(p)
+    f(p)
+}
+type Runner = class {
+    let cb: fn(mut x: St) -> void
+    mut fn init(mut cb: fn(mut x: St) -> void) { this.cb = cb }
+    fn run(mut x: St) { this.cb(x) }
+}
+fn heldByObject() {
+    let p: St = {n: 0}
+    let c = new Runner(fn(mut x: St) { writer(x, p) })
+    c.run(p)
+}
+fn ownParameters(mut a: St, mut b: St) {
+    let l = fn(mut x: St) { writer(x, b) }
+    l(a)
+}
+fn sameForBoth() {
+    let s: St = {n: 0}
+    ownParameters(s, s)
+}
+type Own = class {
+    let s: St
+    mut fn init() { this.s = {n: 0} }
+    fn both() {
+        let l = fn(mut x: St) { writer(x, this.s) }
+        l(this.s)
+    }
+}
+
+// a protected object reaches what the function values it holds captured
+type Holder = struct { get: fn() -> St }
+fn hold(p: Holder, mut q: St) { q.n = 1 }
+fn holderCapture() {
+    let s: St = {n: 0}
+    let h: Holder = {get: fn() -> St = s}
+    hold(h, s)
+}
+
+// a function value a user operator of an interface returned
+type Src = interface {
+    fn +(k: int) -> fn(St) -> St
+    fn [](k: int) -> fn(St) -> St
+    fn next() -> St
+}
+fn byOperator(mut h: Src) {
+    let r = h + 1
+    r(h.next())
+}
+fn byOperatorInline(mut h: Src) -> St {
+    return (h + 1)(h.next())
+}
+fn byIndex(mut h: Src) -> St {
+    return h[0](h.next())
+}
+
+// the result of a known lambda that returns what it captured
+fn knownLambdaResult(mut p: St) {
+    let get = fn() -> St = p
+    let r = get()
+    set(r, p)
+}
+fn knownLambdaArray(mut p: St) {
+    let get = fn() -> St[] = [p]
+    let rs = get()
+    set(rs[0u], p)
+}
+fn lambdaThroughLambda(mut p: St) {
+    let get = fn() -> St = p
+    let again = fn() -> St = get()
+    let r = again()
+    set(r, p)
+}
+fn nestedFunctionResult(mut p: St) {
+    fn get() -> St = p
+    let r = get()
+    set(r, p)
+}
+
+// a read after a store made through another name of the object
+type Keeper = class {
+    let ps: St[]
+    mut fn init() { this.ps = [] }
+    fn all() -> St[] = this.ps
+}
+type Given = class {
+    let ps: St[]
+    mut fn init(mut ps: St[]) { this.ps = ps }
+}
+fn aliasThenDirect(p: St) {
+    let k = new Keeper()
+    let a = k.ps
+    a.push(p)
+    k.ps[0u].n = 1
+}
+fn wholeAlias(p: St) {
+    let k = new Keeper()
+    let k2 = k
+    k2.ps.push(p)
+    k.ps[0u].n = 1
+}
+fn arrayAlias(p: St) {
+    let xs: St[] = []
+    let ys = xs
+    ys.push(p)
+    xs[0u].n = 1
+}
+fn throughGetter(p: St) {
+    let k = new Keeper()
+    let a = k.all()
+    a.push(p)
+    k.ps[0u].n = 1
+}
+fn givenArray(p: St) {
+    let arr: St[] = []
+    let g = new Given(arr)
+    arr.push(p)
+    g.ps[0u].n = 1
+}
+
+// a held call made in an `impl` method or in a lambda gives the object its obligation
+type Feed = interface { fn next() -> St }
+type Arr = class Feed {
+    let items: St[]
+    mut fn init(mut items: St[]) { this.items = items }
+    fn next() -> St = this.items[0u]
+}
+type Stepper = impl (source: Feed, fn_: fn(v: St) -> int) {
+    fn next() -> int = this.fn_(this.source.next())
+}
+type MapImpl = class {
+    let source: Feed
+    let fn_: fn(v: St) -> int
+    mut fn init(mut source: Feed, mut fn_: fn(v: St) -> int) { this.source = source  this.fn_ = fn_ }
+    impl Stepper(source, fn_)
+}
+type MapLam = class {
+    let source: Feed
+    let fn_: fn(v: St) -> int
+    mut fn init(mut source: Feed, mut fn_: fn(v: St) -> int) { this.source = source  this.fn_ = fn_ }
+    fn next() -> int {
+        let go = fn() -> int = this.fn_(this.source.next())
+        return go()
+    }
+}
+type MapEsc = class {
+    let source: Feed
+    let fn_: fn(v: St) -> int
+    mut fn init(mut source: Feed, mut fn_: fn(v: St) -> int) { this.source = source  this.fn_ = fn_ }
+    fn iter() -> fn() -> int = fn() -> int = this.fn_(this.source.next())
+}
+fn conflictImpl() -> MapImpl {
+    let a: St = {n: 0}
+    return new MapImpl(new Arr([a]), fn(v: St) -> int { a.n = a.n + 1  return v.n })
+}
+fn conflictLam() -> MapLam {
+    let a: St = {n: 0}
+    return new MapLam(new Arr([a]), fn(v: St) -> int { a.n = a.n + 1  return v.n })
+}
+fn conflictEsc() -> MapEsc {
+    let a: St = {n: 0}
+    return new MapEsc(new Arr([a]), fn(v: St) -> int { a.n = a.n + 1  return v.n })
+}
+type Pair = struct { source: Feed, fn_: fn(v: St) -> int }
+fn localHolder() -> int {
+    let a: St = {n: 0}
+    let m: Pair = { source: new Arr([a]), fn_: fn(v: St) -> int { a.n = a.n + 1  return v.n } }
+    let go = fn() -> int = m.fn_(m.source.next())
+    return go()
+}
+
+// a local that holds const data has a const part in its type
+type Wrap = struct { s: St }
+fn takesMut(mut a: St[]) -> int = a.length as int
+fn takesPlain(a: St[]) -> int = a.length as int
+fn constPart() -> int {
+    let const c: St = {n: 0}
+    let xs = [c]
+    /// @Error(TCE195)
+    let zs: St[] = xs
+    let b = { s: c }
+    /// @Error(TCE195)
+    let w: Wrap = b
+    let ks: St[] = []
+    /// @Error(TCE195)
+    ks = xs
+    /// @Error(TCE021)[27:29]: Function call argument 1 type mismatch: Array element types are not compatible: 'const (St)' is not 'St': arrays,
+    let written = takesMut(xs)
+    /// @NoError
+    let read = takesPlain(xs)
+    return written + read + zs.length as int + w.s.n + ks.length as int
+}
+fn constPartInDo() -> St[] = do {
+    let const c: St = {n: 0}
+    let xs = [c]
+    /// @Error(TCE195)
+    return xs
+}

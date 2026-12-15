@@ -1,0 +1,38 @@
+/**
+ * Every position where the wildcard `_` is legitimate (B.2, 2.10.2): `let _ = …`,
+ * array, struct and tuple destructuring elements, foreach variables, match patterns
+ * (top-level and nested), the default arm of a match or select expression and the
+ * default case of a select statement.
+ * `_` as a value: syntax/incorrect/wildcard-value.tc.
+ */
+type R = variant { Ok(v: int), Err(e: int) }
+type P = struct { x: int, y: int }
+
+fn pair() -> (int, int) = (1, 2)
+
+fn positions(xs: int[], p: P, r: R, ch: channel<int>) -> int {
+    let _ = xs
+    let [a, _] = xs
+    let { x, _ } = p
+    let (_, second) = pair()
+    foreach _ in xs { }
+    foreach _, v in xs { }
+    let m = match a {
+        1 => 2,
+        _ => 3
+    }
+    let n = match xs {
+        [_, b] => b,
+        _ => 0
+    }
+    match r {
+        R.Ok(_) { }
+        _ { }
+    }
+    let s = select { v << ch => v, _ => 0 }
+    select {
+        v << ch { },
+        _ { }
+    }
+    return m + n + s + x + second
+}

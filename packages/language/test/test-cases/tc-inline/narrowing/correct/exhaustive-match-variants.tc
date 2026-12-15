@@ -1,0 +1,31 @@
+/// Test exhaustive match on variants without wildcard
+
+type Color = variant {
+    Red,
+    Green,
+    Blue
+}
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(error: E)
+}
+
+/// All constructors covered — no error
+fn describeColor(c: Color) -> string {
+    let const result = match c {
+        Color.Red => "red",
+        Color.Green => "green",
+        Color.Blue => "blue"
+    }
+    return result
+}
+
+/// All constructors covered via type patterns
+fn handleResult(r: Result<uint, string>) -> uint {
+    let const result = match r {
+        Result.Ok(value) => value,
+        Result.Err(error) => 0u
+    }
+    return result
+}

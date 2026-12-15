@@ -1,0 +1,22 @@
+/**
+ * 2.9.15 nearest legal forms: `f?(…)` calls a nullable function value and gives `R?`; a
+ * void optional call is a statement; a constructor without fields may be written with or
+ * without its parentheses, `Shape.Empty` and `Shape.Empty()` being the same value.
+ */
+type Shape = variant {
+    Circle(r: f64),
+    Empty
+}
+
+fn area(s: Shape) -> int = 1
+
+fn check(h: (fn(x: int) -> int)?, v: (fn(x: int) -> void)?, g: fn(x: int) -> int) -> int {
+    /// @Type(a): int?
+    let a = h?(1)
+    v?(2)
+    let b = g(3)
+    let e: Shape = Shape.Empty
+    let f: Shape = Shape.Empty()
+    let n = area(Shape.Empty)
+    return b + n
+}

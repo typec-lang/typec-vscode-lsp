@@ -1,0 +1,26 @@
+/**
+ * Array `length` and coroutine `alive` are read-only built-in properties (2.9.13)
+ * [member.read-only], reported at the assignment target, compound assignment included.
+ * Reading them, and changing an array's length through its API (`resize`), are the
+ * nearest legal forms.
+ */
+cfn ticks(n: uint) -> uint {
+    yield n
+    yield! n + 1u
+}
+
+fn main() -> int {
+    let a: int[] = [1, 2, 3]
+    /// @Error(TCE356)[4:12]: 'length' is a read-only built-in property and cannot be assigned
+    a.length = 5u
+    /// @Error(TCE356)[4:12]: 'length' is a read-only built-in property and cannot be assigned
+    a.length += 1u
+    a.resize(5u)
+    let n = a.length
+
+    let c = coro ticks
+    /// @Error(TCE356)[4:11]: 'alive' is a read-only built-in property and cannot be assigned
+    c.alive = false
+    let alive = c.alive
+    return 0
+}

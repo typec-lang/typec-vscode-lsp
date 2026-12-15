@@ -1,0 +1,34 @@
+/**
+ * Regression test: `self` must be usable as an ordinary identifier.
+ *
+ * `self` was a reserved keyword (it appears as the `'self'` literal in the
+ * `process.self()` builtin rule), so `let self = ...` failed to parse. The
+ * error-recovery produced a malformed AST that overflowed the type provider's
+ * stack (RangeError: Maximum call stack size exceeded).
+ *
+ * Fix: ID now also accepts `'self'`, so binding `self` as a local and
+ * capturing it in a closure that calls a method must type-check cleanly.
+ */
+
+type Box = class {
+    let v: uint
+    mut fn init() { this.v = 7u }
+    fn run() -> uint {
+        // `self` bound to `this`, then captured by a closure that calls a method
+        /// @NoError
+        let self = this
+        let f = fn() -> uint { return self.val() }
+        return f()
+    }
+    fn val() -> uint { return this.v }
+}
+
+fn main() {
+    // `self` as a trivial local binding
+    /// @Type(self): uint
+    let self = 5u
+
+    let b = new Box()
+    /// @Type(r): uint
+    let r = b.run()
+}

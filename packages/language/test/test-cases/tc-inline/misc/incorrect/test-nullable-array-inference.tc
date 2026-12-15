@@ -1,0 +1,21 @@
+// Test nullable array type inference
+
+// This should now infer as uint[]? instead of error
+/// @Error(TCE006): Variable 'nested3' type mismatch
+let const nested3: uint[][] = [[1u, 2u], null, null, [1u]]
+
+// Without explicit type annotation, it should infer uint[]?
+/// @Type(inferred): const (uint[]?[])
+let const inferred = [[1u, 2u], null, null, [1u]]
+
+// With context from variable annotation
+let const withContext: uint[]?[] = [[1u, 2u], null, [3u, 4u]]
+
+// Edge case: all nulls should infer as null[]
+let const allNulls = [null, null, null]
+
+// Mix of types and nulls
+let const mixed: string?[] = ["hello", null, "world", null]
+
+/// @Error(TCE006): Variable 'mixed2' type mismatch
+let const mixed2: string[] = ["hello", null, "world", null]

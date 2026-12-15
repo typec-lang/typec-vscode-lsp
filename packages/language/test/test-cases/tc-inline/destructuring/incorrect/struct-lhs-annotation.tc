@@ -1,0 +1,21 @@
+// A struct destructuring may annotate the value it takes apart; the initializer is
+// checked against the annotation like any annotation (2.4.1, type.mismatch).
+
+type Point = struct {
+    x: uint,
+    y: uint
+}
+
+fn structLhsAnnotation() -> uint {
+    let pt: Point = { x: 13u, y: 29u }
+    /// @NoError
+    let {x, y}: Point = pt
+    return x + y
+}
+
+fn structLhsAnnotationMismatch() -> uint {
+    let pt: Point = { x: 13u, y: 29u }
+    /// @Error(TCE006): Destructuring type mismatch
+    let {x, y}: string = pt
+    return 0
+}

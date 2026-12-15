@@ -1,0 +1,23 @@
+/// Test string() with invalid argument types
+
+type Point = struct {
+    x: f32,
+    y: f32
+}
+
+type Color = class {
+    let name: string
+    mut fn init(name: string) {
+        this.name = name
+    }
+}
+
+fn main() {
+    let p: Point = {x: 1.0f, y: 2.0f}
+    /// @Error(TCE303): string() cannot convert type
+    let s1 = string(p)
+
+    let c = new Color("red")
+    /// @Error(TCE303): string() cannot convert type
+    let s2 = string(c)
+}

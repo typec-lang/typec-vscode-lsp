@@ -1,0 +1,95 @@
+// Test special operator overloading: [], [-], []=, [-]=, (), ++, --
+
+type SmartArray<T> = class {
+    let data: T[]
+
+    mut fn init(mut *d: {data: T[]}) {
+        this.data = d.data
+    }
+
+    // Index access operator: []
+    fn [](index: uint) -> T {
+        return this.data[index]
+    }
+
+    // Index set operator: []=
+    fn []=(index: uint, value: T) -> void {
+        // Would set the value
+    }
+
+    // Reverse index access operator: [-]
+    fn [-](index: uint) -> T {
+        return this.data[this.data.length - index]
+    }
+
+    // Reverse index set operator: [-]=
+    fn [-]=(index: uint, value: T) -> void {
+        // Would set the value from end
+    }
+
+    // Call operator: ()
+    fn ()(index: uint) -> T {
+        return this.data[index]
+    }
+
+    // Call operator overload with different signature
+    fn ()(start: uint, end: uint) -> T[] {
+        return []
+    }
+}
+
+type Counter = class {
+    let value: uint
+
+    mut fn init(v: {value: uint}){ this.value = v.value }
+
+    // Postfix increment: ++
+    fn *++() -> Counter {
+        return this
+    }
+
+    // Postfix decrement: --
+    fn *--() -> Counter {
+        return this
+    }
+
+    // Prefix increment (unary +)
+    fn *+() -> Counter {
+        return this
+    }
+
+    // Prefix decrement (unary -)
+    fn *-() -> Counter {
+        return this
+    }
+}
+
+fn main() -> void {
+    let arr = new SmartArray<uint>({ data: [1, 2, 3] })
+    
+    /// @Type(elem1): uint
+    let elem1 = arr[0]
+    
+    /// @Type(elem2): uint
+    let elem2 = arr[-1]
+    
+    /// @Type(elem3): uint
+    let elem3 = arr(0)
+    
+    /// @Type(slice): uint[]
+    let slice = arr(0, 2)
+    
+    let counter = new Counter({ value: 0 })
+    
+    /// @Type(c1): Counter
+    let c1 = counter++
+    
+    /// @Type(c2): Counter
+    let c2 = counter--
+    
+    /// @Type(c3): Counter
+    let c3 = +counter
+    
+    /// @Type(c4): Counter
+    let c4 = -counter
+}

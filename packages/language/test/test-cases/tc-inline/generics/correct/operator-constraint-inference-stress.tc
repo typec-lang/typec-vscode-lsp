@@ -1,0 +1,428 @@
+// =============================================================================
+// Stress tests for generic return type inference from operator constraints.
+// Every function here has at least one generic parameter that ONLY appears in
+// the result position of an operator constraint and must be inferred from the
+// concrete types of the operands.
+// =============================================================================
+
+// ---------------------------------------------------------------------------
+// Helper classes with operator overloads
+// ---------------------------------------------------------------------------
+type Vec2 = class {
+    let x: f32, y: f32
+    mut fn init(p: {x: f32, y: f32}) { this.x = p.x  this.y = p.y }
+
+    fn +(other: Vec2) -> Vec2 {
+        return new Vec2({x: this.x + other.x, y: this.y + other.y})
+    }
+    fn -(other: Vec2) -> Vec2 {
+        return new Vec2({x: this.x - other.x, y: this.y - other.y})
+    }
+    fn *(other: Vec2) -> Vec2 {
+        return new Vec2({x: this.x * other.x, y: this.y * other.y})
+    }
+    fn -() -> Vec2 {
+        return new Vec2({x: -this.x, y: -this.y})
+    }
+}
+
+type Matrix = class {
+    let data: f64
+    mut fn init(p: {data: f64}) { this.data = p.data }
+
+    fn +(other: Matrix) -> Matrix {
+        return new Matrix({data: this.data + other.data})
+    }
+    fn *(other: Matrix) -> Matrix {
+        return new Matrix({data: this.data * other.data})
+    }
+    fn -(other: Matrix) -> Matrix {
+        return new Matrix({data: this.data - other.data})
+    }
+    fn -() -> Matrix {
+        return new Matrix({data: -this.data})
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 1. Basic binary: result type only in constraint
+// ---------------------------------------------------------------------------
+fn addInfer<A, B, R || (A + B) -> R>(x: A, y: B) -> R {
+    return x + y
+}
+
+fn subInfer<A, B, R || (A - B) -> R>(x: A, y: B) -> R {
+    return x - y
+}
+
+fn mulInfer<A, B, R || (A * B) -> R>(x: A, y: B) -> R {
+    return x * y
+}
+
+fn divInfer<A, B, R || (A / B) -> R>(x: A, y: B) -> R {
+    return x / y
+}
+
+fn modInfer<A, B, R || (A % B) -> R>(x: A, y: B) -> R {
+    return x % y
+}
+
+// ---------------------------------------------------------------------------
+// 2. Unary: result type only in constraint
+// ---------------------------------------------------------------------------
+fn negInfer<T, R || -T -> R>(x: T) -> R {
+    return -x
+}
+
+fn notInfer<T, R || !T -> R>(x: T) -> R {
+    return !x
+}
+
+fn bitnotInfer<T, R || ~T -> R>(x: T) -> R {
+    return ~x
+}
+
+// ---------------------------------------------------------------------------
+// 3. Comparison: result generic only in constraint (even though it's always bool)
+// ---------------------------------------------------------------------------
+fn ltInfer<A, B, R || (A < B) -> R>(x: A, y: B) -> R {
+    return x < y
+}
+
+fn eqInfer<A, B, R || (A == B) -> R>(x: A, y: B) -> R {
+    return x == y
+}
+
+fn neqInfer<A, B, R || (A != B) -> R>(x: A, y: B) -> R {
+    return x != y
+}
+
+fn gtInfer<A, B, R || (A > B) -> R>(x: A, y: B) -> R {
+    return x > y
+}
+
+fn lteInfer<A, B, R || (A <= B) -> R>(x: A, y: B) -> R {
+    return x <= y
+}
+
+fn gteInfer<A, B, R || (A >= B) -> R>(x: A, y: B) -> R {
+    return x >= y
+}
+
+// ---------------------------------------------------------------------------
+// 4. Logical: built-in bool results without custom constraints
+// ---------------------------------------------------------------------------
+fn andInfer(x: bool, y: bool) -> bool {
+    return x && y
+}
+
+fn orInfer(x: bool, y: bool) -> bool {
+    return x || y
+}
+
+// ---------------------------------------------------------------------------
+// 5. Bitwise: result generic only in constraint
+// ---------------------------------------------------------------------------
+fn bitAndInfer<A, B, R || (A & B) -> R>(x: A, y: B) -> R {
+    return x & y
+}
+
+fn bitOrInfer<A, B, R || (A | B) -> R>(x: A, y: B) -> R {
+    return x | y
+}
+
+fn bitXorInfer<A, B, R || (A ^ B) -> R>(x: A, y: B) -> R {
+    return x ^ y
+}
+
+fn shlInfer<A, B, R || (A << B) -> R>(x: A, y: B) -> R {
+    return x << y
+}
+
+fn shrInfer<A, B, R || (A >> B) -> R>(x: A, y: B) -> R {
+    return x >> y
+}
+
+// ---------------------------------------------------------------------------
+// 6. Multiple constraints with multiple inferred result types
+// ---------------------------------------------------------------------------
+fn addAndMul<A, B, R1, R2 || (A + B) -> R1, (A * B) -> R2>(x: A, y: B) -> (R1, R2) {
+    let product: R2 = x * y
+    return (x + y, product)
+}
+
+// ---------------------------------------------------------------------------
+// 7. Chain: constraint result feeds another constraint's operand
+//    W is inferred from (U + V) -> W, then used to resolve X via (W + W) -> X
+//    Actually, constraint resolution is single-pass so this tests that
+//    W must be inferred first. We'll keep both result types as the same.
+// ---------------------------------------------------------------------------
+fn chainedAdd<U, V, W || (U + V) -> W>(a: U, b: V, c: W) -> W {
+    return a + b
+}
+
+// ---------------------------------------------------------------------------
+// 8. All numeric width combinations for return type inference
+// ---------------------------------------------------------------------------
+fn numAdd<A, B, R || (A + B) -> R>(a: A, b: B) -> R {
+    return a + b
+}
+
+// ---------------------------------------------------------------------------
+// 9. Mixed string + numeric → string return inference
+// ---------------------------------------------------------------------------
+fn strConcat<A, B, R || (A + B) -> R>(a: A, b: B) -> R {
+    return a + b
+}
+
+// ---------------------------------------------------------------------------
+// 10. Class operator overload return inference
+// ---------------------------------------------------------------------------
+fn classAdd<A, B, R || (A + B) -> R>(a: A, b: B) -> R {
+    return a + b
+}
+
+fn classSub<A, B, R || (A - B) -> R>(a: A, b: B) -> R {
+    return a - b
+}
+
+fn classNeg<T, R || -T -> R>(x: T) -> R {
+    return -x
+}
+
+// ---------------------------------------------------------------------------
+// 11. Multiple constraints — some already resolved, some need inference
+// ---------------------------------------------------------------------------
+fn addSubInfer<T, R1, R2 || (T + T) -> R1, (T - T) -> R2>(a: T, b: T) -> (R1, R2) {
+    let diff: R2 = a - b
+    return (a + b, diff)
+}
+
+fn arithInfer<T, RA, RS, RM, RD || (T + T) -> RA, (T - T) -> RS, (T * T) -> RM, (T / T) -> RD>(a: T, b: T) -> (RA, RS, RM, RD) {
+    let s: RS = a - b
+    let m: RM = a * b
+    let d: RD = a / b
+    return (a + b, s, m, d)
+}
+
+// ---------------------------------------------------------------------------
+// 12. Self-type constraint: same generic on both sides and result
+//     (result should still be inferred when it's separate from operand generic)
+// ---------------------------------------------------------------------------
+fn selfAdd<T, R || (T + T) -> R>(a: T, b: T) -> R {
+    return a + b
+}
+
+// ---------------------------------------------------------------------------
+// 13. Constraint with already-resolved result (not never) — should NOT
+//     override. R appears in params so it's resolved already.
+// ---------------------------------------------------------------------------
+fn noOverride<T, R || (T + T) -> R>(a: T, b: T, hint: R) -> R {
+    return a + b
+}
+
+// ---------------------------------------------------------------------------
+// Main: call every function and assert inferred return types
+// ---------------------------------------------------------------------------
+fn main() {
+    // === 1. Basic binary with same-type operands ===
+    /// @Type(t1): int
+    let t1 = addInfer(1i, 2i)
+
+    /// @Type(t2): f64
+    let t2 = addInfer(1.0, 2.0)
+
+    /// @Type(t3): uint
+    let t3 = subInfer(10u, 3u)
+
+    /// @Type(t4): f32
+    let t4 = mulInfer(2.0f, 3.0f)
+
+    /// @Type(t5): int
+    let t5 = divInfer(10i, 3i)
+
+    /// @Type(t6): uint
+    let t6 = modInfer(10u, 3u)
+
+    // === 1b. Mixed numeric widths → promotion ===
+    // int + int → int (larger signed wins)
+    /// @Type(t7): int
+    let t7 = addInfer(1i, 2i)
+
+    // uint + uint → uint (larger unsigned wins)
+    /// @Type(t8): uint
+    let t8 = addInfer(1u, 2u)
+
+    // === 2. Unary result inference ===
+    /// @Type(t20): int
+    let t20 = negInfer(5i)
+
+    /// @Type(t21): f64
+    let t21 = negInfer(3.14)
+
+    /// @Type(t22): f32
+    let t22 = negInfer(1.0f)
+
+    /// @Type(t23): int
+    let t23 = negInfer(100i)
+
+    /// @Type(t24): bool
+    let t24 = notInfer(true)
+
+    /// @Type(t25): int
+    let t25 = bitnotInfer(0xFFi)
+
+    /// @Type(t26): uint
+    let t26 = bitnotInfer(0u)
+
+    // === 3. Comparison → always bool ===
+    /// @Type(t30): bool
+    let t30 = ltInfer(1i, 2i)
+
+    /// @Type(t31): bool
+    let t31 = eqInfer(1.0, 2.0)
+
+    /// @Type(t32): bool
+    let t32 = neqInfer(10u, 20u)
+
+    /// @Type(t33): bool
+    let t33 = gtInfer(5i, 3i)
+
+    /// @Type(t34): bool
+    let t34 = lteInfer(1.0f, 2.0f)
+
+    /// @Type(t35): bool
+    let t35 = gteInfer(100u, 50u)
+
+    // === 4. Logical → always bool ===
+    /// @Type(t40): bool
+    let t40 = andInfer(true, false)
+
+    /// @Type(t41): bool
+    let t41 = orInfer(true, true)
+
+    // === 5. Bitwise → common numeric type ===
+    /// @Type(t50): int
+    let t50 = bitAndInfer(0xFFi, 0x0Fi)
+
+    /// @Type(t51): uint
+    let t51 = bitOrInfer(0x00u, 0xFFu)
+
+    /// @Type(t52): int
+    let t52 = bitXorInfer(1i, 2i)
+
+    /// @Type(t53): uint
+    let t53 = shlInfer(1u, 4u)
+
+    /// @Type(t54): int
+    let t54 = shrInfer(256i, 2i)
+
+    // === 6. Multiple constraints with multiple inferred types ===
+    /// @Type(t60): int
+    let (t60, t60m) = addAndMul(3i, 4i)
+
+    /// @Type(t61): f64
+    let (t61, t61m) = addAndMul(1.0, 2.0)
+
+    // === 7. Chained — W inferred from U+V, c explicitly typed ===
+    // string + int → string, c: string
+    /// @Type(t70): string
+    let t70 = chainedAdd("x", 1i, "fallback")
+
+    // int + int → int, c: int
+    /// @Type(t71): int
+    let t71 = chainedAdd(1i, 2i, 0i)
+
+    // === 8. All numeric width combos ===
+    /// @Type(t80): uint
+    let t80 = numAdd(1u, 2u)
+
+    /// @Type(t81): uint
+    let t81 = numAdd(1u, 2u)
+
+    /// @Type(t82): int
+    let t82 = numAdd(1i, 2i)
+
+    /// @Type(t83): int
+    let t83 = numAdd(1i, 2i)
+
+    // === 9. String concatenation inference ===
+    // string + int → string
+    /// @Type(t90): string
+    let t90 = strConcat("count: ", 42i)
+
+    // int + string → string
+    /// @Type(t91): string
+    let t91 = strConcat(42i, " items")
+
+    // string + string → string
+    /// @Type(t92): string
+    let t92 = strConcat("hello ", "world")
+
+    // string + f64 → string
+    /// @Type(t93): string
+    let t93 = strConcat("pi=", 3.14)
+
+    // string + bool → string
+    /// @Type(t94): string
+    let t94 = strConcat("flag=", true)
+
+    // string + uint → string
+    /// @Type(t95): string
+    let t95 = strConcat("byte: ", 255u)
+
+    // === 10. Class operator overloads ===
+    let v1 = new Vec2({x: 1.0f, y: 2.0f})
+    let v2 = new Vec2({x: 3.0f, y: 4.0f})
+
+    /// @Type(t100): const (Vec2)
+    let const t100 = classAdd(v1, v2)
+
+    /// @Type(t101): const (Vec2)
+    let const t101 = classSub(v1, v2)
+
+    /// @Type(t102): const (Vec2)
+    let const t102 = classNeg(v1)
+
+    let m1 = new Matrix({data: 1.0})
+    let m2 = new Matrix({data: 2.0})
+
+    /// @Type(t103): const (Matrix)
+    let const t103 = classAdd(m1, m2)
+
+    /// @Type(t104): const (Matrix)
+    let const t104 = classSub(m1, m2)
+
+    /// @Type(t105): const (Matrix)
+    let const t105 = classNeg(m1)
+
+    // === 11. Multiple constraints, all inferred independently ===
+    /// @Type(t110): int
+    let (t110, t110d) = addSubInfer(5i, 3i)
+
+    /// @Type(t111): f64
+    let (t111, t111d) = addSubInfer(1.0, 2.0)
+
+    /// @Type(t112): int
+    let (t112, t112s, t112m, t112d) = arithInfer(10i, 3i)
+
+    /// @Type(t113): f32
+    let (t113, t113s, t113m, t113d) = arithInfer(1.0f, 2.0f)
+
+    // === 12. Self-type constraint ===
+    /// @Type(t120): int
+    let t120 = selfAdd(1i, 2i)
+
+    /// @Type(t121): string
+    let t121 = selfAdd("a", "b")
+
+    /// @Type(t122): const (Vec2)
+    let const t122 = selfAdd(v1, v2)
+
+    // === 13. Already-resolved result (R from params, not never) ===
+    /// @Type(t130): int
+    let t130 = noOverride(1i, 2i, 0i)
+
+    /// @Type(t131): f64
+    let t131 = noOverride(1.0, 2.0, 0.0)
+}

@@ -1,0 +1,25 @@
+/// Test partial coverage + wildcard = OK
+
+type Shape = variant {
+    Circle(radius: f64),
+    Square(side: f64),
+    Triangle(base: f64, height: f64)
+}
+
+/// Partial coverage with wildcard — OK
+fn describeShape(s: Shape) -> string {
+    let const result = match s {
+        Shape.Circle(radius) => "circle",
+        _ => "other"
+    }
+    return result
+}
+
+/// Single case + default — OK
+fn isCircle(s: Shape) -> string {
+    let const result = match s {
+        Shape.Circle(r) => "yes",
+        _ => "no"
+    }
+    return result
+}

@@ -1,0 +1,51 @@
+from std.io import printlnNum
+
+// Test 3: Pipeline pattern — chain of processes connected by channels.
+// Stage 1: generates numbers
+// Stage 2: doubles each number
+// Stage 3: adds 1 to each number
+// Consumer: sums results
+
+fn generate(out: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        out.send(i)
+    }
+}
+
+fn double_stage(input: channel<uint>, output: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let (val, status) = input.recv()
+        output.send(val * 2)
+    }
+}
+
+fn add_one_stage(input: channel<uint>, output: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let (val, status) = input.recv()
+        output.send(val + 1)
+    }
+}
+
+fn main() -> uint {
+    let count: uint = 500
+
+    let ch1 = channel<uint>(64)
+    let ch2 = channel<uint>(64)
+    let ch3 = channel<uint>(64)
+
+    spawn generate(ch1, count)
+    spawn double_stage(ch1, ch2, count)
+    spawn add_one_stage(ch2, ch3, count)
+
+    // Consume: each value is i*2+1 for i in 0..499
+    // Sum = sum(2i+1) = 2*sum(i) + 500 = 2*124750 + 500 = 250000
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch3.recv()
+        sum = sum + val
+    }
+
+    printlnNum(sum)
+
+    return 0
+}

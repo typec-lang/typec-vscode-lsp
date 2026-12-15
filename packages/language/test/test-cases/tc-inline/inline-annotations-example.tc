@@ -1,0 +1,120 @@
+// Comprehensive example of inline test annotations
+// This file demonstrates all available annotation types
+
+// ============================================================
+// ERROR ANNOTATIONS
+// ============================================================
+
+// Basic error annotation - checks for any error containing the message
+/// @Error: Variable type mismatch
+let x: uint = "hello"
+
+// Error with specific error code
+/// @Error(TCE006): Variable type mismatch
+let y: uint = 42.5
+
+// Multiple errors in a function
+cfn testMultipleErrors() {
+    /// @Error: Yield type mismatch
+    yield "string"
+    
+    /// @Error: Yield type mismatch
+    yield 123
+}
+
+// ============================================================
+// NO-ERROR ANNOTATIONS
+// ============================================================
+
+// Assert that this line has no errors
+/// @NoError
+let validCode: uint = 42
+
+/// @NoError
+let anotherValid = "correct"
+
+// ============================================================
+// COROUTINE EXAMPLES WITH ANNOTATIONS
+// ============================================================
+
+cfn loop(x: uint[]) -> uint {
+    yield x[0]
+    yield x[1]
+}
+
+fn testCoroutineErrors() {
+    let co = coro loop
+    
+    /// @Error(TCE023): Coroutine call argument 1 type mismatch
+    let x = co([1, 2, 3])  // int[] instead of uint[]
+    
+    /// @Error(TCE022): Coroutine call argument count mismatch: Expected 1 argument(s), but got 0
+    let y = co()
+    
+    /// @NoError
+    let _valid = co([1, 2])
+}
+
+// ============================================================
+// FUNCTION OVERLOAD EXAMPLES WITH ANNOTATIONS
+// ============================================================
+
+fn proc(x: uint) -> uint = x + 1
+fn proc(x: string) -> string = x
+
+fn testOverloads() {
+    /// @NoError
+    let _num = proc(42)
+    
+    /// @NoError
+    let _str = proc("hello")
+}
+
+// ============================================================
+// STRUCT AND INTERFACE EXAMPLES
+// ============================================================
+
+struct Point {
+    x: uint
+    y: uint
+}
+
+fn testStructs() {
+    /// @NoError
+    let p: Point = {x: 10, y: 20}
+    
+    /// @Error: Variable type mismatch
+    let invalid: Point = {x: "wrong", y: 20}
+}
+
+// ============================================================
+// YIELD ERRORS
+// ============================================================
+
+cfn mismatchedYields() {
+    /// @Error: Cannot infer common type
+    yield 1
+    
+    yield "oops"
+}
+
+cfn wrongExplicitType() -> string {
+    /// @Error: Yield type mismatch
+    yield 1
+    
+    yield 2
+}
+
+// ============================================================
+// RETURN VS YIELD ERRORS
+// ============================================================
+
+cfn coroutineWithReturn() {
+    /// @Error: must use
+    return 1
+}
+
+fn regularWithYield() {
+    /// @Error: can only be used in coroutines
+    yield 1
+}

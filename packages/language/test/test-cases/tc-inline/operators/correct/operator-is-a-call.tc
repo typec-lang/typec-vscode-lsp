@@ -1,0 +1,43 @@
+/**
+ * Spec 2.6.4, 3.7: an operator method that does not write `this` is called on a const operand
+ * like any method with inferred receiver nonmutation; one that writes it is called on an operand
+ * that may be written, with another object beside it.
+ */
+type Vec = class {
+    let x: int
+    mut fn init(x: int) { this.x = x }
+    fn +(other: const Vec) -> const Vec = new Vec(this.x + other.x)
+    mut fn *-(other: Vec) -> Vec { this.x = this.x - other.x  return this }
+    fn <(other: const Vec) -> bool = this.x < other.x
+    fn [](i: int) -> int = this.x + i
+    fn -() -> int = 0 - this.x
+}
+type Bag = class {
+    let n: int
+    mut fn init() { this.n = 1 }
+    mut fn +(o: Bag) -> int { this.n = this.n + o.n  return this.n }
+}
+type P2 = struct { x: int }
+prototype P2 {
+    mut fn +(o: P2) -> int { this.x = this.x + o.x  return this.x }
+    fn *(o: P2) -> int = this.x * o.x
+}
+type Fixed = class {
+    let static const vec: const Vec = new Vec(1)
+    mut fn init() { }
+}
+
+fn constOperand(a: const Vec, b: Vec, mut c: Vec) -> int {
+    let s = a + a
+    let t = a + b
+    let u = (Fixed.vec + Fixed.vec).x
+    let lt = a < b
+    let w = c - b
+    return s.x + t.x + u + a[1] + -a + w.x + (if lt => 1 else 0)
+}
+fn writtenOperand(mut b: Bag, c: Bag) -> int {
+    let fresh = new Bag()
+    return (b + c) + (fresh + b)
+}
+fn prototypeOperator(p: P2, mut q: P2, r: P2) -> int = (q + r) + (p * p) + (q * q)
+fn main() -> int = 0

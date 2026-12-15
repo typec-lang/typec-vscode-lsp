@@ -1,0 +1,259 @@
+from std.io import println
+from std.unit.test import TestUnit, UnitSet
+
+
+fn test_case_1(mut rn: TestUnit) {
+    let z = fn (x: uint) -> uint {
+        return x + 1
+    }
+
+    let a = z(1)
+    rn.assert_eq<uint>(a, 2)
+
+    let b = fn (x: uint) -> uint =
+        do {
+            return x + 1
+        }
+
+
+    let c = b(1)
+    rn.assert_eq<uint>(c, 2)
+}
+
+fn test_case_2(mut rn: TestUnit) {
+    fn max(x: uint, y: uint) -> uint {
+        if (x > y) {
+            return x
+        }
+        else {
+            return y
+        }
+    }
+
+    let a = max(1, 2)
+    rn.assert_eq<uint>(a, 2)
+
+    let b = fn (x: uint, y: uint) -> uint =
+        do {
+            if (x > y) {
+                return x
+            }
+            else {
+                return y
+            }
+
+            return 0
+        }
+
+    let c = b(1, 2)
+    rn.assert_eq<uint>(c, 2)
+}
+
+fn test_case_3(mut rn: TestUnit) {
+    // test  lambda that returns a tuple
+    let swap = fn (x: uint, y: uint) -> (uint, uint) =
+        (y, x)
+
+    let (x, y) = swap(1, 2)
+    rn.assert_eq<uint>(x, 2)
+    rn.assert_eq<uint>(y, 1)
+
+    fn genericSwap<T>(x: T, y: T) -> (T, T) =
+        (y, x)
+
+    let (x2, y2) = genericSwap<uint>(1, 2)
+    rn.assert_eq<uint>(x2, 2)
+    rn.assert_eq<uint>(y2, 1)
+
+    let (x3, y3) = genericSwap("a", "b")
+    rn.assert_eq(x3, "b")
+    rn.assert_eq(y3, "a")
+
+    let (x4, y4) = genericSwap([1, 2, 3], [4, 5, 6])
+
+    match x4 {
+        [4, 5, 6]  { rn.assert_reachable() }
+        _  { rn.assert_unreachable() }
+    }
+
+    match y4 {
+        [1, 2, 3]  { rn.assert_reachable() }
+        _  { rn.assert_unreachable() }
+    }
+}
+
+fn test_case_4(mut rn: TestUnit) {
+    fn f(x: uint) {
+        let offset: uint = 0
+        fn g(y: uint) {
+            offset += 1 as uint
+            return x + y + offset
+        }
+
+        return g
+    }
+
+
+    let z = f(100)
+    rn.assert_eq<uint>(z(1 as uint), 102)
+    rn.assert_eq<uint>(z(1 as uint), 103)
+
+    let z2 = f(200)
+    rn.assert_eq<uint>(z2(1), 202)
+    rn.assert_eq<uint>(z2(1), 203)
+}
+
+fn test_case_5(mut rn: TestUnit) {
+    // pseudo object design
+    fn f(x: uint, y: uint) {
+
+        let s = {x: x, y: y, print: fn (){}, getX: fn () -> uint { return 0 }, getY: fn () -> uint { return 0 }}
+        s.print = fn () {
+            println("vec<"+s.x+", "+s.y+">")
+        }
+
+        s.getX = fn () -> uint {
+            return s.x
+        }
+
+        s.getY = fn () -> uint {
+            return s.y
+        }
+
+        return s
+    }
+
+    let s = f(10, 20)
+
+    rn.assert_eq<uint>(s.getX(), 10)
+    rn.assert_eq<uint>(s.getY(), 20)
+
+    s.y = 100
+    s.x = 200
+
+    rn.assert_eq<uint>(s.getX(), 200)
+    rn.assert_eq<uint>(s.getY(), 100)
+}
+
+fn test_case_6(mut rn: TestUnit) {
+    // Nested closures with multiple layers of captured variables
+    fn outer(x: uint) -> fn(y: uint) -> fn(z: uint) -> uint {
+        fn middle(y: uint) -> fn(z: uint) -> uint {
+            fn inner(z: uint) -> uint {
+                return x + y + z  // All three layers of variables are captured
+            }
+            return inner
+        }
+        return middle
+    }
+
+    let f = outer(1)    // Captures x = 1
+    let g = f(2)        // Captures y = 2
+    let h = g(3)        // Captures z = 3
+    rn.assert_eq<uint>(h, 6)  // 1 + 2 + 3 = 6
+
+    let i = g(4)        // Same x and y, new z = 4
+    rn.assert_eq<uint>(i, 7)  // 1 + 2 + 4 = 7
+}
+
+
+fn test_case_7(mut rn: TestUnit) {
+    fn counter() -> fn() -> uint {
+        let count = 0
+        fn increment() -> uint {
+            count += 1
+            return count
+        }
+        return increment
+    }
+
+    let inc = counter()
+    rn.assert_eq<uint>(inc(), 1)  // First call: 0 + 1 = 1
+    rn.assert_eq<uint>(inc(), 2)  // Second call: 1 + 1 = 2
+    rn.assert_eq<uint>(inc(), 3)  // Third call: 2 + 1 = 3
+
+    let new_inc = counter()      // New closure, new count variable
+    rn.assert_eq<uint>(new_inc(), 1)  // New count, reset to 0 + 1 = 1
+}
+
+fn test_case_8(mut rn: TestUnit) {
+    fn make_adder(base: uint) -> fn(y: uint) -> uint {
+        fn add(y: uint) -> uint {
+            return base + y
+        }
+        return add
+    }
+
+    let add_5 = make_adder(5)
+    let add_10 = make_adder(10)
+
+    rn.assert_eq<uint>(add_5(3), 8)  // 5 + 3 = 8
+    rn.assert_eq<uint>(add_10(3), 13) // 10 + 3 = 13
+
+    rn.assert_eq<uint>(add_5(7), 12)  // 5 + 7 = 12
+    rn.assert_eq<uint>(add_10(7), 17) // 10 + 7 = 17
+}
+
+fn test_case_9(mut rn: TestUnit) {
+    let x = 10
+
+    fn closure () -> uint {
+        return x
+    }
+
+    rn.assert_eq<uint>(closure(), 10)  // x is 10
+
+    x = 20
+
+    fn closure2() -> uint {
+        return x
+    }
+
+    rn.assert_eq<uint>(closure2(), 20)  // Closure reflects new x = 20
+}
+
+type ClosureClass = class {
+    let x: uint
+
+    fn init(x: uint) {
+        this.x = x
+    }
+
+    fn closure() -> fn() -> uint {
+        return fn() -> uint {
+            return this.x
+        }
+    }
+}
+
+fn test_case_10(mut rn: TestUnit) {
+    let c = new ClosureClass(10)
+    let closure = c.closure()
+    rn.assert_eq<uint>(closure(), 10)
+
+    c.x = 20
+    rn.assert_eq<uint>(closure(), 20)
+
+
+    let f: (fn() -> uint)? = null
+    
+}
+
+fn test16() -> uint {
+    let test_1 = new TestUnit("test 1", "Tests lambda expressions", test_case_1)
+    let test_2 = new TestUnit("test 2", "Tests both lambda and regular functions", test_case_2)
+    let test_3 = new TestUnit("test 3", "Tests generic functions", test_case_3)
+    let test_4 = new TestUnit("test 4", "do Expression Without Early Return", test_case_4)
+    let test_5 = new TestUnit("test 5", "do Expression with Complex Conditions", test_case_5)
+    let test_6 = new TestUnit("test 6", "Deeply Nested Closures", test_case_6)
+    let test_7 = new TestUnit("test 7", "Test Mutable Closures", test_case_7)
+    let test_8 = new TestUnit("test 8", "Test Closure Scope Isolation", test_case_8)
+    let test_9 = new TestUnit("test 9", "Test Closure Reflecting Changing Environment", test_case_9)
+    let test_10 = new TestUnit("test 10", "Test Closure + Classes", test_case_10)
+
+    let set = new UnitSet("STD Test 16", "Tests closures and nested closures",
+        [test_1, test_2, test_3, test_4, test_5, test_6, test_7, test_8, test_9, test_10]
+    )
+
+    return set.run()
+}

@@ -1,0 +1,67 @@
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string {
+        return "woof"
+    }
+}
+
+type Cat = class Animal {
+    fn speak() -> string {
+        return "meow"
+    }
+}
+
+fn main() {
+    // ===== NEGATIVE: null as non-nullable class (should error) =====
+
+    /// @Error(TCE160): Invalid cast
+    let a = null as Dog
+
+    /// @Error(TCE160): Invalid cast
+    let b = null as Cat
+
+    // ===== NEGATIVE: null as non-nullable array (should error) =====
+
+    /// @Error(TCE160): Invalid cast
+    let c = null as uint[]
+
+    // ===== NEGATIVE: null as non-nullable interface (should error) =====
+
+    /// @Error(TCE160): Invalid cast
+    let d = null as Animal
+
+    // ===== Redundant checked casts of null to nullable targets warn =====
+
+    /// @Warning(TCW010): Unnecessary safe cast
+    let e = null as? Dog?
+
+    /// @Warning(TCW010): Unnecessary safe cast
+    let f = null as? uint[]?
+
+    /// @Warning(TCW010): Unnecessary safe cast
+    let g = null as? Animal?
+
+    // ===== NEGATIVE: completely unrelated types (should error for as) =====
+
+    let dog = new Dog()
+
+    /// @Error(TCE160): Invalid cast
+    let h = dog as uint[]
+
+    /// @Error(TCE160): Invalid cast
+    let i = dog as string
+
+    // Ordinary casts cannot silently unwrap or change a nominal class.
+    let nullableDog: Dog? = maybeDog()
+    /// @Error(TCE160): Invalid cast
+    let unwrapped = nullableDog as Dog
+
+    let absentDog: Dog? = null
+    /// @Error(TCE160): Invalid cast
+    let otherClass = absentDog as Cat?
+}
+
+fn maybeDog() -> Dog? = new Dog()

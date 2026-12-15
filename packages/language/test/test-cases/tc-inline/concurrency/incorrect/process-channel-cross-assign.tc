@@ -1,0 +1,27 @@
+/// Process and channel types are NOT interchangeable:
+/// - process<T> NOT assignable to channel<T>
+/// - channel<T> NOT assignable to process<T>
+/// - process<T> NOT assignable to sender<T> or receiver<T>
+
+fn worker() -> uint { return 1 }
+
+fn main() {
+    let p = spawn worker()
+    let ch = channel<uint>()
+
+    // process NOT assignable to channel
+    /// @Error: type mismatch
+    let bad1: channel<uint> = p
+
+    // channel NOT assignable to process
+    /// @Error: type mismatch
+    let bad2: process<uint> = ch
+
+    // process NOT assignable to sender
+    /// @Error: type mismatch
+    let bad3: sender<uint> = p
+
+    // process NOT assignable to receiver
+    /// @Error: type mismatch
+    let bad4: receiver<uint> = p
+}

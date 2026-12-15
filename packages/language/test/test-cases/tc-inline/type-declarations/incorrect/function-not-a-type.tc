@@ -1,0 +1,14 @@
+/**
+ * Only a type's name may stand where a type is expected; a function used as a type is an
+ * error [type.not-a-type] (2.3.1), reported once as TCE142 like variables and parameters.
+ */
+fn g() -> int = 1
+
+/// @Error(TCE142)[12:13]: Cannot use function 'g' as a type. Type annotations must reference type declarations, not functions.
+fn param(x: g) -> int = 0
+
+fn main() -> int {
+    /// @Error(TCE142)[11:12]: Cannot use function 'g' as a type. Type annotations must reference type declarations, not functions.
+    let _x: g = 2
+    return 0
+}

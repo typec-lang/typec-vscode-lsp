@@ -1,0 +1,975 @@
+/**
+ * String Operations Test Suite
+ *
+ * Tests the multiplexed STR opcode covering unary and binary string operations.
+ * Methods NOT yet supported via STR opcode (2+ arg overloads, regex, encoding)
+ * are commented out at the bottom.
+ *
+ * Includes UTF-8 multi-byte character tests.
+ */
+
+extern io from "stdio" = {
+    fn print_u64(val: uint) -> void       // 0
+    fn println_u64(val: uint) -> void     // 1
+    fn print_i64(val: int) -> void       // 2
+    fn println_i64(val: int) -> void     // 3
+    fn print_f64(val: f64) -> void       // 4
+    fn println_f64(val: f64) -> void     // 5
+    fn print_str(val: string) -> void    // 6
+    fn println_str(val: string) -> void  // 7
+    fn print_f32(val: f32) -> void       // 8
+    fn println_f32(val: f32) -> void     // 9
+    fn print_u32(val: uint) -> void       // 10
+    fn println_u32(val: uint) -> void     // 11
+    fn print_i32(val: int) -> void       // 12
+    fn println_i32(val: int) -> void     // 13
+}
+
+// ============================================================================
+// Unary String Operations (Mode 0 — 0 args)
+// ============================================================================
+
+fn test_length() -> uint {
+    let s = "hello"
+    return s.length()
+}
+
+fn test_bytesLength() -> uint {
+    let s = "hello"
+    return s.bytesLength()
+}
+
+fn test_toLowerCase() -> string {
+    let s = "Hello WORLD"
+    return s.toLowerCase()
+}
+
+fn test_toUpperCase() -> string {
+    let s = "Hello World"
+    return s.toUpperCase()
+}
+
+fn test_capitalize() -> string {
+    let s = "hello world"
+    return s.capitalize()
+}
+
+fn test_trim() -> string {
+    let s = "  hello world  "
+    return s.trim()
+}
+
+fn test_trimStart() -> string {
+    let s = "  hello world  "
+    return s.trimStart()
+}
+
+fn test_trimEnd() -> string {
+    let s = "  hello world  "
+    return s.trimEnd()
+}
+
+fn test_isEmpty() -> bool {
+    let empty = ""
+    let notempty = "x"
+    let a = empty.isEmpty()
+    let b = notempty.isEmpty()
+    return a
+}
+
+fn test_isBlank() -> bool {
+    let blank = "   \t  "
+    let notblank = "  a  "
+    let a = blank.isBlank()
+    let b = notblank.isBlank()
+    return a
+}
+
+fn test_reverse() -> string {
+    let s = "hello"
+    return s.reverse()
+}
+
+fn test_clone() -> string {
+    let s = "hello"
+    return s.clone()
+}
+
+fn test_toBytes() -> uint[] {
+    let s = "hi"
+    return s.bytes()
+}
+
+fn test_toInt() -> int {
+    let s = "12345"
+    return s.toInt()
+}
+
+fn test_toUInt() -> uint {
+    let s = "67890"
+    return s.toUInt()
+}
+
+fn test_toFloat() -> f64 {
+    let s = "3.14"
+    return s.toFloat()
+}
+
+fn test_toBool() -> bool {
+    let t = "true"
+    let f = "false"
+    let a = t.toBool()
+    let b = f.toBool()
+    return a
+}
+
+fn test_hashCode() -> uint {
+    let s = "hello"
+    return s.hashCode()
+}
+
+fn test_isValidUtf8() -> bool {
+    let s = "hello"
+    return s.isValidUtf8()
+}
+
+fn test_swapCase() -> string {
+    let s = "Hello World"
+    return s.swapCase()
+}
+
+fn test_toTitleCase() -> string {
+    let s = "hello world"
+    return s.toTitleCase()
+}
+
+fn test_isAlpha() -> bool {
+    let alpha = "hello"
+    let mixed = "hello123"
+    let a = alpha.isAlpha()
+    let b = mixed.isAlpha()
+    return a
+}
+
+fn test_isNumeric() -> bool {
+    let num = "12345"
+    let mixed = "123abc"
+    let a = num.isNumeric()
+    let b = mixed.isNumeric()
+    return a
+}
+
+fn test_isAlphaNumeric() -> bool {
+    let alnum = "hello123"
+    let spaced = "hello 123"
+    let a = alnum.isAlphaNumeric()
+    let b = spaced.isAlphaNumeric()
+    return a
+}
+
+fn test_isLowerCase() -> bool {
+    let lower = "hello"
+    let mixed = "Hello"
+    let a = lower.isLowerCase()
+    let b = mixed.isLowerCase()
+    return a
+}
+
+fn test_isUpperCase() -> bool {
+    let upper = "HELLO"
+    let mixed = "Hello"
+    let a = upper.isUpperCase()
+    let b = mixed.isUpperCase()
+    return a
+}
+
+fn test_splitByWords() -> string[] {
+    let s = "hello  world\ttest"
+    return s.splitByWords()
+}
+
+fn test_cstr() -> uint[] {
+    let s = "hello"
+    return s.cstr()
+}
+
+// ============================================================================
+// Binary String Operations (Mode 1 — 1 register arg)
+// ============================================================================
+
+fn test_at() -> string {
+    let s = "hello"
+    let idx: uint = 1
+    return s.at(idx)
+}
+
+fn test_charCodeAt() -> uint {
+    let s = "ABC"
+    let idx: uint = 0
+    return s.charCodeAt(idx)
+}
+
+fn test_indexOf() -> uint {
+    let s = "hello world"
+    let needle = "world"
+    return s.indexOf(needle)
+}
+
+fn test_lastIndexOf() -> uint {
+    let s = "hello world hello"
+    let needle = "hello"
+    return s.lastIndexOf(needle)
+}
+
+fn test_contains() -> bool {
+    let s = "hello world"
+    let sub = "lo wo"
+    return s.contains(sub)
+}
+
+fn test_startsWith() -> bool {
+    let s = "hello world"
+    let prefix = "hello"
+    return s.startsWith(prefix)
+}
+
+fn test_endsWith() -> bool {
+    let s = "hello world"
+    let suffix = "world"
+    return s.endsWith(suffix)
+}
+
+fn test_split() -> string[] {
+    let s = "a,b,c,d"
+    let sep = ","
+    return s.split(sep)
+}
+
+fn test_repeat() -> string {
+    let s = "ab"
+    let n: uint = 3
+    return s.repeat(n)
+}
+
+fn test_compareTo() -> int {
+    let a = "apple"
+    let b = "banana"
+    return a.compareTo(b)
+}
+
+fn test_count() -> uint {
+    let s = "hello world hello"
+    let sub = "hello"
+    return s.count(sub)
+}
+
+fn test_remove() -> string {
+    let s = "hello world"
+    let chars = "lo"
+    return s.remove(chars)
+}
+
+fn test_substr() -> string {
+    let s = "hello world"
+    let start: uint = 6
+    return s.substr(start)
+}
+
+fn test_truncate() -> string {
+    let s = "hello world this is long"
+    let maxLen: uint = 10
+    return s.truncate(maxLen)
+}
+
+fn test_join() -> string {
+    let sep = ","
+    let parts: string[] = ["a", "b", "c"]
+    return sep.join(parts)
+}
+
+// ============================================================================
+// Binary Ops with Immediate (Mode 2 — integer literal arg)
+// ============================================================================
+
+fn test_at_imm() -> string {
+    let s = "hello"
+    // Literal 0 should use Mode 2 (immediate)
+    return s.at(0)
+}
+
+fn test_charCodeAt_imm() -> uint {
+    let s = "ABC"
+    return s.charCodeAt(0)
+}
+
+fn test_repeat_imm() -> string {
+    let s = "xy"
+    return s.repeat(4)
+}
+
+fn test_substr_imm() -> string {
+    let s = "hello world"
+    return s.substr(6)
+}
+
+fn test_truncate_imm() -> string {
+    let s = "hello world this is long"
+    return s.truncate(8)
+}
+
+// ============================================================================
+// Binary Ops with Const Pool (Mode 3 — string literal arg)
+// ============================================================================
+
+fn test_indexOf_const() -> uint {
+    let s = "hello world"
+    return s.indexOf("world")
+}
+
+fn test_lastIndexOf_const() -> uint {
+    let s = "hello world hello"
+    return s.lastIndexOf("hello")
+}
+
+fn test_contains_const() -> bool {
+    let s = "hello world"
+    return s.contains("lo wo")
+}
+
+fn test_startsWith_const() -> bool {
+    let s = "hello world"
+    return s.startsWith("hello")
+}
+
+fn test_endsWith_const() -> bool {
+    let s = "hello world"
+    return s.endsWith("world")
+}
+
+fn test_split_const() -> string[] {
+    let s = "a-b-c"
+    return s.split("-")
+}
+
+fn test_compareTo_const() -> int {
+    let s = "hello"
+    return s.compareTo("hello")
+}
+
+fn test_count_const() -> uint {
+    let s = "abcabcabc"
+    return s.count("abc")
+}
+
+fn test_remove_const() -> string {
+    let s = "hello world"
+    return s.remove("o")
+}
+
+// ============================================================================
+// UTF-8 Multi-Byte Character Tests
+// ============================================================================
+
+fn test_utf8_length() -> uint {
+    // Emoji: each is 1 codepoint but 4 bytes
+    let emoji = "\u{1F389}\u{1F38A}"
+    return emoji.length()
+}
+
+fn test_utf8_bytesLength() -> uint {
+    // 2 emoji * 4 bytes each = 8 bytes
+    let emoji = "\u{1F389}\u{1F38A}"
+    return emoji.bytesLength()
+}
+
+fn test_utf8_at() -> string {
+    let s = "A\u{1F389}B"
+    let idx: uint = 1
+    // Should return the party popper emoji
+    return s.at(idx)
+}
+
+fn test_utf8_reverse() -> string {
+    // Reverse should correctly handle multi-byte characters
+    let s = "AB\u{1F389}"
+    return s.reverse()
+}
+
+fn test_utf8_toLowerCase() -> string {
+    // Greek uppercase sigma -> lowercase sigma
+    let greek = "\u{03A3}\u{039F}\u{03A6}\u{0399}\u{0391}"
+    return greek.toLowerCase()
+}
+
+fn test_utf8_toUpperCase() -> string {
+    let greek = "\u{03C3}\u{03BF}\u{03C6}\u{03B9}\u{03B1}"
+    return greek.toUpperCase()
+}
+
+fn test_utf8_isAlpha() -> bool {
+    // Chinese characters are alphabetic in Unicode
+    let chinese = "\u{4F60}\u{597D}"
+    return chinese.isAlpha()
+}
+
+fn test_utf8_contains() -> bool {
+    let s = "Hello \u{1F30D} World"
+    let needle = "\u{1F30D}"
+    return s.contains(needle)
+}
+
+fn test_utf8_indexOf() -> uint {
+    let s = "AB\u{1F389}CD"
+    let needle = "CD"
+    // CD starts at codepoint index 3
+    return s.indexOf(needle)
+}
+
+fn test_utf8_split() -> string[] {
+    // Split with emoji separator
+    let s = "hello\u{2764}world\u{2764}test"
+    let sep = "\u{2764}"
+    return s.split(sep)
+}
+
+fn test_utf8_trim() -> string {
+    // Non-breaking space U+00A0 is also whitespace
+    let s = " \u{00A0}hello\u{00A0} "
+    return s.trim()
+}
+
+fn test_utf8_charCodeAt() -> uint {
+    // Party popper emoji U+1F389 = codepoint 127881
+    let s = "\u{1F389}"
+    let idx: uint = 0
+    return s.charCodeAt(idx)
+}
+
+fn test_utf8_isEmpty() -> bool {
+    let empty = ""
+    let emoji = "\u{1F389}"
+    let a = empty.isEmpty()
+    let b = emoji.isEmpty()
+    return a
+}
+
+fn test_utf8_repeat() -> string {
+    let s = "\u{2764}"
+    let n: uint = 3
+    return s.repeat(n)
+}
+
+fn test_utf8_count() -> uint {
+    let s = "\u{2764}hello\u{2764}world\u{2764}"
+    let heart = "\u{2764}"
+    return s.count(heart)
+}
+
+fn test_utf8_isValidUtf8() -> bool {
+    let s = "Hello \u{1F30D} \u{4F60}\u{597D}"
+    return s.isValidUtf8()
+}
+
+fn test_utf8_clone() -> string {
+    let s = "\u{1F389}\u{1F38A}\u{1F38B}"
+    return s.clone()
+}
+
+fn test_utf8_concat() -> string {
+    let a = "Hello "
+    let b = "\u{1F30D}"
+    return a.cat(b)
+}
+
+fn test_utf8_startsWith_const() -> bool {
+    let s = "\u{1F389}hello"
+    return s.startsWith("\u{1F389}")
+}
+
+fn test_utf8_endsWith_const() -> bool {
+    let s = "hello\u{1F389}"
+    return s.endsWith("\u{1F389}")
+}
+
+// ============================================================================
+// Mixed: string literals used directly (tests constant folding path)
+// ============================================================================
+
+fn test_literal_length() -> uint {
+    return "hello".length()
+}
+
+fn test_literal_contains() -> bool {
+    return "hello world".contains("world")
+}
+
+fn test_literal_toUpperCase() -> string {
+    return "hello".toUpperCase()
+}
+
+fn test_literal_isEmpty() -> bool {
+    return "".isEmpty()
+}
+
+// ============================================================================
+// Main entry point — call all tests
+// ============================================================================
+
+fn main() -> uint {
+    // --- Unary ops ---
+    let len = test_length()
+    io.println_u64(len)
+
+    let blen = test_bytesLength()
+    io.println_u64(blen)
+
+    let lower = test_toLowerCase()
+    io.println_str(lower)
+
+    let upper = test_toUpperCase()
+    io.println_str(upper)
+
+    let cap = test_capitalize()
+    io.println_str(cap)
+
+    let trimmed = test_trim()
+    io.println_str(trimmed)
+
+    let trimStart = test_trimStart()
+    io.println_str(trimStart)
+
+    let trimEnd = test_trimEnd()
+    io.println_str(trimEnd)
+
+    let empty = test_isEmpty()
+    let blank = test_isBlank()
+
+    let rev = test_reverse()
+    io.println_str(rev)
+
+    let cloned = test_clone()
+    io.println_str(cloned)
+
+    let bytes = test_toBytes()
+
+    let parsed_int = test_toInt()
+    io.println_i64(parsed_int)
+
+    let parsed_uint = test_toUInt()
+    io.println_u64(parsed_uint)
+
+    let parsed_float = test_toFloat()
+    io.println_f64(parsed_float)
+
+    let parsed_bool = test_toBool()
+
+    let hash = test_hashCode()
+    io.println_u64(hash)
+
+    let valid_utf8 = test_isValidUtf8()
+
+    let swapped = test_swapCase()
+    io.println_str(swapped)
+
+    let titled = test_toTitleCase()
+    io.println_str(titled)
+
+    let alpha = test_isAlpha()
+    let numeric = test_isNumeric()
+    let alnum = test_isAlphaNumeric()
+    let is_lower = test_isLowerCase()
+    let is_upper = test_isUpperCase()
+
+    let words = test_splitByWords()
+
+    let cstring = test_cstr()
+
+    // --- Binary ops (register) ---
+    let ch = test_at()
+    io.println_str(ch)
+
+    let code = test_charCodeAt()
+    io.println_u32(code)
+
+    let idx = test_indexOf()
+    io.println_u64(idx)
+
+    let lidx = test_lastIndexOf()
+    io.println_u64(lidx)
+
+    let has = test_contains()
+
+    let sw = test_startsWith()
+    let ew = test_endsWith()
+
+    let parts = test_split()
+
+    let repeated = test_repeat()
+    io.println_str(repeated)
+
+    let cmp = test_compareTo()
+    io.println_i64(cmp)
+
+    let cnt = test_count()
+    io.println_u64(cnt)
+
+    let removed = test_remove()
+    io.println_str(removed)
+
+    let sub = test_substr()
+    io.println_str(sub)
+
+    let trunc = test_truncate()
+    io.println_str(trunc)
+
+    let joined = test_join()
+    io.println_str(joined)
+
+    // --- Binary ops (immediate) ---
+    let at0 = test_at_imm()
+    io.println_str(at0)
+
+    let code0 = test_charCodeAt_imm()
+    io.println_u32(code0)
+
+    let rep4 = test_repeat_imm()
+    io.println_str(rep4)
+
+    let sub6 = test_substr_imm()
+    io.println_str(sub6)
+
+    let trunc8 = test_truncate_imm()
+    io.println_str(trunc8)
+
+    // --- Binary ops (const pool) ---
+    let idx_c = test_indexOf_const()
+    io.println_u64(idx_c)
+
+    let lidx_c = test_lastIndexOf_const()
+    io.println_u64(lidx_c)
+
+    let has_c = test_contains_const()
+    let sw_c = test_startsWith_const()
+    let ew_c = test_endsWith_const()
+
+    let parts_c = test_split_const()
+
+    let cmp_c = test_compareTo_const()
+    io.println_i64(cmp_c)
+
+    let cnt_c = test_count_const()
+    io.println_u64(cnt_c)
+
+    let rem_c = test_remove_const()
+    io.println_str(rem_c)
+
+    // --- UTF-8 tests ---
+    let u8_len = test_utf8_length()
+    io.println_u64(u8_len)
+
+    let u8_blen = test_utf8_bytesLength()
+    io.println_u64(u8_blen)
+
+    let u8_at = test_utf8_at()
+    io.println_str(u8_at)
+
+    let u8_rev = test_utf8_reverse()
+    io.println_str(u8_rev)
+
+    let u8_lower = test_utf8_toLowerCase()
+    io.println_str(u8_lower)
+
+    let u8_upper = test_utf8_toUpperCase()
+    io.println_str(u8_upper)
+
+    let u8_alpha = test_utf8_isAlpha()
+    let u8_has = test_utf8_contains()
+
+    let u8_idx = test_utf8_indexOf()
+    io.println_u64(u8_idx)
+
+    let u8_parts = test_utf8_split()
+
+    let u8_trim = test_utf8_trim()
+    io.println_str(u8_trim)
+
+    let u8_code = test_utf8_charCodeAt()
+    io.println_u32(u8_code)
+
+    let u8_empty = test_utf8_isEmpty()
+
+    let u8_rep = test_utf8_repeat()
+    io.println_str(u8_rep)
+
+    let u8_cnt = test_utf8_count()
+    io.println_u64(u8_cnt)
+
+    let u8_valid = test_utf8_isValidUtf8()
+
+    let u8_clone = test_utf8_clone()
+    io.println_str(u8_clone)
+
+    let u8_cat = test_utf8_concat()
+    io.println_str(u8_cat)
+
+    let u8_sw = test_utf8_startsWith_const()
+    let u8_ew = test_utf8_endsWith_const()
+
+    // --- Literals ---
+    let lit_len = test_literal_length()
+    io.println_u64(lit_len)
+
+    let lit_has = test_literal_contains()
+
+    let lit_up = test_literal_toUpperCase()
+    io.println_str(lit_up)
+
+    let lit_empty = test_literal_isEmpty()
+
+    return 0
+}
+
+// ============================================================================
+// NOT SUPPORTED YET — 2+ arg overloads, regex, encoding
+// These fall through to the builtin_ FFI call path.
+// Uncomment when FFI implementations are available.
+// ============================================================================
+
+// --- 2-arg substring/slice ---
+// fn test_substring() -> string {
+//     let s = "hello world"
+//     return s.substring(1, 4)
+// }
+//
+// fn test_substr_with_length() -> string {
+//     let s = "hello world"
+//     return s.substr(1, 3)
+// }
+//
+// fn test_slice() -> string {
+//     let s = "hello world"
+//     return s.slice(1, 4)
+// }
+
+// --- Replacement (2-arg) ---
+// fn test_replace() -> string {
+//     let s = "hello world"
+//     return s.replace("world", "universe")
+// }
+//
+// fn test_replaceAll() -> string {
+//     let s = "hello world hello"
+//     return s.replaceAll("hello", "hi")
+// }
+//
+// fn test_replaceFirst() -> string {
+//     let s = "aabbcc"
+//     return s.replaceFirst("b", "X")
+// }
+//
+// fn test_replaceLast() -> string {
+//     let s = "aabbcc"
+//     return s.replaceLast("b", "X")
+// }
+
+// --- Padding (2-arg in prototype) ---
+// fn test_padStart() -> string {
+//     let s = "5"
+//     return s.padStart(3, "0")
+// }
+//
+// fn test_padEnd() -> string {
+//     let s = "5"
+//     return s.padEnd(3, "0")
+// }
+
+// --- Split with limit ---
+// fn test_split_limit() -> string[] {
+//     let s = "a,b,c,d"
+//     return s.split(",", 2)
+// }
+
+// --- Search with position (2-arg overloads) ---
+// fn test_indexOf_pos() -> uint {
+//     let s = "hello world hello"
+//     return s.indexOf("hello", 5)
+// }
+//
+// fn test_lastIndexOf_pos() -> uint {
+//     let s = "hello world hello"
+//     return s.lastIndexOf("hello", 10)
+// }
+//
+// fn test_startsWith_pos() -> bool {
+//     let s = "hello world"
+//     return s.startsWith("world", 6)
+// }
+//
+// fn test_endsWith_len() -> bool {
+//     let s = "hello world"
+//     return s.endsWith("hello", 5)
+// }
+//
+// fn test_contains_pos() -> bool {
+//     let s = "hello world"
+//     return s.contains("world", 6)
+// }
+
+// --- Regex operations ---
+// fn test_matches() -> bool {
+//     let s = "hello123"
+//     return s.matches("[a-z]+[0-9]+")
+// }
+//
+// fn test_search() -> string {
+//     let s = "hello123world"
+//     return s.search("[0-9]+")
+// }
+//
+// fn test_replacePattern() -> string {
+//     let s = "hello123world456"
+//     return s.replacePattern("[0-9]+", "X")
+// }
+//
+// fn test_extractAll() -> string[] {
+//     let s = "hello123world456"
+//     return s.extractAll("[0-9]+")
+// }
+//
+// fn test_splitByPattern() -> string[] {
+//     let s = "hello123world456test"
+//     return s.splitByPattern("[0-9]+")
+// }
+
+// --- Encoding operations ---
+// fn test_toBase64() -> string {
+//     let s = "hello"
+//     return s.toBase64()
+// }
+//
+// fn test_fromBase64() -> string {
+//     let s = "aGVsbG8="
+//     return s.fromBase64()
+// }
+//
+// fn test_urlEncode() -> string {
+//     let s = "hello world"
+//     return s.urlEncode()
+// }
+//
+// fn test_urlDecode() -> string {
+//     let s = "hello%20world"
+//     return s.urlDecode()
+// }
+//
+// fn test_htmlEncode() -> string {
+//     let s = "<div>"
+//     return s.htmlEncode()
+// }
+//
+// fn test_htmlDecode() -> string {
+//     let s = "&lt;div&gt;"
+//     return s.htmlDecode()
+// }
+
+// --- Unicode normalization ---
+// fn test_normalize() -> string {
+//     let s = "caf\u{0065}\u{0301}"
+//     return s.normalize("NFC")
+// }
+
+// --- Advanced multi-arg operations ---
+// fn test_truncate_suffix() -> string {
+//     let s = "hello world this is long"
+//     return s.truncate(8, "~")
+// }
+//
+// fn test_filter() -> string {
+//     let s = "hello123world"
+//     return s.filter("helo")
+// }
+//
+// fn test_indent_spaces() -> string {
+//     let s = "line1\nline2"
+//     return s.indent(2)
+// }
+//
+// fn test_indent_prefix() -> string {
+//     let s = "line1\nline2"
+//     return s.indent(">> ")
+// }
+//
+// fn test_dedent() -> string {
+//     let s = "  line1\n  line2"
+//     return s.dedent()
+// }
+
+// --- Trim with chars (1-arg but different overload) ---
+// fn test_trim_chars() -> string {
+//     let s = "...hello..."
+//     return s.trim(".")
+// }
+//
+// fn test_trimStart_chars() -> string {
+//     let s = "...hello..."
+//     return s.trimStart(".")
+// }
+//
+// fn test_trimEnd_chars() -> string {
+//     let s = "...hello..."
+//     return s.trimEnd(".")
+// }
+
+// --- Comparison variants ---
+// fn test_compareToIgnoreCase() -> int {
+//     let s = "Hello"
+//     return s.compareToIgnoreCase("hello")
+// }
+//
+// fn test_equals() -> bool {
+//     let s = "hello"
+//     return s.equals("hello")
+// }
+//
+// fn test_equalsIgnoreCase() -> bool {
+//     let s = "Hello"
+//     return s.equalsIgnoreCase("hello")
+// }
+
+// --- Conversion variants ---
+// fn test_toUtf16() -> uint[] {
+//     let s = "hello"
+//     return s.toUtf16()
+// }
+//
+// fn test_toUtf32() -> uint[] {
+//     let s = "hello"
+//     return s.toUtf32()
+// }
+//
+// fn test_buffer() -> uint[] {
+//     let s = "hello"
+//     return s.bytes()
+// }
+
+// --- Split variants ---
+// fn test_splitByLines() -> string[] {
+//     let s = "hello\nworld\r\ntest"
+//     return s.splitByLines()
+// }
+//
+// fn test_splitByChars() -> string[] {
+//     let s = "hello"
+//     return s.splitByChars()
+// }
+//
+// fn test_splitByBytes() -> uint[] {
+//     let s = "hello"
+//     return s.splitByBytes()
+// }
+
+// --- Negative indexing ---
+// fn test_nat() -> string {
+//     let s = "hello"
+//     return s.nat(1)
+// }

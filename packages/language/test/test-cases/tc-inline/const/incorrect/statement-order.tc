@@ -1,0 +1,189 @@
+// Spec 3.7: "These obligations are discharged at each call against the actual arguments." A lambda or
+// nested function runs where it is called, and from where it is given away: what its body stores
+// counts from there, and its body is judged against what its maker stored before.
+type St = struct { n: int }
+type Ticker = class {
+    let s: St
+    let r: fn(*St) -> St
+    mut fn init(mut *r: fn(*St) -> St) { this.s = {n: 0}  this.r = r }
+    fn *tick() -> void { this.s = this.r(this.s) }
+    fn set(*s: St) -> void { this.s = s }
+}
+type Cb = class {
+    let f: fn() -> void
+    mut fn init(mut *f: fn() -> void) { this.f = f }
+    fn go() -> void { this.f() }
+}
+type Runner = interface { fn run(mut f: fn() -> void) -> void  fn again() -> void }
+fn run(mut f: fn() -> void) -> void { f() }
+
+// what a called lambda stored
+fn called() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn() -> void { st.set(seen) }
+    st.tick()
+    k()
+    st.tick()
+}
+fn throughAnotherName() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn() -> void { st.set(seen) }
+    let other = k
+    st.tick()
+    other()
+    st.tick()
+}
+fn nestedFunction() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    fn k() -> void { st.set(seen) }
+    st.tick()
+    k()
+    st.tick()
+}
+fn withItsArgument() -> void {
+    let seen: St = {n: 0}
+    let other: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn(x: St) -> void { st.set(x) }
+    k(other)
+    st.tick()
+    k(seen)
+    st.tick()
+}
+fn inOneArm(c: bool) -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn() -> void { st.set(seen) }
+    if c { k() }
+    st.tick()
+}
+fn byAnotherLambda() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn() -> void { st.set(seen) }
+    let j = fn() -> void { k() }
+    j()
+    st.tick()
+}
+
+// what a lambda that was given away may store
+fn passed() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn() -> void { st.set(seen) }
+    run(k)
+    st.tick()
+}
+fn keptInAnObject() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn() -> void { st.set(seen) }
+    let c = new Cb(k)
+    c.go()
+    st.tick()
+}
+fn keptInAStruct() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn() -> void { st.set(seen) }
+    let h = {f: k}
+    h.f()
+    st.tick()
+}
+fn keptInAnArray() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn() -> void { st.set(seen) }
+    let h = [k]
+    h[0u]()
+    st.tick()
+}
+fn givenToUnseenCode(mut r: Runner) -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    st.tick()
+    r.run(fn() -> void { st.set(seen) })
+    st.tick()
+}
+
+// a body judged against what its maker stored before it runs
+fn storedBeforeTheCall() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn() -> void {
+        st.tick()
+    }
+    st.set(seen)
+    k()
+}
+fn returnedAfterTheStore() -> fn() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    let k = fn() -> void {
+        st.tick()
+    }
+    st.set(seen)
+    return k
+}
+fn givenBeforeTheStore(mut r: Runner) -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(*s: St) -> St { seen.n = seen.n + 1  return s })
+    r.run(fn() -> void {
+        st.tick()
+    })
+    st.set(seen)
+    r.again()
+}
+fn calledTwice() -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(s: St) -> St { seen.n = seen.n + 1  return seen })
+    let k = fn() -> void {
+        st.tick()
+    }
+    k()
+    k()
+}
+fn givenAwayMayRunTwice(mut r: Runner) -> void {
+    let seen: St = {n: 0}
+    let st = new Ticker(fn(s: St) -> St { seen.n = seen.n + 1  return seen })
+    r.run(fn() -> void {
+        st.tick()
+    })
+}
+
+// a function value an operator of unseen code returned, called with what unseen code was given
+type Source = interface {
+    fn +(k: int) -> fn(*St) -> St
+    fn [](k: int) -> fn(*St) -> St
+}
+fn givenToUnseenCodeFirst(mut h: Source) -> int {
+    let s: St = {n: 0}
+    let r = h + 1
+    let a = r(s)
+    let b = h[0](s)
+    return a.n + b.n
+}
+
+// a write is judged at its place: after the store, after the name was given another object
+type Box = class {
+    let item: St
+    mut fn init() { this.item = {n: 0} }
+    fn keep(*s: St) -> void { this.item = s }
+    fn bump() -> void { this.item.n = this.item.n + 1 }
+}
+fn storeThenWrite(p: St) -> void {
+    let b = new Box()
+    b.bump()
+    b.keep(p)
+    b.bump()
+}
+fn nameTakenLater(p: St) -> void {
+    let x: St = {n: 0}
+    x.n = 1
+    x = p
+    /// @Error(TCE481)
+    x.n = 2
+}

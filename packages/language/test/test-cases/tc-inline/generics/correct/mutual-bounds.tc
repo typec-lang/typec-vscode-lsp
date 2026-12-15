@@ -1,0 +1,20 @@
+// Bounds that name each other (2.6.2): a type parameter used inside its own bound, or inside
+// the bound of a parameter of the same list, carries its bound.
+type GoodA<X, Y> = interface { fn next() -> Y, fn bad() -> string, fn own() -> X }
+type Back<X> = interface { fn next() -> X, fn bad() -> string }
+type CheckedCycle = interface { fn next() -> CheckedCycle, fn bad() -> string }
+type Alternatives<T, U> = interface { fn left() -> T, fn right() -> U }
+type EitherCandidate = interface { fn left() -> CheckedCycle, fn right() -> CheckedCycle }
+fn delayedGood<T: GoodA<T, U>, U: Back<T>>(*value: Alternatives<T, U>) -> EitherCandidate = value
+fn onlyRight<T: GoodA<T, U>, U: Back<T>>(*value: U, witness: T) -> CheckedCycle = value
+
+// A class's type parameter and the function's share a name: the class's arguments are
+// substituted once, so `init(v: T[])` takes `[]` (2.9.16, 3.4.3).
+type Box<T> = class {
+    let v: T
+    mut fn init(*v: T) { this.v = v }
+}
+fn inferred<T>(x: int) = new Box<T[]>([])
+fn inferredOther<U>(x: int) = new Box<U[]>([])
+
+fn main() -> int = 0

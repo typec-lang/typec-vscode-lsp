@@ -1,0 +1,24 @@
+// Objects a callee made apart, and writes after the reading process ended (3.10.1, 3.10.2).
+type St = struct { n: int }
+fn worker(xs: St[]) -> int = xs.length as int
+fn two(mut a: St[], mut b: St[]) -> void { let n: St = {n: 0}  a.push(n)  b.push(n) }
+fn apartTwo(mut a: St[], mut b: St[]) -> void { a.push({n: 0})  b.push({n: 0}) }
+
+fn madeApart() -> void {
+    let xs: St[] = []
+    let ys: St[] = []
+    apartTwo(xs, ys)
+    let h = spawn worker(xs)
+    ys[0u].n = 1
+    h.await()
+}
+fn madeInBothAfterTheEnd() -> void {
+    let xs: St[] = []
+    let ys: St[] = []
+    two(xs, ys)
+    let h = spawn worker(xs)
+    ys.push({n: 4})
+    h.await()
+    ys[0u].n = 2
+}
+fn main() -> int = 0

@@ -1,0 +1,42 @@
+from std.io import printlnNum
+
+// Struct with uint flag (0 or 1) and uint value through channel.
+// Producer sends 100 structs: flag=1 when i is even, flag=0 when odd.
+// Consumer sums values only where flag == 1 (i.e., even indices).
+// Even indices 0..99: 0, 2, 4, ..., 98 — that is 50 values.
+// Sum of even numbers 0..98 = 2*(0+1+2+...+49) = 2*1225 = 2450
+
+fn producer(ch: channel<{flag: uint, value: uint}>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        let f: uint = 0
+        if i % 2 == 0 {
+            f = 1
+        }
+        ch.send({flag: f, value: i})
+    }
+}
+
+fn consumer(ch: channel<{flag: uint, value: uint}>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        if val.flag == 1 {
+            sum = sum + val.value
+        }
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<{flag: uint, value: uint}>(64)
+    let count: uint = 100
+
+    spawn producer(ch, count)
+    let p = spawn consumer(ch, count)
+    let (result, status) = p.await()
+
+    // Expected: 2450
+    printlnNum(result)
+
+    return 0
+}

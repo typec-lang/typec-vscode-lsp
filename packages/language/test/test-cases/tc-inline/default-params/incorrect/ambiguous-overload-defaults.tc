@@ -1,0 +1,8 @@
+// Test: Ambiguous overloads due to default parameters
+
+fn foo(a: uint) -> void {
+}
+
+/// @Error(TCE453): Ambiguous function overload
+fn foo(a: uint, b: uint = 0) -> void {
+}

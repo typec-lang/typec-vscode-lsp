@@ -1,0 +1,15 @@
+/**
+ * 2.9.15: a nullable function value is not called with `()` [call.nullable-callee, TCE361];
+ * `f?(…)` on a value that cannot be null is a warning [call.unnecessary-optional, TCW042];
+ * an optional call of a void function has type void and cannot be stored [TCE334]. Nearest
+ * legal forms: calls/correct/optional-calls.tc.
+ */
+fn check(h: (fn(x: int) -> int)?, g: fn(x: int) -> int, v: (fn(x: int) -> void)?) -> int {
+    /// @Error(TCE361)[12:16]: A nullable function value of type '(fn(x: int) -> int)?' cannot be called with '()'
+    let a = h(1)
+    /// @Warning(TCW042)[12:17]: Unnecessary optional call: 'fn(x: int) -> int' cannot be null
+    let b = g?(1)
+    /// @Error(TCE334)[12:17]: 'void' has no value - it cannot be bound to a name.
+    let c = v?(1)
+    return b
+}

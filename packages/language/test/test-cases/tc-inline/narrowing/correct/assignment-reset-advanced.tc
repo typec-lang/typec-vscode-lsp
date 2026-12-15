@@ -1,0 +1,33 @@
+/// Test advanced assignment reset scenarios
+
+type Box = class {
+    let value: uint = 0
+}
+
+fn getBox() -> Box? {
+    return new Box()
+}
+
+/// Assignment between two narrowing scopes resets narrowing
+fn testAssignmentResetBetweenIfs() -> void {
+    let x: Box? = new Box()
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+    }
+    x = getBox()
+    // After assignment, x is back to Box? even though it was narrowed before
+    /// @Type(x): Box?
+    let const b = x
+}
+
+/// Assignment inside a nested scope doesn't affect outer early-exit narrowing
+/// (but reaching the assignment means the early exit didn't happen)
+fn testNarrowingAfterConditionalAssignment(x: Box?) -> void {
+    if x == null {
+        return
+    }
+    // x is narrowed to Box here
+    /// @Type(x): Box
+    let const y = x
+}

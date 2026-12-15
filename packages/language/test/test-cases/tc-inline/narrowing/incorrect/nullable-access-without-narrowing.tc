@@ -1,0 +1,51 @@
+/// Test that nullable access errors still occur outside narrowing scope
+
+type Box = class {
+    let value: uint = 0
+    fn getValue() -> uint { return this.value }
+}
+
+/// Accessing nullable without check should error
+fn testDirectNullableAccess(x: Box?) -> void {
+    /// @Error(TCE070)
+    let const v = x.getValue()
+}
+
+/// After if-without-else, nullable access should still error
+fn testAfterIfWithoutElse(x: Box?) -> void {
+    if x != null {
+        let const v = x.getValue()
+    }
+    // Outside: x is still Box?
+    /// @Error(TCE070)
+    let const v2 = x.getValue()
+}
+
+/// After while, nullable access should still error
+fn testAfterWhile(x: Box?) -> void {
+    while x != null {
+        let const v = x.getValue()
+        break
+    }
+    /// @Error(TCE070)
+    let const v2 = x.getValue()
+}
+
+/// After match arm, nullable access should still error
+fn testAfterMatch(x: Box?) -> void {
+    if x != null {
+        let const v = x.getValue()
+    }
+    /// @Error(TCE070)
+    let const v2 = x.getValue()
+}
+
+/// In else branch of != null check, value is null — accessing is error
+fn testElseBranchNullAccess(x: Box?) -> void {
+    if x != null {
+        let const v = x.getValue()
+    } else {
+        /// @Error(TCE070)
+        let const v2 = x.getValue()
+    }
+}

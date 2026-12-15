@@ -1,0 +1,54 @@
+// Test valid type declarations - should not report any errors
+
+// Different type names in module
+type Point = struct { x: uint, y: uint }
+type Vector = struct { x: f32, y: f32, z: f32 }
+type Color = uint
+
+// Types with different names in namespace
+namespace Math {
+    type Vector2D = struct { x: f32, y: f32 }
+    type Vector3D = struct { x: f32, y: f32, z: f32 }
+    type Matrix = struct { rows: uint, cols: uint }
+}
+
+// Same type name in different scopes is OK
+type Data = uint
+
+namespace Scope1 {
+    type Data = f32  // OK - different scope
+}
+
+namespace Scope2 {
+    type Data = string  // OK - different scope
+}
+
+// Same name in nested namespaces is OK
+namespace Outer {
+    type Value = uint
+    
+    namespace Inner {
+        type Value = f32  // OK - different scope
+    }
+}
+
+// Different types of declarations with unique names
+type SimpleType = uint
+type StructType = struct { field: uint }
+type UnionType<T: uint | f32> = struct { value: T }
+type FunctionType = fn(uint) -> uint
+type ArrayType = uint[]
+type NullableType = {x: uint}?
+
+// Generic types with same base name are OK if parameters differ
+type Container<T> = struct { value: T }
+type Result<T, E> = variant {
+    Ok(value: T),
+    Error(error: E)
+}
+
+// Type aliases with different names
+type Int = int
+type UInt = uint
+type Float = f32
+type String = string

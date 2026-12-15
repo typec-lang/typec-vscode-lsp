@@ -1,0 +1,113 @@
+// Test generic struct prototypes — T resolves inside prototype bodies
+// and return types substitute correctly for multiple instantiations
+
+type Pair<T> = struct {
+    first: T,
+    second: T
+}
+
+prototype Pair {
+    fn swap() -> Pair<T> {
+        return { first: this.second, second: this.first }
+    }
+
+    fn getFirst() -> T {
+        return this.first
+    }
+
+    fn withFirst(mut v: T) -> Pair<T> {
+        return { first: v, second: this.second }
+    }
+}
+
+type Wrapper<K, V> = struct {
+    key: K,
+    value: V
+}
+
+prototype Wrapper {
+    fn getKey() -> K {
+        return this.key
+    }
+
+    fn getValue() -> V {
+        return this.value
+    }
+
+    fn mapValue(mut newVal: V) -> Wrapper<K, V> {
+        return { key: this.key, value: newVal }
+    }
+}
+
+// ---- Operator constraints should propagate into prototype methods ----
+type Vec2<T || (T + T) -> T, (T * T) -> T> = struct {
+    x: T,
+    y: T
+}
+
+prototype Vec2 {
+    fn + (other: Vec2<T>) -> Vec2<T> {
+        return {
+            x: this.x + other.x,
+            y: this.y + other.y
+        }
+    }
+
+    fn dot(other: Vec2<T>) -> T {
+        return this.x * other.x + this.y * other.y
+    }
+}
+
+fn testVec2Ops() {
+    let a: Vec2<f32> = { x: 1.0f, y: 2.0f }
+    let b: Vec2<f32> = { x: 3.0f, y: 4.0f }
+
+    /// @Type(sum): Vec2<f32>
+    let sum = a + b
+
+    /// @Type(d): f32
+    let d = a.dot(b)
+}
+
+fn main() -> void {
+    // ---- Pair<uint> instantiation ----
+    let p1: Pair<uint> = { first: 1, second: 2 }
+
+    /// @Type(swapped1): Pair<uint>
+    let swapped1 = p1.swap()
+
+    /// @Type(f1): uint
+    let f1 = p1.getFirst()
+
+    // Method with generic parameter
+    /// @Type(replaced1): Pair<uint>
+    let replaced1 = p1.withFirst(99)
+
+    // ---- Pair<string> instantiation — different type args, no conflict ----
+    let p2: Pair<string> = { first: "hello", second: "world" }
+
+    /// @Type(swapped2): Pair<string>
+    let swapped2 = p2.swap()
+
+    /// @Type(f2): string
+    let f2 = p2.getFirst()
+
+    // ---- Method chaining with generic prototype ----
+    /// @Type(chained): Pair<uint>
+    let chained = p1.swap().swap()
+
+    /// @Type(chainedFirst): uint
+    let chainedFirst = p1.swap().getFirst()
+
+    // ---- Wrapper<string, uint> — multi-param generic ----
+    let w: Wrapper<string, uint> = { key: "age", value: 30 }
+
+    /// @Type(k): string
+    let k = w.getKey()
+
+    /// @Type(v): uint
+    let v = w.getValue()
+
+    /// @Type(mapped): Wrapper<string, uint>
+    let mapped = w.mapValue(42)
+}

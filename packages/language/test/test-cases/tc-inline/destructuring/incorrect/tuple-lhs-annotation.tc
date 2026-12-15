@@ -1,0 +1,12 @@
+// A tuple destructuring takes no type annotation: a tuple is not a type outside a
+// function's result (2.4.1, 2.5.7, tuple.misplaced-type).
+
+fn pair() -> (uint, uint) {
+    return (13u, 29u)
+}
+
+fn tupleLhsAnnotation() -> uint {
+    /// @Error(TCE499): A tuple destructuring takes no type annotation
+    let (a, b): uint = pair()
+    return a + b
+}

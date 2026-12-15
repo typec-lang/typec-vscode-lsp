@@ -1,0 +1,34 @@
+/**
+ * index.too-many (2.9.14): an array takes one index, a string one or two, and a
+ * class's `[]` the count its operator declares; a call with too few indices for a
+ * custom operator is reported under the same code. `arr[-1u, 0u]` gives one
+ * reverse distance and an extra index: only the count is reported.
+ */
+type Grid = class {
+    let cells: int[]
+    mut fn init() { this.cells = [0, 0, 0, 0] }
+    fn [](row: uint, col: uint) -> int { return this.cells[row * 2u + col] }
+    fn []=(row: uint, col: uint, value: int) -> void { this.cells[row * 2u + col] = value }
+}
+
+fn main() {
+    let arr = [10, 20, 30]
+    /// @Error(TCE151)[12:24]: Arrays only support single index access, but 2 indices were provided
+    let a = arr[-1u, 0u]
+    /// @Error(TCE151)[12:23]: Arrays only support single index access, but 2 indices were provided
+    let b = arr[0u, 1u]
+    let s = "hello"
+    /// @Error(TCE151)[12:25]: Strings take one index or two (a slice), but 3 indices were provided
+    let c = s[0u, 1u, 2u]
+    let g = new Grid()
+    /// @Error(TCE151)[12:17]: Class 'Grid' expects 2 index parameter(s), but got 1
+    let d = g[1u]
+    /// @Error(TCE151)[12:25]: Class 'Grid' expects 2 index parameter(s), but got 3
+    let e = g[1u, 1u, 1u]
+    /// @Error(TCE151)[4:13]: Class 'Grid' expects 2 index parameter(s), but got 1
+    g[1u] = 3
+    let ok1 = g[1u, 1u]
+    g[1u, 1u] = 3
+    let ok2 = s[0u, 1u]
+    let ok3 = arr[-1u]
+}

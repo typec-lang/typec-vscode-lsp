@@ -1,0 +1,143 @@
+/// Exhaustive is-check narrowing tests
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+    fn purr() -> string { return "purrr" }
+}
+
+type Bird = class Animal {
+    fn speak() -> string { return "chirp" }
+    fn fly() -> string { return "flap" }
+}
+
+type Box = class {
+    let value: uint = 0
+}
+
+/// 1. Basic is check true branch
+fn testIsTrue(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    }
+}
+
+/// 2. Is check else branch (conservative)
+fn testIsElse(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    } else {
+        /// @Type(a): Animal
+        let const o = a
+    }
+}
+
+/// 3. Is check on nullable — narrows to checked type
+fn testIsOnNullable(x: Dog?) -> void {
+    if x is Dog {
+        /// @Type(x): Dog
+        let const d = x
+    }
+}
+
+/// 4. Is check on nullable interface
+fn testIsOnNullableInterface(x: Animal?) -> void {
+    if x is Cat {
+        /// @Type(x): Cat
+        let const c = x
+    }
+}
+
+/// 5. Chained else-if is checks
+fn testElseIfChain(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    } else if a is Cat {
+        /// @Type(a): Cat
+        let const c = a
+    } else if a is Bird {
+        /// @Type(a): Bird
+        let const b = a
+    }
+}
+
+/// 6. Is check with negation
+fn testIsNegated(a: Animal) -> void {
+    if !(a is Dog) {
+        /// @Type(a): Animal
+        let const o = a
+    } else {
+        /// @Type(a): Dog
+        let const d = a
+    }
+}
+
+/// 7. Is check early exit
+fn testIsEarlyExit(a: Animal) -> void {
+    if !(a is Dog) {
+        return
+    }
+    /// @Type(a): Dog
+    let const d = a
+}
+
+/// 8. Is check in while condition
+fn testIsInWhile(a: Animal) -> void {
+    while a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+        break
+    }
+}
+
+/// 9. Nested is checks (different types)
+fn testNestedIsDifferent(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    }
+    // Outside: back to original
+    /// @Type(a): Animal
+    let const x = a
+}
+
+/// 10. Is check on second param only
+fn testIsOnSecondParam(a: Animal, b: Animal) -> void {
+    if b is Cat {
+        /// @Type(a): Animal
+        let const x = a
+        /// @Type(b): Cat
+        let const y = b
+    }
+}
+
+/// 11. Is check + null check combined
+fn testIsAndNullCheck(x: Animal?) -> void {
+    if x != null {
+        /// @Type(x): Animal
+        let const a = x
+        if x is Dog {
+            /// @Type(x): Dog
+            let const d = x
+        }
+    }
+}
+
+/// 12. Is check with && null check
+fn testIsAndNullCheckCombined(x: Animal?) -> void {
+    if x != null && x is Dog {
+        /// @Type(x): Dog
+        let const d = x
+    }
+}

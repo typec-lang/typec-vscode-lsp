@@ -1,0 +1,89 @@
+// Test parameter mutability and contravariance
+
+
+// Interface method implementation must match mutability
+type Processor = interface {
+    fn transform(value: uint) -> uint
+}
+
+type MyProcessor = class  Processor {
+    fn transform(value: uint) -> uint {
+        let value1 = value * 2  // OK: can mutate
+        return value1
+    }
+}
+
+/// @Error(TCE007): but implementation parameter is mutable
+type BadProcessor = class Processor {
+    fn transform(mut value: uint) -> uint { 
+        return value * 2
+    }
+}
+
+// Member access through const parameters
+type Point = struct {
+    x: uint,
+    y: uint
+}
+
+
+// Class methods with parameter mutability
+type Counter = class {
+    let value: uint
+
+    mut fn init(v: uint) {
+        this.value = v
+    }
+
+    // Immutable parameter
+    fn increment(amount: uint) {
+        /// @Error(TCE191): Parameters are immutable by default
+        amount = 10  // ERROR: Cannot assign to immutable parameter
+        this.value = this.value + amount
+    }
+
+    // Mutable parameter
+    fn modify(mut amount: uint) {
+        amount = amount * 2  // OK: parameter is mutable
+        this.value = this.value + amount
+    }
+}
+
+fn main() {
+    // Basic parameter mutability
+    fn testImmutable(x: uint) {
+        /// @Error(TCE191): Parameters are immutable by default
+        x = 10  // ERROR: Cannot assign to immutable parameter
+    }
+
+    fn testMutable(mut x: uint) {
+        x = 10  // OK: parameter is mutable
+    }
+
+    // Contravariance: Read-only can be used where mutable is expected
+    let f1: fn(mut x: uint) -> uint = fn(x: uint) -> uint = x  // OK: read-only function assigned to mutable-param type
+
+    /// @Error(TCE006): expected immutable parameter, but got mutable parameter
+    let f2: fn(x: uint) -> uint = fn(mut x: uint) -> uint = x  // ERROR: mutable function assigned to read-only-param type
+
+    // Function types with multiple parameters
+    let f3: fn(mut x: uint, y: uint) -> uint = fn(x: uint, y: uint) -> uint = x + y  // OK: both read-only
+    /// @Error(TCE006): expected immutable parameter, but got mutable parameter
+    let f4: fn(mut x: uint, y: uint) -> uint = fn(mut x: uint, mut y: uint) -> uint = x + y  // ERROR: second param mutable
+    /// @Error(TCE006): expected immutable parameter, but got mutable parameter
+    let f5: fn(x: uint, mut y: uint) -> uint = fn(mut x: uint, y: uint) -> uint = x + y  // ERROR: first param mutable
+
+
+    // Overloads with different mutability are considered different signatures
+    fn proc(x: uint) -> uint = x        // Signature: process(uint)
+    fn proc(mut x: uint) -> uint = x    // Signature: process(mut uint) - DIFFERENT, both allowed
+
+
+    fn testConstParamMemberAccess(p: Point) {
+        p.x = 10  // ERROR: Cannot assign to member of const parameter
+    }
+
+    fn testMutParamMemberAccess(mut p: Point) {
+        p.x = 10  // OK: parameter is mutable
+    }
+}

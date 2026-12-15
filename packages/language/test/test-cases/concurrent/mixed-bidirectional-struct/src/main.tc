@@ -1,0 +1,45 @@
+from std.io import printlnNum
+
+// Two processes exchange structs bidirectionally.
+// A sends {x:i, y:0} to B, B sends {x:0, y:i} to A. 100 rounds.
+// A sums received y values, B sums received x values.
+// Both send their sums to result channel.
+// Expected: sum(0..99) + sum(0..99) = 4950 + 4950 = 9900.
+
+fn process_a(to_b: channel<{x: uint, y: uint}>, from_b: channel<{x: uint, y: uint}>, result: channel<uint>, rounds: uint) -> void {
+    let sum: uint = 0
+    foreach i in 0, rounds, 1 {
+        to_b.send({x: i, y: 0})
+        let (val, status) = from_b.recv()
+        sum = sum + val.y
+    }
+    result.send(sum)
+}
+
+fn process_b(from_a: channel<{x: uint, y: uint}>, to_a: channel<{x: uint, y: uint}>, result: channel<uint>, rounds: uint) -> void {
+    let sum: uint = 0
+    foreach i in 0, rounds, 1 {
+        let (val, status) = from_a.recv()
+        sum = sum + val.x
+        to_a.send({x: 0, y: i})
+    }
+    result.send(sum)
+}
+
+fn main() -> uint {
+    let a_to_b = channel<{x: uint, y: uint}>(16)
+    let b_to_a = channel<{x: uint, y: uint}>(16)
+    let result = channel<uint>(2)
+    let rounds: uint = 100
+
+    spawn process_a(a_to_b, b_to_a, result, rounds)
+    spawn process_b(a_to_b, b_to_a, result, rounds)
+
+    let (sum1, s1) = result.recv()
+    let (sum2, s2) = result.recv()
+
+    // Expected: 4950 + 4950 = 9900
+    printlnNum(sum1 + sum2)
+
+    return 0
+}

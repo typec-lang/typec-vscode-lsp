@@ -1,0 +1,68 @@
+/// Channels with struct element types:
+/// - Verify generic T substitution produces correct struct types
+/// - Struct-typed send/recv with proper type checking
+/// - Channels as struct fields (type annotations)
+from std.concurrent.primitives import ChannelStatus
+
+type Vec2 = struct {
+    x: f32,
+    y: f32
+}
+
+type Message = struct {
+    senderId: uint,
+    receiverId: uint,
+    body: string
+}
+
+fn sendVectors(ch: channel<Vec2>) -> void {
+    let v: Vec2 = {x: 1.0f, y: 2.0f}
+    ch.send(v)
+}
+
+fn recvMessage(ch: channel<Message>) -> void {
+    let (msg, status) = ch.recv()
+    if status != ChannelStatus.Ok { return }
+    /// @Type(msg): Message
+    let _m = msg
+    /// @Type(status): ChannelStatus
+    let _s = status
+}
+
+fn forwardMessage(input: receiver<Message>, output: sender<Message>) -> void {
+    let (msg, st) = input.recv()
+    if st != ChannelStatus.Ok { return }
+    output.send(msg)
+}
+
+fn main() {
+    // Struct-typed channels
+    /// @Type(vecCh): channel<Vec2>
+    let vecCh = channel<Vec2>()
+
+    /// @Type(msgCh): channel<Message>
+    let msgCh = channel<Message>(32)
+
+    // Send struct values
+    let v: Vec2 = {x: 3.0f, y: 4.0f}
+    vecCh.send(v)
+
+    // Recv produces the struct type
+    let (received, st) = vecCh.recv()
+    if st != ChannelStatus.Ok { return }
+    /// @Type(received): Vec2
+    let _r = received
+
+    // sender/receiver with struct types
+    /// @Type(ms): sender<Message>
+    let ms = msgCh.getSender()
+
+    /// @Type(mr): receiver<Message>
+    let mr = msgCh.getReceiver()
+
+    // Use in relay function
+    forwardMessage(mr, ms)
+
+    sendVectors(vecCh)
+    recvMessage(msgCh)
+}

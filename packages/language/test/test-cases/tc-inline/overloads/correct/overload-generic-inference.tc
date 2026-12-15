@@ -1,0 +1,30 @@
+// Test overload resolution with generic inference
+
+fn overloadedFn(a: uint) -> int {
+    return 0i
+}
+
+fn overloadedFn(a: int) -> int {
+    return 0i
+}
+
+fn map<U, V>(xs: U[], f: fn(a: U) -> V) -> V[] {
+    let result: V[] = []
+    result.resize(xs.length)
+    for let i = 0u; i < xs.length; i++ {
+        result[i] = f(xs[i])
+    }
+    return result
+}
+
+fn main() {
+    let c: uint[] = [1u, 2u, 3u]
+
+    // This should work now with constraint-based overload resolution
+    // Expected: U = uint (from c), V = int (from overloadedFn)
+    let d = map(c, fn(x: uint) -> int = overloadedFn(x))
+
+    // d should have type int[]
+    // To verify, try assigning to explicitly typed variable:
+    let e: int[] = d  // Should compile without error
+}

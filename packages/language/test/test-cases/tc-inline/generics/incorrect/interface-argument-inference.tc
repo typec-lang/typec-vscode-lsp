@@ -1,0 +1,19 @@
+// An interface parameter takes its type arguments from the methods of the class passed
+// for it (3.4.3); a class without them leaves the parameter undetermined.
+type I<T> = interface { fn get() -> T }
+type C = class I<string> { mut fn init() {} fn get() -> string = "ab" }
+type N = class I<int> { mut fn init() {} fn get() -> int = 1 }
+type P = class { mut fn init() {} }
+fn pair<T>(x: I<T>) -> T = x.get()
+fn both<T>(x: I<T>, y: I<T>) -> T = y.get()
+fn use() -> int {
+    let s: string = pair(new C())
+    /// @Error(TCE006)
+    let a: int = pair(new C())
+    /// @Error(TCE021)
+    let b = both(new C(), new N())
+    /// @Error(TCE021)
+    let c = pair(new P())
+    return s.length() as int
+}
+fn main() -> int = use()

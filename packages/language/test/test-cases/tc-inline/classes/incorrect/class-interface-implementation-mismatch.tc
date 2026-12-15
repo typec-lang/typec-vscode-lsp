@@ -1,0 +1,19 @@
+
+type Container<T> = interface {
+    fn slice(end: uint) -> Container<T>
+    fn slice(start: uint, end: uint) -> Container<T>
+}
+
+/// @Error(TCE007): Class must implement interface 
+type Array<T> = class Container<T> {
+    fn slice(end: uint) -> Array<T> {}
+    fn slice(start: uint, end: uint) -> string {}
+}
+
+
+// A child redeclaring an inherited requirement with a different result type is a
+// conflict, reported on the redeclaration, even when the result would fit (3.1.16).
+type List<T> = interface Container<T> {
+    /// @Error(TCE008)[4:34]: Interface inheritance method conflict
+    fn slice(end: uint) -> List<T>
+}

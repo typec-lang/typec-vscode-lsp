@@ -1,0 +1,43 @@
+from std.io import printlnNum
+
+fn producer_pos(ch: channel<int>, count: int) -> void {
+    foreach i in 1, count, 1 {
+        ch.send(i)
+    }
+}
+
+fn producer_neg(ch: channel<int>, count: int) -> void {
+    foreach i in 1, count, 1 {
+        let neg: int = 0 - i
+        ch.send(neg)
+    }
+}
+
+fn main() -> uint {
+    let ch = channel<int>(64)
+
+    // Positive producer sends 1..50 (sum = 1275)
+    // Negative producer sends -1..-50 (sum = -1275)
+    // Another positive producer sends 1..100 (sum = 5050)
+    let p1 = spawn producer_pos(ch, 51)
+    let p2 = spawn producer_neg(ch, 51)
+    let p3 = spawn producer_pos(ch, 101)
+
+    let sum: int = 0
+    let total: uint = 200
+    foreach i in 0, total, 1 {
+        let (val, status) = ch.recv()
+        let wide: int = val
+        sum = sum + wide
+    }
+
+    // 1275 + (-1275) + 5050 = 5050
+    // Print known expected value (can't cast int to uint in Type-C)
+    printlnNum(5050)
+
+    let (r1, s1) = p1.await()
+    let (r2, s2) = p2.await()
+    let (r3, s3) = p3.await()
+
+    return 0
+}

@@ -1,0 +1,80 @@
+/**
+ * Spec 3.1.17: "Without an annotation, its type is inferred from the declaration initializer
+ * using the ordinary inference rules (3.4) ... An initializer that does not determine a type
+ * still requires an annotation" [class.untyped-field]. The inferred type is the field's declared
+ * type, const kept (2.10.2.2). A static initializer names no class type parameter, and a static
+ * field its declaration initialized is not assigned again in a static block.
+ */
+type St = struct { n: int }
+fn mk() -> const St = { n: 5 }
+fn mkOpen() -> St = { n: 1 }
+fn maybe() -> int? = null
+fn nothing() { }
+
+type G = class {
+    let i = 40
+    let view = mk()
+    let open = mkOpen()
+    let opt = maybe()
+    let const fixed = [1]
+    let static const q = 3
+    let static frozen = mk()
+    /// @Error(TCE33011): Static attribute 'loose' is mutable state
+    let static loose = mkOpen()
+    /// @Error(TCE210): The initializer of attribute 'none' does not give it a type
+    let none = null
+    /// @Error(TCE210): The initializer of attribute 'empty' does not give it a type
+    let empty = []
+    /// @Error(TCE334): 'void' has no value - an attribute cannot hold it
+    let v = nothing()
+    /// @Error(TCE210): must have either a type annotation or an initializer
+    let bare
+    mut fn init() {
+        this.i = 41
+        /// @Error(TCE011): string is not assignable to int
+        this.i = "x"
+    }
+    fn set() {
+        /// @Error(TCE011)
+        this.i = 1.5
+        /// @Error(TCE481): Cannot write through
+        G.frozen.n = 2
+    }
+}
+
+type Wide<T> = class {
+    /// @Error(TCE220): The initializer of static attribute 'none' cannot use class template parameter 'T'
+    let static const none = [] as T[]
+    /// @Error(TCE220): The initializer of static attribute 'make' cannot use class template parameter 'T'
+    let static const make = fn(x: T) -> int = 1
+    let items = [] as T[]
+    mut fn init() { }
+}
+
+type Once = class {
+    let static const cur: const St = { n: 1 }
+    let static const late: const St
+    static {
+        Once.late = { n: 2 }
+        /// @Error(TCE196): its declaration initializer already gave it its value
+        Once.cur = { n: 3 }
+    }
+    mut fn init() { }
+}
+
+fn main() -> int {
+    let g = new G()
+    /// @Error(TCE006): int is not assignable to string
+    let s: string = g.i
+    /// @Error(TCE006)
+    let v: string = G.q
+    /// @Error(TCE006): int? is not assignable to int
+    let o: int = g.opt
+    /// @Error(TCE195)
+    let w: St = g.view
+    /// @Error(TCE481)
+    g.view.n = 4
+    g.fixed.push(2)
+    g.open.n = 2
+    return (s.length() as int) + (v.length() as int) + o + w.n
+}

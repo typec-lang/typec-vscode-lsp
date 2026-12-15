@@ -1,0 +1,59 @@
+/**
+ * Overloaded methods and operator methods with type parameters (2.6.4, 2.6.5): a union-bound
+ * argument picks an overload per alternative (TCE452 call.no-overload-for-member); an operator
+ * method's own type arguments satisfy its bounds (TCE143) and operator constraints (TCE240),
+ * and a constraint result is what the operator gives, which the context then takes (TCE006).
+ */
+type NoPlus = class { mut fn init() {} }
+type I = interface { fn id() -> int }
+type C = class {
+    mut fn init() {}
+    fn count(x: int) -> int = x
+    fn count(s: string) -> int = 1
+    fn [](i: int) -> int = i
+    fn [](k: string) -> int = 3
+    fn ()(x: int) -> int = x
+    fn ()(s: string) -> int = 4
+}
+type M = class {
+    mut fn init() {}
+    fn ()<U || (U + U) -> U>(a: U, b: U) -> U = a + b
+    fn *<U || (U + U) -> U>(a: U) -> U = a + a
+}
+type Box<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+    fn *<U || (U + T) -> U>(a: U) -> U = a + this.v
+    fn ()<U: I>(a: U) -> int = a.id()
+}
+
+/// @NoError
+fn covered<T: int | string>(c: C, v: T) -> int = c.count(v) + c[v] + c(v)
+/// @Error(TCE452): No overload of 'count' accepts 'bool'
+fn methodMember<T: int | bool>(c: C, v: T) -> int = c.count(v)
+/// @Error(TCE452): No overload of '[]' accepts 'bool'
+fn indexMember<T: int | bool>(c: C, v: T) -> int = c[v]
+/// @Error(TCE452): No overload of '()' accepts 'bool'
+fn callMember<T: int | bool>(c: C, v: T) -> int = c(v)
+
+fn textR<T, R || #T -> R>(a: T) -> R = #a
+
+fn main() -> int {
+    let k = new M()
+    /// @Error(TCE240): Operator constraint not satisfied
+    let y = k(new NoPlus(), new NoPlus())
+    /// @Error(TCE240): Operator constraint not satisfied
+    let z = k * new NoPlus()
+    let bx = new Box<int>(1)
+    /// @Error(TCE240): Operator constraint not satisfied
+    let c = bx * 1.5
+    /// @Error(TCE143): does not satisfy its bound
+    let d = bx(4)
+    /// @NoError
+    let _ok = bx * 2
+    /// @NoError
+    let _h: string = textR(true)
+    /// @Error(TCE006): type mismatch
+    let i: int = textR(true)
+    return 0
+}

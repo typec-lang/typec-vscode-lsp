@@ -1,0 +1,7 @@
+/// Test that spawn requires a function call expression
+
+fn main() {
+    let x = 42
+    /// @Error(TCE421): 'spawn' requires a function call
+    let p = spawn x
+}

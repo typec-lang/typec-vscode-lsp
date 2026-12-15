@@ -1,0 +1,34 @@
+/**
+ * A type may not hold itself flat [type.infinite] (2.3.3): a field whose type leads back
+ * to its own declaration, directly, through an alias, or through other types held the
+ * same way (structs, generic instances, variants all of whose constructors hold it),
+ * with no nullable, array or class in between. Each declaration on the cycle is reported.
+ */
+/// @Error(TCE390)[5:8]: Type 'Bad' holds itself flat: its definition leads back to 'Bad' with no nullable, array or class in between, so no value of it can be built.
+type Bad = struct { next: Bad }
+/// @Error(TCE390)[5:10]: Type 'Alias' holds itself flat: its definition leads back to 'Alias' with no nullable, array or class in between, so no value of it can be built.
+type Alias = Bad2
+/// @Error(TCE390)[5:9]: Type 'Bad2' holds itself flat: its definition leads back to 'Bad2' with no nullable, array or class in between, so no value of it can be built.
+type Bad2 = struct { next: Alias }
+/// @Error(TCE390)[5:6]: Type 'A' holds itself flat: its definition leads back to 'A' with no nullable, array or class in between, so no value of it can be built.
+type A = struct { b: B }
+/// @Error(TCE390)[5:6]: Type 'B' holds itself flat: its definition leads back to 'B' with no nullable, array or class in between, so no value of it can be built.
+type B = struct { a: A }
+type Box<T> = struct { value: T }
+/// @Error(TCE390)[5:9]: Type 'Bad3' holds itself flat: its definition leads back to 'Bad3' with no nullable, array or class in between, so no value of it can be built.
+type Bad3 = struct { inner: Box<Bad3> }
+/// @Error(TCE390)[5:9]: Type 'Nest' holds itself flat: its definition leads back to 'Nest' with no nullable, array or class in between, so no value of it can be built.
+type Nest = variant { Inner(x: Nest) }
+// A cycle through two generic declarations: Loop2 holds Pair<Loop2>, which holds its T in Wrap<T>.
+type Pair<T> = struct { first: int, second: Wrap<T> }
+type Wrap<U> = struct { item: U }
+/// @Error(TCE390)[5:10]: Type 'Loop2' holds itself flat: its definition leads back to 'Loop2' with no nullable, array or class in between, so no value of it can be built.
+type Loop2 = struct { p: Pair<Loop2> }
+// Every constructor holds Shape flat, so no first Shape can be built.
+/// @Error(TCE390)[5:10]: Type 'Shape' holds itself flat: its definition leads back to 'Shape' with no nullable, array or class in between, so no value of it can be built.
+type Shape = variant { Circle(s: Shape, r: int), Square(s: Shape) }
+// Polymorphic recursion held flat comes back to Poly too; the walk still terminates.
+/// @Error(TCE390)[5:9]: Type 'Poly' holds itself flat: its definition leads back to 'Poly' with no nullable, array or class in between, so no value of it can be built.
+type Poly<T> = struct { v: T, next: Poly<T[]> }
+// Holding an infinite type is not itself a cycle back to the holder.
+type UsesBad = struct { b: Bad }

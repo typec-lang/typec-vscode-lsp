@@ -1,0 +1,27 @@
+# Local editors and operating system files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Dependencies and build output
+node_modules/
+dist/
+out/
+packages/*/syntaxes/
+packages/**/src/generated/
+*.tsbuildinfo
+*.vsix
+coverage/
+
+# TypeScript output next to sources can shadow the original modules in tests.
+packages/**/src/**/*.js
+packages/**/src/**/*.js.map
+packages/**/src/**/*.d.ts
+packages/**/src/**/*.d.ts.map
+packages/**/test/**/*.js
+packages/**/test/**/*.js.map
+packages/**/test/**/*.d.ts
+packages/**/test/**/*.d.ts.map

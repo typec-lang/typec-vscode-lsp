@@ -1,0 +1,103 @@
+/**
+ * Statement boundaries (2.10.9, B.4).
+ * - A `(`, `[`, `++`, `--`, `-`, `+` or `!` beginning a new line after a completed
+ *   expression starts a new statement, also after a generic value (`identity<int>`) and
+ *   after the names that lex as keywords (`from`, `self`, `array`, `ptr`).
+ * - Inside parentheses, brackets and the braces of a literal the expression continues;
+ *   a block inside them (a lambda or `do` body) restores the boundary.
+ * - An operator that cannot begin an expression (`*`) continues the line before, and so
+ *   does an operator that ends a line.
+ * - `return`, `yield` and `throw` take an operand on their own line; it may continue
+ *   inside parentheses or after an operator. Inside grouping parentheses a `yield` takes
+ *   an operand on the next line.
+ * Operands on a later line: syntax/incorrect/line-bound-operands.tc.
+ */
+fn g(x: int) -> int = x
+fn identity<T>(x: T) -> T = x
+fn apply(f: fn() -> int) -> int = f()
+
+fn newStatements() -> int {
+    let a = identity<int>
+    (g(1))
+    let from = 2
+    let b = from
+    (g(3))
+    let self = 4
+    let c = self
+    [5, 6]
+    let ptr = 7
+    let d = ptr
+    (g(8))
+    return a(1) + b + c + d
+}
+
+fn continued() -> int {
+    let a = (g
+        (1))
+    let b = g(g
+        (2))
+    let c = [[3]
+        [0]]
+    let d = {v: g
+        (4)}
+    let e = 5
+        * 6
+    let f = e -
+        6
+    let s = {v: e
+        - 1}
+    return a + b + c[0] + d.v + e + f + s.v
+}
+
+fn lineStartOperators(x: int, b: bool) -> int {
+    g(1)
+    /// @Warning(TCW09810)[4:6]: This statement computes a value only to discard it
+    -x
+    g(2)
+    /// @Warning(TCW09810)[4:6]: This statement computes a value only to discard it
+    +x
+    g(3)
+    /// @Warning(TCW09810)[4:6]: This statement computes a value only to discard it
+    !b
+    return x
+}
+
+fn blocksRestoreBoundaries() -> int {
+    return apply(fn() -> int {
+        let a = g
+        (g(1))
+        return a(2)
+    })
+}
+
+fn sameLineOperands(ok: bool) -> int {
+    if ok {
+        return (
+            1
+        )
+    }
+    return 1 +
+        2
+}
+
+fn throwsOnItsLine(ok: bool) {
+    if !ok {
+        throw "not ok"
+    }
+}
+
+cfn bareYields() {
+    yield
+    yield
+    return
+}
+
+cfn groupedYield() -> int {
+    (yield
+        1)
+    yield 2
+    return 2
+}
+
+fn genericDeclarationOnTwoLines<T>
+(*x: T) -> T = x

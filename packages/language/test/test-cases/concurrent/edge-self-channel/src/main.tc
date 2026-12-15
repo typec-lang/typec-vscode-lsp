@@ -1,0 +1,26 @@
+from std.io import printlnNum
+
+// Worker sends 10 values to buffered channel, then reads them back and sums.
+// Tests send-then-recv within a single spawned process.
+// Expected: 0+1+2+...+9 = 45
+
+fn self_loop(ch: channel<uint>, count: uint) -> uint {
+    foreach i in 0, count, 1 {
+        ch.send(i)
+    }
+
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(10)
+    let p = spawn self_loop(ch, 10)
+    let (result, status) = p.await()
+    printlnNum(result)
+    return 0
+}

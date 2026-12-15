@@ -1,0 +1,39 @@
+// Spec 3.3.6, 2.9.9.1, 2.9.18.1, 3.4.3, 3.1.26: places that are type mismatches.
+
+type C = enum { A, B }
+type Payload<T> = variant { Value(value: T), Empty }
+type IntPayload = Payload<int>
+type Indexed = interface { fn [](i: int) -> int }
+type N = interface { fn read() -> int }
+type T = interface { fn read() -> string }
+
+fn pair<X>(a: X[], b: X[]) -> void {}
+fn byIndex<X: Indexed>(x: X) -> int = x[1]
+
+fn main() -> int {
+    let i: int = 1
+    let u: uint = 1u
+    /// @Error(TCE006): Variable 'f' type mismatch
+    let f: f64 = i
+    /// @Error(TCE006): Variable 'b' type mismatch
+    let b: byte = 5i
+    /// @Error(TCE006): Variable 'e' type mismatch
+    let e: int = C.B
+    let ok: f64 = 1
+    let okEnum: int = C.B as int
+    /// @Error(TCE006): Range bound type mismatch
+    foreach k in i, u { }
+    /// @Error(TCE021): Function call argument 2 type mismatch
+    pair([1], ["s"])
+    /// @Error(TCE132): Variant constructor 'Value' argument 1 type mismatch
+    let p = IntPayload.Value("wrong")
+    return 0
+}
+
+fn wrongIndex<X: Indexed>(x: X) -> int {
+    /// @Error(TCE021): Index type mismatch
+    return x["s"]
+}
+
+/// @Error(TCE005): Join interface method conflict
+type Both = N & T

@@ -1,0 +1,243 @@
+// A store into an explicit writable destination can preserve separation. A captured destination is protected inside the closure.
+type St = struct { n: int }
+type Node = struct { n: int, kids: Node[] }
+type Pair = struct { a: St[], b: St[] }
+type Two = class {
+    let a: St[]
+    let b: St[]
+    mut fn init(mut *a: St[], mut *b: St[]) { this.a = a  this.b = b }
+    mut fn swap() -> void { let t = this.a  this.a = this.b  this.b = t }
+}
+type Sink = interface { fn add(p: St) -> void  fn first() -> St }
+type Putter = interface { fn put(mut xs: St[], p: St) -> void  fn touch(mut xs: St[]) -> void }
+type Runner = interface { fn run(mut g: fn(mut St[]) -> void) -> void  fn call(mut g: fn() -> void) -> void }
+extern lib from "lib" = {
+    fn intoList(mut xs: St[], p: St) -> void
+    fn touch(mut xs: St[]) -> void
+    fn link(mut a: Node, b: Node) -> void
+    fn overlap(mut a: St, b: St) -> void
+}
+fn use(n: int) -> void {}
+fn bump(mut a: St, b: St[]) -> void { a.n = b.length as int }
+fn one(mut xs: St[], a: St) -> void { lib.intoList(xs, a) }
+fn pusher(mut *xs: St[]) -> fn(mut St[], *St) -> void = fn(mut dest: St[], *x: St) -> void { dest.push(x) }
+fn reader(mut *xs: St[]) -> fn(mut St[], *St) -> void = fn(mut dest: St[], x: St) -> void { use(xs.length as int) }
+fn pick(c: bool, mut *xs: St[], mut *f: fn(mut St[], *St) -> void) -> fn(mut St[], *St) -> void {
+    if c { return fn(mut dest: St[], *x: St) -> void { dest.push(x) } }
+    return f
+}
+fn same(mut *f: fn(mut St[], *St) -> void) -> fn(mut St[], *St) -> void = f
+fn two(*p: St, mut a: St[], mut b: St[]) -> void { a.push(p)  b[0u].n = 1 }
+fn twoShells(*p: St, mut a: St[], mut b: St[]) -> void { a.push(p)  b.push({n: 1}) }
+fn twoOuter(*s: St, mut a: St[], mut b: St[]) -> void { two(s, a, b) }
+fn callWith(mut g: fn(mut St[]) -> void, mut xs: St[]) -> void { g(xs) }
+fn outerWith(mut g: fn(mut St[]) -> void, mut xs: St[]) -> void { callWith(g, xs) }
+fn fillAndWrite(mut g: fn(mut St[]) -> void) -> void { let xs: St[] = []  g(xs)  xs[0u].n = 1 }
+fn fill(mut g: fn(mut St[]) -> void) -> St[] { let xs: St[] = []  g(xs)  return xs }
+fn filler(*q: St) -> fn(mut St[]) -> void = fn(mut ys: St[]) -> void { ys.push({n: 3})  use(q.n) }
+fn keeper(*q: St) -> fn(mut St[]) -> void = fn(mut ys: St[]) -> void { ys.push(q) }
+fn wrapGiven(mut g: fn() -> St) -> St[] = [g()]
+fn writesGiven(mut g: fn() -> St) -> void { let r = wrapGiven(g)  r[0u].n = 1 }
+fn feed(mut dest: St[], mut k: fn(mut St[], *St) -> void, mut src: fn() -> St) -> void { k(dest, src()) }
+fn madeTwice(mut a: St[], mut b: St[]) -> void { let n: St = {n: 0}  a.push(n)  b.push(n) }
+fn madeApart(mut a: St[], mut b: St[]) -> void { a.push({n: 0})  b.push({n: 0}) }
+fn madeAndGiven(mut a: St[]) -> St { let n: St = {n: 0}  a.push(n)  return n }
+fn mkTwo(mut *a: St[], mut *b: St[]) -> Two = new Two(a, b)
+fn mkSwapped(mut *a: St[], mut *b: St[]) -> Two { let t = new Two(a, b)  t.swap()  return t }
+fn swapPair(mut h: Pair) -> void { h.b = h.a }
+
+// native code does not write an argument it takes without `mut`, nor anything reachable from it
+fn externTwice(mut xs: St[], a: St) -> void { lib.intoList(xs, a)  lib.intoList(xs, a) }
+fn externAfterAPush(mut xs: St[], mut *a: St) -> void { xs.push(a)  lib.intoList(xs, a) }
+fn externLinkTwice(mut a: Node, b: Node) -> void { lib.link(a, b)  lib.link(a, b) }
+fn externPart(mut a: Node, mut xs: St[]) -> void { lib.link(a, a.kids[0u])  lib.intoList(xs, xs[0u]) }
+fn helperTwice(mut xs: St[], a: St) -> void { one(xs, a)  one(xs, a) }
+fn externFromACaller() -> void {
+    let xs: St[] = []
+    let p: St = { n: 2 }
+    one(xs, p)
+    one(xs, { n: 3 })
+    externTwice(xs, p)
+    lib.intoList(xs, p)
+    xs[0u].n = 1
+}
+fn externOwnArray(p: St) -> void {
+    let xs: St[] = []
+    lib.touch(xs)
+    xs.push({n: 1})
+    xs[0u].n = 1
+}
+
+// a function value that is a parameter and is returned
+fn returnedParameterKeepsAnother() -> void {
+    let seen: St = {n: 0}
+    let other: St = {n: 0}
+    let ys: St[] = []
+    let zs: St[] = []
+    let k = same(pusher(ys))
+    k(ys, other)
+    bump(seen, ys)
+    bump(other, zs)
+}
+fn returnedParameterReads() -> void {
+    let seen: St = {n: 0}
+    let ys: St[] = []
+    let k = same(reader(ys))
+    k(ys, seen)
+    bump(seen, ys)
+}
+
+// two `mut` parameters
+fn twoArrays(s: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    two(s, xs, ys)
+    twoOuter(s, xs, ys)
+}
+fn oneArrayOnlyItsShell(s: St) -> void {
+    let xs: St[] = [{n: 0}]
+    twoShells(s, xs, xs)
+}
+
+// a local that code which is not seen was not given
+fn anotherLocalGiven(mut i: Sink, mut j: Sink) -> void {
+    let seen: St = {n: 0}
+    let other: St = {n: 0}
+    i.add(other)
+    let f = j.first()
+    bump(seen, [f])
+}
+fn nothingGiven(mut j: Sink) -> void {
+    let seen: St = {n: 0}
+    let f = j.first()
+    bump(seen, [f])
+}
+
+// a callee that calls a lambda of the caller with its `mut` argument
+fn calleeCallsLambdaThatKeeps(q: St) -> void {
+    let xs: St[] = []
+    callWith(fn(mut ys: St[]) -> void { ys.push(q) }, xs)
+    outerWith(fn(mut ys: St[]) -> void { ys.push(q) }, xs)
+    xs.push({n: 1})
+}
+fn calleeCallsLambdaThatKeepsANewObject(q: St) -> void {
+    let xs: St[] = []
+    callWith(fn(mut ys: St[]) -> void { ys.push({n: 4}) }, xs)
+    xs[0u].n = 1
+}
+
+// fields of a struct
+fn fieldGivenAParameter(*p: St, mut q: St[]) -> void {
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: q, b: ys }
+    h.a.push(p)
+    h.b[0u].n = 1
+}
+fn fieldBesideAParameter(p: St, mut q: St[]) -> void {
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: q, b: ys }
+    h.b.push(p)
+    h.a[0u].n = 1
+}
+fn throughAnAliasOfTheStruct(p: St) -> void {
+    let xs: St[] = [{n: 0}]
+    let ys: St[] = [{n: 0}]
+    let h: Pair = { a: xs, b: ys }
+    let g = h
+    g.a.push(p)
+    h.b[0u].n = 1
+    g.b[0u].n = 1
+}
+fn fieldsThroughAResult(p: St) -> void {
+    let xs: St[] = []
+    let ys: St[] = [{n: 0}]
+    let t = mkTwo(xs, ys)
+    t.a.push(p)
+    t.b[0u].n = 1
+}
+
+// a coroutine lambda that keeps a captured parameter
+fn coroutineKeeps(p: St) -> void {
+    let xs: St[] = []
+    /// @Error(TCE481)
+    let k = cfn() -> int { xs.push(p)  yield 1  return 2 }
+    let co = coro k
+    use(co())
+    xs.push({n: 1})
+}
+fn coroutineKeepsElsewhere(p: St) -> void {
+    let xs: St[] = []
+    let ys: St[] = [{n: 0}]
+    /// @Error(TCE481)
+    let k = cfn(mut zs: St[]) -> int { xs.push(p)  zs.push({n: 1})  yield 1  return 2 }
+    let co = coro k
+    use(co(ys))
+    ys[0u].n = 1
+}
+
+// what a function value gives out of what it captured
+fn madeFillerOnlyReads(q: St) -> void {
+    let xs: St[] = []
+    let f = filler(q)
+    f(xs)
+    xs[0u].n = 1
+    callWith(filler(q), xs)
+    xs[1u].n = 1
+}
+fn argumentOnlyReads(mut q: St) -> void {
+    fillAndWrite(fn(mut ys: St[]) -> void { ys.push({n: 3})  use(q.n) })
+    fillAndWrite(filler(q))
+}
+fn resultOnlyReads(mut q: St) -> void {
+    let r = fill(fn(mut ys: St[]) -> void { ys.push({n: 5})  use(q.n) })
+    r[0u].n = 1
+}
+fn resultHoldsNew(p: St) -> void {
+    let r = wrapGiven(fn() -> St = {n: 2})
+    r[0u].n = 1
+    writesGiven(fn() -> St = {n: 1})
+}
+fn fedANewObject(p: St) -> void {
+    let xs: St[] = []
+    feed(xs, fn(mut dest: St[], *x: St) -> void { dest.push(x) }, fn() -> St = {n: 1})
+    xs[0u].n = 1
+}
+fn unseenCallsOnly(p: St, mut r: Runner, mut g: fn() -> void) -> void {
+    r.call(g)
+}
+fn unseenCallerAnswers(mut r: Runner, mut g: fn(mut St[]) -> void) -> void { r.run(g) }
+fn unseenCallerGivesNew(q: St, mut r: Runner) -> void {
+    unseenCallerAnswers(r, fn(mut ys: St[]) -> void { ys.push({n: 1}) })
+}
+
+// objects a callee made
+fn madeApartInEach() -> void {
+    let xs: St[] = []
+    let ys: St[] = []
+    madeApart(xs, ys)
+    bump(xs[0u], ys)
+}
+fn madeInBothLaterStore(p: St) -> void {
+    let xs: St[] = []
+    let ys: St[] = []
+    madeTwice(xs, ys)
+    ys.push(p)
+    xs[0u].n = 1
+}
+fn madeAndGivenBackWritten() -> void {
+    let xs: St[] = []
+    let r = madeAndGiven(xs)
+    r.n = 1
+    xs[0u].n = 2
+}
+
+// two lambdas over one array
+fn otherLambda() -> void {
+    let xs: St[] = []
+    let add = fn(mut dest: St[], *x: St) -> void { dest.push(x) }
+    /// @Error(TCE481)
+    let bumpIt = fn() -> void { xs[0u].n = 5 }
+    add(xs, {n: 1})
+    bumpIt()
+}
+fn main() -> int = 0

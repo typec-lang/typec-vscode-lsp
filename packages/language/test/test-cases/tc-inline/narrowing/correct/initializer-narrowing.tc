@@ -1,0 +1,54 @@
+/// A declaration whose value cannot be null starts non-null, and an assignment replaces what
+/// is known with the assigned value (3.5.4).
+type Node = class {
+    let v: int
+    mut fn init() { this.v = 1 }
+}
+
+fn mk() -> Node = new Node()
+
+fn fromCall() -> int {
+    let x: Node? = mk()
+    /// @Type(x): Node
+    let const a = x
+    return x.v
+}
+
+fn fromLiteral() -> int {
+    let n: int? = 5
+    return n + 1
+}
+
+fn afterAssignment() -> int {
+    let x: Node? = null
+    x = mk()
+    return x.v
+}
+
+fn bothBranches(c: bool) -> int {
+    let x: Node? = null
+    if c { x = mk() } else { x = new Node() }
+    return x.v
+}
+
+fn compoundStaysNonNull() -> int {
+    let n: int? = 1
+    n += 1
+    return n + 1
+}
+
+fn stillTested() -> int {
+    let x: Node? = mk()
+    if x != null { return x.v }
+    return 0
+}
+
+fn nullRunsFallback(mut value: int?) -> int {
+    let ready: int = 0
+    let ignored = null ?? do {
+        value = ready
+        return 0
+    }
+    let result: int = value
+    return result
+}

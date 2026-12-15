@@ -1,0 +1,133 @@
+/// Exhaustive scope boundary tests — verify narrowing doesn't leak
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+}
+
+fn isDog(a: Animal) -> a is Dog {
+    return a is Dog
+}
+
+/// 1. No null narrowing outside if
+fn testNullOutsideIf(x: Box?) -> void {
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+    }
+    /// @Type(x): Box?
+    let const b = x
+}
+
+/// 2. No is narrowing outside if
+fn testIsOutsideIf(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    }
+    /// @Type(a): Animal
+    let const o = a
+}
+
+/// 3. No type guard narrowing outside if
+fn testGuardOutsideIf(a: Animal) -> void {
+    if isDog(a) {
+        /// @Type(a): Dog
+        let const d = a
+    }
+    /// @Type(a): Animal
+    let const o = a
+}
+
+/// 4. No narrowing outside while
+fn testOutsideWhile(x: Box?) -> void {
+    while x != null {
+        /// @Type(x): Box
+        let const a = x
+        break
+    }
+    /// @Type(x): Box?
+    let const b = x
+}
+
+/// 5. No narrowing outside match arm
+fn testOutsideMatch(a: Animal) -> void {
+    match a {
+        Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+    }
+    /// @Type(a): Animal
+    let const o = a
+}
+
+/// 6. Else branch doesn't leak
+fn testElseDoesntLeak(x: Box?) -> void {
+    if x == null {
+        /// @Type(x): null
+        let const a = x
+    } else {
+        /// @Type(x): Box
+        let const b = x
+    }
+    /// @Type(x): Box?
+    let const c = x
+}
+
+/// 7. Else-if doesn't leak
+fn testElseIfDoesntLeak(a: Animal) -> void {
+    if a is Dog {
+        /// @Type(a): Dog
+        let const d = a
+    } else if a is Cat {
+        /// @Type(a): Cat
+        let const c = a
+    }
+    /// @Type(a): Animal
+    let const o = a
+}
+
+/// 8. Nested scope: inner narrowing doesn't leak to outer
+fn testNestedDoesntLeakToOuter(x: Box?, a: Animal) -> void {
+    if x != null {
+        if a is Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+        // is-narrowing doesn't leak
+        /// @Type(a): Animal
+        let const o = a
+        // null narrowing still active
+        /// @Type(x): Box
+        let const b = x
+    }
+}
+
+/// 9. Multiple if blocks — each independent
+fn testMultipleIndependentIfs(x: Box?) -> void {
+    if x != null {
+        /// @Type(x): Box
+        let const a = x
+    }
+    /// @Type(x): Box?
+    let const b = x
+    if x != null {
+        /// @Type(x): Box
+        let const c = x
+    }
+    /// @Type(x): Box?
+    let const d = x
+}

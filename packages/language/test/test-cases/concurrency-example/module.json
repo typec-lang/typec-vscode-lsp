@@ -1,0 +1,13 @@
+{
+    "name": "concurrency-example",
+    "version": "1.0.0",
+    "author": "praisethemoon",
+    "dependencies": {},
+    "description": "Producer/consumer concurrency demo with channels",
+    "compiler": {
+        "target": "runnable",
+        "entry": "main.tc"
+    },
+    "source": "./src",
+    "deps": "./libs"
+}

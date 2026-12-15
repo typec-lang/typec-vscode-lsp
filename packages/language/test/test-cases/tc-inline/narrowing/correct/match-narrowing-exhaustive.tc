@@ -1,0 +1,147 @@
+/// Exhaustive match narrowing tests
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+    fn purr() -> string { return "purrr" }
+}
+
+type Bird = class Animal {
+    fn speak() -> string { return "chirp" }
+    fn fly() -> string { return "flap" }
+}
+
+/// 1. Match statement: single arm Dog
+fn testMatchSingleArm(a: Animal) -> void {
+    match a {
+        Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+    }
+}
+
+/// 2. Match statement: two arms
+fn testMatchTwoArms(a: Animal) -> void {
+    match a {
+        Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+        Cat {
+            /// @Type(a): Cat
+            let const c = a
+        }
+    }
+}
+
+/// 3. Match statement: three arms
+fn testMatchThreeArms(a: Animal) -> void {
+    match a {
+        Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+        Cat {
+            /// @Type(a): Cat
+            let const c = a
+        }
+        Bird {
+            /// @Type(a): Bird
+            let const b = a
+        }
+    }
+}
+
+/// 4. Match with wildcard — no narrowing in wildcard
+fn testMatchWildcard(a: Animal) -> void {
+    match a {
+        Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+        _ {
+            /// @Type(a): Animal
+            let const o = a
+        }
+    }
+}
+
+/// 5. Match expression with do blocks
+fn testMatchExpressionDo(a: Animal) -> void {
+    let const result = match a {
+        Dog => do {
+            /// @Type(a): Dog
+            let const d = a
+            d.fetch()
+            return 0
+        },
+        Cat => do {
+            /// @Type(a): Cat
+            let const c = a
+            c.purr()
+            return 0
+        },
+        _ => do {
+            a.speak()
+            return 0
+        }
+    }
+}
+
+/// 6. Nested match statements
+fn testNestedMatch(a: Animal, b: Animal) -> void {
+    match a {
+        Dog {
+            /// @Type(a): Dog
+            let const d = a
+            match b {
+                Cat {
+                    /// @Type(b): Cat
+                    let const c = b
+                    // a is still Dog inside nested match
+                    /// @Type(a): Dog
+                    let const d2 = a
+                }
+            }
+        }
+    }
+}
+
+/// 7. Match after null check
+fn testMatchAfterNullCheck(x: Animal?) -> void {
+    if x != null {
+        /// @Type(x): Animal
+        let const a = x
+        match x {
+            Dog {
+                /// @Type(x): Dog
+                let const d = x
+            }
+        }
+    }
+}
+
+/// 8. Match with method call on narrowed type
+fn testMatchMethodCall(a: Animal) -> void {
+    match a {
+        Dog {
+            /// @Type(a): Dog
+            let const d = a
+            let const result = a.fetch()
+        }
+        Cat {
+            /// @Type(a): Cat
+            let const c = a
+            let const result = a.purr()
+        }
+    }
+}

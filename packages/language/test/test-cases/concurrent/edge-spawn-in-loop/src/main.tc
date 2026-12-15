@@ -1,0 +1,23 @@
+from std.io import printlnNum
+
+// Spawn inside a foreach loop, await inside the same iteration (sequential spawn-await).
+// 100 iterations. Each returns i*3. Sum = 3 * sum(0..99) = 3 * 4950 = 14850.
+// Expected: 14850
+
+fn triple(x: uint) -> uint {
+    return x * 3
+}
+
+fn main() -> uint {
+    let sum: uint = 0
+    let count: uint = 100
+
+    foreach i in 0, count, 1 {
+        let p = spawn triple(i)
+        let (r, s) = p.await()
+        sum = sum + r
+    }
+
+    printlnNum(sum)
+    return 0
+}

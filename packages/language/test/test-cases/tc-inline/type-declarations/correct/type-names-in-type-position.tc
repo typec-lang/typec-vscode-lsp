@@ -1,0 +1,15 @@
+/**
+ * Nearest legal cases for type.not-a-type: a type's name stands where a type is
+ * expected, and a function's name is used as a value (2.3.1).
+ */
+fn g() -> int = 1
+type Meters = int
+type Fn = fn() -> int
+
+fn param(x: Meters) -> int = x
+
+fn main() -> int {
+    let x: Meters = 2
+    let f: Fn = g
+    return x + f() + param(1)
+}

@@ -1,0 +1,26 @@
+/**
+ * Legal forms of declarations/incorrect/declaration-rules.tc: an init that returns nothing,
+ * names that are all const or none, a rest declaration that is called, overloads of a
+ * prototype method by parameters, an override in a struct join, and structs crossing into C.
+ */
+type Fine = class {
+    let v: int
+    mut fn init(v: int) { this.v = v }
+}
+fn only(...(items: int)) -> uint = items.length
+type Vec = struct { x: int }
+prototype Vec {
+    fn -(o: Vec) -> int = this.x - o.x
+}
+type Moved = Vec & { @x: int, y: int }
+type Point = struct { x: f64, y: f64 }
+extern lib from "lib" {
+    fn scale(mut p: Point, k: f64) -> void
+    fn make() -> Point?
+}
+fn uses() -> uint {
+    let c = new Fine(1)
+    let const a = 1, const b = 2
+    let d = 3, e = 4
+    return only(a, b, d, e)
+}

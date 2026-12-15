@@ -1,0 +1,51 @@
+// A mutable result stays writable at the call site. The closure cannot use that permission to write through its capture.
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+fn coin() -> bool = true
+
+fn freshTargets() -> void {
+    let k = fn(n: int) -> Leaf = new Leaf(n)
+    if coin() { k = fn(n: int) -> Leaf = new Leaf(n + 1) }
+    let x = k(1)
+    x.v = 2
+}
+
+fn mutableCapture(mut q: Leaf) -> void {
+    /// @Error(TCE481)
+    let w = fn() -> void { q.v = 1 }
+    w()
+    let r = fn() -> Leaf = q
+    let x = r()
+    x.v = 3
+}
+
+fn mutableArgumentThroughLambda(mut q: Leaf) -> void {
+    let id = fn(*a: Leaf) -> Leaf = a
+    let x = id(q)
+    x.v = 4
+}
+
+fn constCaptureRead() -> int {
+    let const c = new Leaf(1)
+    let r = fn() -> int = c.v
+    let const l = (fn() -> const Leaf = c)()
+    return r() + l.v
+}
+
+// what a function value returns keeps the permissions of what it captured (3.7.1)
+fn keepLeaf(*p: Leaf) -> fn() -> Leaf = fn() -> Leaf = p
+fn resultOfReturnedLambda(mut p: Leaf) -> void {
+    let f = keepLeaf(p)
+    let q = f()
+    q.v = 1
+}
+fn resultOfMutCallback(mut f: fn() -> Leaf) -> void {
+    let r = f()
+    r.v = 1
+}
+fn passLeaf(f: fn() -> Leaf) -> Leaf = f()
+fn resultThroughHelper(mut p: Leaf) -> void {
+    let q = passLeaf(fn() -> Leaf = p)
+    q.v = 1
+}
+
+fn main() -> int { return 0 }

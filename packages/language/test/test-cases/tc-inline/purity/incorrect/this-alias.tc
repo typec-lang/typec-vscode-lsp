@@ -1,0 +1,23 @@
+// Test: aliasing `this` to a local variable to bypass purity checks
+
+type PureReader = interface {
+    fn read() -> int
+}
+
+/// @Error(TCE007)
+type AliasedMutator = class PureReader {
+    let value: int
+
+    mut fn init(v: int) {
+        this.value = v
+    }
+
+    // Aliases `this` and mutates through the alias
+    mut fn read() -> int {
+        let x = this
+        x.value = x.value + 1
+        return x.value
+    }
+}
+
+let const r: PureReader = new AliasedMutator(10)

@@ -1,0 +1,52 @@
+/**
+ * Spec 2.6.4: "Operator calls are method calls under 3.7". An operator method of a class or of
+ * a struct's prototype has the effects of its body: one that writes `this` is not called on an
+ * operand that may be read-only, and its written operand stays apart from every operand it
+ * takes without `mut`. A const operand has the operators of its type (2.9.13: "increment/decrement
+ * return the operand type").
+ */
+type Vec = class {
+    let x: int
+    mut fn init(x: int) { this.x = x }
+    fn +(other: const Vec) -> const Vec = new Vec(this.x + other.x)
+    mut fn *-(other: Vec) -> Vec { this.x = this.x - other.x  return this }
+    mut fn [](i: int) -> int { this.x = i  return this.x }
+    mut fn ~() -> int { this.x = 0 - this.x  return this.x }
+}
+type Bag = class {
+    let n: int
+    mut fn init() { this.n = 1 }
+    mut fn +(o: Bag) -> int { this.n = this.n + o.n  return this.n }
+    mut fn * *(o: Bag) -> Bag { this.n = this.n * o.n  return this }
+}
+type P2 = struct { x: int }
+prototype P2 {
+    mut fn +(o: P2) -> int { this.x = this.x + o.x  return this.x }
+}
+
+fn constOperand(a: const Vec, mut b: Vec) -> int {
+    /// @Error(TCE481)
+    let w = a - b
+    /// @Error(TCE481)
+    let i = a[1]
+    /// @Error(TCE481)
+    let n = ~a
+    return w.x + i + n
+}
+fn unmarkedOperand(a: Vec, mut b: Vec) -> int {
+    /// @Error(TCE481)
+    let w = a - b
+    return w.x
+}
+fn sameObject(mut b: Bag, mut c: Bag) -> int {
+    let k = b + b
+    let m = c * c
+    return k + m.n
+}
+fn prototypeOperator(p: P2, mut q: P2) -> int {
+    /// @Error(TCE481)
+    let a = p + q
+    let b = q + q
+    return a + b
+}
+fn main() -> int = 0

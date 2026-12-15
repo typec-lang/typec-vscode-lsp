@@ -1,0 +1,77 @@
+// Spec 2.9.11: a struct literal written against a target struct type gives no field
+// the target does not have [literal.unknown-field, TCE153]. The error is at the field
+// (or at the spread that copies it). Controls: literals/correct/struct-literal-fields.tc.
+
+type P = struct { x: int }
+type Q = struct { x: int, y: int }
+type Holder = struct { inner: P }
+type Maybe = variant { Some(value: P), Nothing }
+type AstNode = struct { _type: string }
+
+fn takeP(p: P) -> int = p.x
+
+// Return type of an expression-body function
+/// @Error(TCE153)[25:26]: Unknown field 'z'
+fn makeP() -> P = {x: 1, z: 2}
+
+// Return statement
+fn makePAgain() -> P {
+    /// @Error(TCE153)[18:19]: Unknown field 'r'
+    return {x: 1, r: 2}
+}
+
+// Field initializer in a class
+type Box = class {
+    /// @Error(TCE153)[22:23]: Unknown field 'w'
+    let p: P = {x: 1, w: 2}
+    mut fn init() {}
+}
+
+// The scenario moved from string-enum-assignability/correct/string-enum-to-string.tc:
+// a string-enum field value fits the string field, but the extra fields are unknown.
+/// @Error(TCE153)[+2:43:50]: Unknown field 'varName'
+/// @Error(TCE153)[58:65]: Unknown field 'varType'
+let const v1: AstNode = {_type: "VarDecl", varName: "v1", varType: "uint"}
+
+fn unknownFields(q: Q) -> int {
+    let p: P = {x: 1}
+
+    // Declaration annotation: every extra field is reported
+    /// @Error(TCE153)[+2:22:23]: Unknown field 'y'
+    /// @Error(TCE153)[28:29]: Unknown field 'z'
+    let b: P = {x: 1, y: 2, z: 3}
+
+    // A field written after a spread is still checked against the target
+    /// @Error(TCE153)[26:27]: Unknown field 'z'
+    let extra: P = {...p, z: 2}
+
+    // A spread that copies a field the target lacks
+    /// @Error(TCE153)[24:25]: Unknown field 'y'
+    let copied: P = {...q}
+
+    // Parameter
+    /// @Error(TCE153)[25:26]: Unknown field 'z'
+    let r = takeP({x: 1, z: 2})
+
+    // Nullable target
+    /// @Error(TCE153)[27:28]: Unknown field 'n'
+    let maybe: P? = {x: 1, n: 3}
+
+    // Enclosing struct field
+    /// @Error(TCE153)[38:39]: Unknown field 'k'
+    let held: Holder = {inner: {x: 1, k: 3}}
+
+    // Array element
+    /// @Error(TCE153)[29:30]: Unknown field 'e'
+    let items: P[] = [{x: 1, e: 2}]
+
+    // Variant constructor argument
+    /// @Error(TCE153)[33:34]: Unknown field 'm'
+    let some = Maybe.Some({x: 1, m: 2})
+
+    // Assignment
+    /// @Error(TCE153)[15:16]: Unknown field 'a'
+    p = {x: 2, a: 3}
+
+    return b.x + extra.x + copied.x + r + held.inner.x + items[0].x + p.x
+}

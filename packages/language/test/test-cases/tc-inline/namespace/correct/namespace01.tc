@@ -1,0 +1,86 @@
+
+local namespace privateAPI {
+    let const value: uint = 1
+}
+namespace publicAPI {
+    fn getValue() = privateAPI.value
+
+    local type AbstractVector = interface {
+        fn *getPos() -> {x: uint, y: uint}
+    }
+
+    type ConcreteVector = class AbstractVector {
+        let pos: {x: uint, y: uint}
+        mut fn init(x: uint, y: uint) {
+            this.pos = {x, y}
+        }
+
+        fn *getPos() {
+            return this.pos
+        }
+    }
+
+    let const z = publicAPI.f()
+    fn f() = 0
+
+}
+
+
+type User = class {
+    mut fn init() {
+        
+    }
+}
+
+
+type Data<T> = class {
+    let pos: {x: T, y: T}
+    mut fn init(mut x: T, mut y: T) {
+        this.pos = {x, y}
+    }
+}
+
+namespace Main {
+    
+    type Data<T> = class {
+        let pos: {x: T, y: T}
+        mut fn init(mut x: T, mut y: T) {
+            this.pos = {x, y}
+        }
+    }
+
+    fn clear<T>(x: T) {
+        
+    }
+
+    let const PI: f32 = 3.14f
+    let local const J4 = "haha"
+    let const F = Main.f()
+
+    fn f() -> string {
+        return "f".cat(J4) // i.e Main.J4
+    }
+
+    fn getPI(){
+        return PI
+    }
+}
+
+fn test_case_1() {
+    let value = Main.f()
+
+    let d2 = new Data<uint>(1, 0)
+    /// @Type(xx): uint
+    let xx = d2.pos.x
+
+    /// @Type(yy): uint
+    let yy = d2.pos.y
+
+    let d = new Main.Data<uint>(1, 0)
+
+    /// @Type(xxx): uint
+    let xxx = d.pos.x
+
+    /// @Type(yyy): uint
+    let yyy = d.pos.y
+}

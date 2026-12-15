@@ -1,0 +1,38 @@
+/**
+ * Const group 3, legal counterparts: `let const` destructuring holds read-only parts;
+ * basic parts bind plainly; destructuring mutable data binds plain names.
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+type Pair = struct { a: Leaf, n: int }
+type Nums = struct { x: int, y: int }
+fn two(*p: Leaf) -> (Leaf, int) = (p, 1)
+
+fn constParts(xs: Leaf[], p: Pair, q: Leaf) -> int {
+    let const [first, _second] = xs
+    let const {a, n} = p
+    let const (l, k) = two(q)
+    return first.v + a.v + l.v + n + k
+}
+
+fn basicParts(p: Nums, ns: int[], q: Pair) -> int {
+    let {x, y} = p
+    let [i, j] = ns
+    let (l, k) = two(new Leaf(q.n))
+    l.v = 3
+    return x + y + i + j + l.v + k
+}
+
+fn mutableParts(mut xs: Leaf[], mut p: Pair) -> void {
+    let [first, _second] = xs
+    first.v = 1
+    let {a, n: _n} = p
+    a.v = 2
+}
+
+fn letIn(p: Leaf, mut m: Leaf) -> int {
+    let r = let const q = p in q.v
+    let a = m, b = new Leaf(1)
+    return r + a.v + b.v
+}
+
+fn main() -> int { return 0 }

@@ -1,0 +1,37 @@
+// Spec 3.1.15.1: read-only access that a `let const` binding imposes on a pointer handle "is
+// therefore kept through copies and aliases: passing the handle to a `mut` parameter is rejected".
+// A function value that gives such a handle back keeps that access, also when a callee calls it.
+type H = opaque<ptr>
+extern hl from "hl" = {
+    fn open() -> H
+    fn touch(mut h: H) -> void
+    fn look(h: H) -> int
+}
+fn touchResult(mut f: fn() -> H) { hl.touch(f()) }
+fn touchThrough(mut f: fn() -> H) { touchResult(f) }
+let const sharedHandle = hl.open()
+fn giveShared() -> H = sharedHandle
+fn direct() {
+    let const k = hl.open()
+    /// @Error(TCE481)
+    hl.touch(k)
+}
+fn fromACallback() {
+    /// @Error(TCE481)
+    touchResult(giveShared)
+    /// @Error(TCE481)
+    touchThrough(giveShared)
+    let const k = hl.open()
+    /// @Error(TCE481)
+    touchResult(fn() -> H = k)
+}
+// a handle that code which is not seen gives back may be one a `let const` holds
+type Giver = interface { fn give() -> H  fn maker() -> fn() -> H }
+fn throughAnInterface(mut s: Giver) {
+    hl.touch(s.give())
+}
+fn throughAFunctionOfUnseenCode(mut s: Giver) {
+    let f = s.maker()
+    hl.touch(f())
+    touchResult(f)
+}

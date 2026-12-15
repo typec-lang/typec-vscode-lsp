@@ -1,0 +1,59 @@
+/**
+ * @file fs.tc
+ * @brief Lowlevel VM filesystem API
+ * @details This file contains the API for the lowlevel VM filesystem.
+ * @author Praisethemoon
+ * @license see LICENSE.md
+ * @date 2025-11-11
+ */
+
+from std.fs import FSError
+
+extern fs from "stdfs" = { 
+    fn fs_open(name: uint[], mode: uint) -> (uint, FSError)
+    fn fs_close(handler: uint) -> FSError
+    fn fs_read_one(handler: uint, length: uint) -> (uint, FSError)
+    fn fs_read(handler: uint, length: uint) -> (uint[], FSError)
+    fn fs_readline(handler: uint) -> (uint[], FSError)
+    fn fs_readall(handler: uint) -> (uint[], FSError)
+    fn fs_write(handler: uint, data: uint[], length: uint) -> (uint, FSError)
+    fn fs_seek(handler: uint, offset: int, whence: uint) -> FSError
+    fn fs_tell(handler: uint) -> (int, FSError)
+    fn fs_eof(handler: uint) -> (uint, FSError)
+    fn fs_flush(handler: uint) -> FSError
+    fn fs_file_size(handler: uint) -> (uint, FSError)
+    fn fs_delete(name: uint[]) -> FSError
+    fn fs_mkdir(name: uint[]) -> FSError
+    fn fs_rmdir(name: uint[]) -> FSError
+    fn fs_listdir(name: uint[]) -> (uint[][], FSError)
+    fn fs_create_temp() -> (uint[], uint, FSError)
+    fn fs_get_current_directory() -> (uint[], FSError)
+    fn fs_get_user_directory() -> (uint[], FSError)
+    fn fs_get_file_attributes(name: uint[]) -> (uint, uint, uint, uint, uint, uint, uint, uint, uint, uint, uint, uint, uint, FSError)
+    fn fs_chmod(name: uint[], mode: uint) -> FSError
+    fn fs_exists(name: uint[]) -> (uint, FSError)
+    fn fs_copy(src: uint[], dest: uint[]) -> FSError
+    fn fs_move(src: uint[], dest: uint[]) -> FSError
+    fn fs_symlink(src: uint[], dest: uint[]) -> FSError
+    fn fs_readlink(name: uint[]) -> (uint[], FSError)
+    fn fs_realpath(name: uint[]) -> (uint[], FSError)
+    fn fs_getenv(name: uint[]) -> (uint[], FSError)
+    fn fs_setenv(name: uint[], value: uint[], overwrite: bool) -> FSError
+    fn fs_unsetenv(name: uint[]) -> FSError
+    fn fs_get_separator() -> uint
+
+    /**
+     * Path API
+     */
+    fn path_get_basename(path: uint[]) -> uint[]
+    fn path_change_basename(path: uint[], newBaseName: uint[]) -> uint[]
+    fn path_get_dirname(path: uint[]) -> uint[]
+    fn path_get_root(path: uint[]) -> uint[]
+    fn path_change_root(path: uint[], newRoot: uint[]) -> uint[]
+    fn path_is_absolute(path: uint[]) -> bool
+    fn path_is_relative(path: uint[]) -> bool
+    fn path_join(path1: uint[], path2: uint[]) -> uint[]
+    fn path_normalize(path: uint[]) -> uint[]
+    fn path_intersection(path1: uint[], path2: uint[]) -> uint[]
+
+}

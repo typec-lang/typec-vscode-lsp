@@ -1,0 +1,28 @@
+/**
+ * The operator forms 2.9.3, 2.9.6 and 2.9.7 accept: `#` on an enum and a string union,
+ * a class `+` method taking a string, compound assignment through a prototype method,
+ * and `[]=` with defaulted indices before its value (2.5.3).
+ */
+type Color = enum { Red, Green = 5 }
+type Mode = "fast" | "slow"
+type Pt = struct { x: int }
+prototype Pt { fn +(o: Pt) -> Pt = {x: this.x + o.x} }
+type S = class { mut fn init() {}  fn +(s: string) -> string = s }
+type Grid = class {
+    let cells: int[]
+    mut fn init() { this.cells = [0, 0, 0, 0] }
+    fn [](i: int, j: int = 0) -> int = this.cells[(i * 2 + j) as uint]
+    mut fn []=(i: int, j: int = 0, v: int) { this.cells[(i * 2 + j) as uint] = v }
+}
+fn main() -> int {
+    let m: Mode = "fast"
+    let a = #Color.Green
+    let b = #m
+    let c = new S() + "x"
+    let p: Pt = {x: 1}
+    p += {x: 2}
+    let g = new Grid()
+    let e = g[1]
+    g[1] = 7
+    return e + a.length() as int + b.length() as int + c.length() as int
+}

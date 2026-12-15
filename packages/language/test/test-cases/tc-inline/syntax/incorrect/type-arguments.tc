@@ -1,0 +1,22 @@
+/**
+ * Type arguments must denote types (B.3, type.not-a-type, TCE142). After a name in an
+ * expression, `name < a > (b)` and `f(name < a, b > (c))` close a type-argument list
+ * followed by `(`, so they are generic calls, whatever the spacing; a value name inside
+ * the list is an error, not a comparison. Parentheses write the comparisons.
+ * Clean forms: syntax/correct/type-arguments.tc.
+ */
+fn identity<T>(x: T) -> T = x
+fn pick<A, B>(x: A, y: B) -> A = x
+fn f(x: int) -> int = x
+
+fn spacedCall(b: int, c: int) -> int {
+    /// @Error(TCE142)[23:24]: Cannot use parameter 'b' as a type
+    let x = identity < b > (c)
+    return x
+}
+
+fn callArgument(b: int, c: int, d: int) -> int {
+    /// @Error(TCE142)[+2:20:21]: Cannot use parameter 'b' as a type
+    /// @Error(TCE142)[+1:23:24]: Cannot use parameter 'c' as a type
+    return f(pick < b, c > (d, d))
+}

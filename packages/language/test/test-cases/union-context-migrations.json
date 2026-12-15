@@ -1,0 +1,744 @@
+[
+  {
+    "id": "UNION-001",
+    "previousTest": "union-const.test.ts :: rejects writes after narrowing %s to A [0]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const (A | B)) { if p is A { p.x=2 } }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-002",
+    "previousTest": "union-const.test.ts :: rejects writes after narrowing %s to A [1]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B) { if p is A { p.x=2 } }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-003",
+    "previousTest": "union-const.test.ts :: rejects writes after narrowing %s to A [2]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | A) { if p is A { p.x=2 } }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-004",
+    "previousTest": "union-const.test.ts :: rejects mutable checked-cast result from %s [0]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const (A | B))->A?=p as? A",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-005",
+    "previousTest": "union-const.test.ts :: rejects mutable checked-cast result from %s [1]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B)->A?=p as? A",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-006",
+    "previousTest": "union-const.test.ts :: rejects mutable checked-cast result from %s [2]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | A)->A?=p as? A",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-007",
+    "previousTest": "union-const.test.ts :: accepts useful permission-preserving operation: %s [0]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B) { if p is B { p.y=2 } }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-008",
+    "previousTest": "union-const.test.ts :: accepts useful permission-preserving operation: %s [1]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B)->B?=p as? B",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-009",
+    "previousTest": "union-const.test.ts :: accepts useful permission-preserving operation: %s [2]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B)->const A?=p as? A",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-010",
+    "previousTest": "union-const.test.ts :: accepts useful permission-preserving operation: %s [3]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:A | B) { if p is A { p.x=2 } if p is B { p.y=2 } }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-011",
+    "previousTest": "union-const.test.ts :: accepts useful permission-preserving operation: %s [4]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype Mixed=const A | B fn f(mut p:Mixed)->B?=p as? B",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-012",
+    "previousTest": "union-const.test.ts :: accepts useful permission-preserving operation: %s [5]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype Mixed=const A | B fn f(mut p:Mixed?) { if p is B { p.y=2 } }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-013",
+    "previousTest": "union-const.test.ts :: rejects alias, nullable or overlapping-target escape: %s [0]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype Read=const (A | B) fn f(mut p:Read) { if p is A {p.x=2} }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-014",
+    "previousTest": "union-const.test.ts :: rejects alias, nullable or overlapping-target escape: %s [1]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype Read=const (A | B) fn f(mut p:Read?)->A?=p as? A",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-015",
+    "previousTest": "union-const.test.ts :: rejects alias, nullable or overlapping-target escape: %s [2]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B)->I?=p as? I",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-016",
+    "previousTest": "union-const.test.ts :: rejects alias, nullable or overlapping-target escape: %s [3]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B)->I=p as I",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-017",
+    "previousTest": "union-const.test.ts :: rejects alias, nullable or overlapping-target escape: %s [4]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B)->I { if p is I {return p} throw \"no\" }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-018",
+    "previousTest": "union-const.test.ts :: rejects redundant const on alias of %s [0]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype Read=const (A | B)\ntype Twice=const Read",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-019",
+    "previousTest": "union-const.test.ts :: rejects redundant const on alias of %s [1]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype Read=const A | const B\ntype Twice=const Read",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-020",
+    "previousTest": "union-const.test.ts :: rejects redundant const on alias of %s [2]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype Read=(const A | const B)?\ntype Twice=const Read",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-021",
+    "previousTest": "union-const.test.ts :: adding the missing qualifier to a mixed union is useful",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype Mixed=const A | B\ntype Read=const Mixed",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-022",
+    "previousTest": "union-const.test.ts :: ordinary casts retain %s even for a distinct nominal target [1]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B)->B=p as B",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-023",
+    "previousTest": "union-const.test.ts :: an ordinary union cast must fit every source alternative",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:A | B)->B=p as B",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-024",
+    "previousTest": "union-const.test.ts :: a same-named class in another document cannot replace the local match type",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B) {match p {A {p.x=2} B {p.y=2}}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-025",
+    "previousTest": "union-const.test.ts :: rejects exactly the protected write: %s [0]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B) { match p { A { p.x=2 } B { p.y=2 } } }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-026",
+    "previousTest": "union-const.test.ts :: rejects exactly the protected write: %s [1]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B) { if p is B {return} if p is A {p.x=2} }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-027",
+    "previousTest": "union-const.test.ts :: rejects exactly the protected write: %s [2]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn isA(p:const A | B)->p is A=p is A fn f(mut p:const A | B) { if isA(p) {p.x=2} }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-028",
+    "previousTest": "union-const.test.ts :: rejects exactly the protected write: %s [3]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype Mixed=const A | B type Alias=Mixed? fn isA(p:Alias)->p is A=p is A fn f(mut p:Alias) { if isA(p) {p.x=2} }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-029",
+    "previousTest": "union-const.test.ts :: accepts useful calls and copied values: %s [0]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn isB(p:const A | B)->p is B=p is B fn f(mut p:const A | B) { if isB(p) {p.y=2} }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-030",
+    "previousTest": "union-const.test.ts :: accepts useful calls and copied values: %s [1]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B) { if p is A {let x=p.x x=2} }",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-031",
+    "previousTest": "union-const.test.ts :: accepts useful calls and copied values: %s [2]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn keep(mut p:const A | B)->const A | B=p fn f(mut p:const A | B)->const A | B=keep(p)",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-032",
+    "previousTest": "union-const.test.ts :: accepts useful calls and copied values: %s [3]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype Mixed=const A | B fn keep(mut p:Mixed)->Mixed=p fn f(mut p:Mixed)->Mixed=keep(p)",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-033",
+    "previousTest": "union-const.test.ts :: does not mistake qualifier differences for unrelated runtime shapes: %s [0]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B)->const I?=p as? I",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-034",
+    "previousTest": "union-const.test.ts :: does not mistake qualifier differences for unrelated runtime shapes: %s [1]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B)->const I=p as I",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-035",
+    "previousTest": "union-const.test.ts :: does not mistake qualifier differences for unrelated runtime shapes: %s [2]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:const A | B)->const I {if p is I {return p} throw \"no\"}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-036",
+    "previousTest": "union-const.test.ts :: repeated unrelated union members do not establish a runtime relationship",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\ntype C=class{let z:int=0} type Read=const (int[]) fn f(mut p:Read | Read)->C?=p as? C",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-037",
+    "previousTest": "union-const.test.ts :: union casts cannot bypass array element invariance with %s [0]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:A[] | B[])->I[]?=p as I[]",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-038",
+    "previousTest": "union-const.test.ts :: union casts cannot bypass array element invariance with %s [1]",
+    "previousCommit": "1d66003",
+    "source": "\ntype A = class { let x:int = 1 fn read()->int=this.x }\ntype B = class { let y:int = 1 fn read()->int=this.y }\ntype I = interface { fn read()->int }\nfn f(mut p:A[] | B[])->I[]?=p as? I[]",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-039",
+    "previousTest": "union-binding.test.ts :: rejects implicit mutable binding from %s [0]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const (A | B)) {let q=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-040",
+    "previousTest": "union-binding.test.ts :: rejects implicit mutable binding from %s [1]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B) {let q=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-041",
+    "previousTest": "union-binding.test.ts :: rejects implicit mutable binding from %s [2]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:(const A | B)?) {let q=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-042",
+    "previousTest": "union-binding.test.ts :: rejects reassignment at the assignment",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B) {let q:A | B=new B() q=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-043",
+    "previousTest": "union-binding.test.ts :: accepts a permission-preserving use: %s [0]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B) {let const q=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-044",
+    "previousTest": "union-binding.test.ts :: accepts a permission-preserving use: %s [1]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B) {let q:const A | B=p if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-045",
+    "previousTest": "union-binding.test.ts :: accepts a permission-preserving use: %s [2]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B) {if p is B {let q=p q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-046",
+    "previousTest": "union-binding.test.ts :: accepts a permission-preserving use: %s [3]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B) {if p is A {let n=p.x n=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-047",
+    "previousTest": "union-binding.test.ts :: accepts a permission-preserving use: %s [4]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B) {let q:const (A | B)=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-048",
+    "previousTest": "union-binding.test.ts :: accepts a permission-preserving use: %s [5]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn keep(mut p:const A | B)->const A | B=p fn f(mut p:const A | B){let q:const A | B=keep(p) if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-049",
+    "previousTest": "union-binding.test.ts :: retains independent and surviving protection: %s [0]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B) {let const q=p if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-050",
+    "previousTest": "union-binding.test.ts :: retains independent and surviving protection: %s [1]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(p:const A | B) {if p is B {p.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-051",
+    "previousTest": "union-binding.test.ts :: retains independent and surviving protection: %s [2]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B) {let q:const A | B=p if q is A {q.x=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-052",
+    "previousTest": "union-binding.test.ts :: rejects storage or binding that loses a protected alternative: %s [0]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut xs:Mixed[]){let [q]=xs}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-053",
+    "previousTest": "union-binding.test.ts :: rejects storage or binding that loses a protected alternative: %s [1]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:{q:Mixed}){let {q}=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-054",
+    "previousTest": "union-binding.test.ts :: rejects storage or binding that loses a protected alternative: %s [2]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn pair(mut p:Mixed)->(Mixed,int)=(p,1) fn f(mut p:Mixed){let (q,n)=pair(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-055",
+    "previousTest": "union-binding.test.ts :: rejects storage or binding that loses a protected alternative: %s [3]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed,mut box:{q:A | B}){box.q=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-056",
+    "previousTest": "union-binding.test.ts :: rejects storage or binding that loses a protected alternative: %s [4]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed){let box:{q:A | B}={q:p}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-057",
+    "previousTest": "union-binding.test.ts :: rejects storage or binding that loses a protected alternative: %s [5]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\ntype Box=class{fn init(mut p:A | B){}} fn f(mut p:Mixed){let b=new Box(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-058",
+    "previousTest": "union-binding.test.ts :: rejects storage or binding that loses a protected alternative: %s [6]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\ntype Box=class{fn +(mut p:A | B)->int=1} fn f(mut b:Box,mut p:Mixed){let n=b+p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-059",
+    "previousTest": "union-binding.test.ts :: accepts explicitly preserved storage and constructor/operator contracts: %s [0]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut xs:Mixed[]){let const [q]=xs}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-060",
+    "previousTest": "union-binding.test.ts :: accepts explicitly preserved storage and constructor/operator contracts: %s [1]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:{q:Mixed,n:int}){let const {q,n}=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-061",
+    "previousTest": "union-binding.test.ts :: accepts explicitly preserved storage and constructor/operator contracts: %s [2]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn pair(mut p:Mixed)->(Mixed,int)=(p,1) fn f(mut p:Mixed){let const (q,n)=pair(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-062",
+    "previousTest": "union-binding.test.ts :: accepts explicitly preserved storage and constructor/operator contracts: %s [3]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed,mut box:{q:Mixed}){box.q=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-063",
+    "previousTest": "union-binding.test.ts :: accepts explicitly preserved storage and constructor/operator contracts: %s [4]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed){let box:{q:Mixed}={q:p} let q:Mixed=box.q if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-064",
+    "previousTest": "union-binding.test.ts :: accepts explicitly preserved storage and constructor/operator contracts: %s [5]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\ntype Box=class{fn init(mut p:Mixed){}} fn f(mut p:Mixed){let b=new Box(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-065",
+    "previousTest": "union-binding.test.ts :: accepts explicitly preserved storage and constructor/operator contracts: %s [6]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\ntype Box=class{fn +(mut p:Mixed)->int=1} fn f(mut b:Box,mut p:Mixed){let n=b+p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-066",
+    "previousTest": "union-binding.test.ts :: accepts explicitly preserved storage and constructor/operator contracts: %s [7]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn first(mut p:Mixed)->Mixed=p fn f(mut p:Mixed){let q:const (A | B)=first(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-067",
+    "previousTest": "union-binding.test.ts :: documents the existing union/member common-type limitation",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed,b:bool){let q:Mixed=if b => p else new B()}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-068",
+    "previousTest": "union-binding.test.ts :: incomplete coalescing result inference cannot grant mutable access",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed?){let q=p ?? new B() q.y=2}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-069",
+    "previousTest": "union-binding.test.ts :: rejects unsafe joined or propagated permissions: %s [0]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed,b:bool){let q:Mixed=new B() if b {q=p} let x=q}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-070",
+    "previousTest": "union-binding.test.ts :: rejects unsafe joined or propagated permissions: %s [1]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed,b:bool){let q:Mixed=new B() while b {q=p} let x=q}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-071",
+    "previousTest": "union-binding.test.ts :: rejects unsafe joined or propagated permissions: %s [2]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn loop(mut p:Mixed,n:int)->Mixed {if n==0 {return p} return loop(p,n-1)} fn f(mut p:Mixed){let q=loop(p,2)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-072",
+    "previousTest": "union-binding.test.ts :: rejects unsafe joined or propagated permissions: %s [3]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn ping(mut p:Mixed,n:int)->Mixed {if n==0 {return p} return pong(p,n-1)} fn pong(mut p:Mixed,n:int)->Mixed=ping(p,n) fn f(mut p:Mixed){let q=ping(p,2)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-073",
+    "previousTest": "union-binding.test.ts :: rejects unsafe joined or propagated permissions: %s [4]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn loop(p:A | B,n:int)->Mixed {if n==0 {return p} return loop(p,n-1)} fn f(mut p:const B){let q:Mixed=loop(p,2)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-074",
+    "previousTest": "union-binding.test.ts :: rejects unsafe joined or propagated permissions: %s [5]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed){let q=do {return p}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-075",
+    "previousTest": "union-binding.test.ts :: rejects unsafe joined or propagated permissions: %s [6]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed,b:bool){let fresh:Mixed=new B() let q=if b => p else fresh}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-076",
+    "previousTest": "union-binding.test.ts :: rejects unsafe joined or propagated permissions: %s [7]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed?){let q=p ?? new B()}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-077",
+    "previousTest": "union-binding.test.ts :: rejects unsafe joined or propagated permissions: %s [8]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut xs:(A | B)[],mut p:Mixed){xs[0]=p xs.push(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-078",
+    "previousTest": "union-binding.test.ts :: rejects unsafe joined or propagated permissions: %s [9]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn use(mut p:A | B){} fn f(mut p:Mixed){use(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-079",
+    "previousTest": "union-binding.test.ts :: accepts explicit contracts and mutable surviving arms: %s [0]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed,b:bool){let q:Mixed=new B() if b {q=p} if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-080",
+    "previousTest": "union-binding.test.ts :: accepts explicit contracts and mutable surviving arms: %s [1]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed,b:bool){let q:Mixed=new B() while b {q=p} if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-081",
+    "previousTest": "union-binding.test.ts :: accepts explicit contracts and mutable surviving arms: %s [2]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn loop(mut p:Mixed,n:int)->Mixed {if n==0 {return p} return loop(p,n-1)} fn f(mut p:Mixed){let q:Mixed=loop(p,2) if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-082",
+    "previousTest": "union-binding.test.ts :: accepts explicit contracts and mutable surviving arms: %s [3]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed){let q:Mixed=do {return p} if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-083",
+    "previousTest": "union-binding.test.ts :: accepts explicit contracts and mutable surviving arms: %s [4]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed,b:bool){let fresh:Mixed=new B() let q:Mixed=if b => p else fresh if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-084",
+    "previousTest": "union-binding.test.ts :: accepts explicit contracts and mutable surviving arms: %s [5]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed?){let fresh:Mixed=new B() let q:Mixed=p ?? fresh if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-085",
+    "previousTest": "union-binding.test.ts :: reports the immediate initializer with source and call provenance",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn keep(mut p:Mixed)->Mixed=p\nfn f(mut p:Mixed){let q=keep(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-086",
+    "previousTest": "union-binding.test.ts :: does not suggest a binding-only change for an incompatible annotation",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn f(mut p:Mixed){let q:A | B=p}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-087",
+    "previousTest": "union-binding.test.ts :: rejects possibly const result at its receiving binding: %s [0]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn keep(mut p:const A | B)->const A | B=p fn f(mut p:const A | B){let q=keep(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-088",
+    "previousTest": "union-binding.test.ts :: rejects possibly const result at its receiving binding: %s [1]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn id<T>(p:T)->T=p fn f(mut p:Mixed){let q=id<Mixed>(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-089",
+    "previousTest": "union-binding.test.ts :: rejects possibly const result at its receiving binding: %s [2]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn choose(mut p:const A | B,b:bool)->const A | B {if b {return p} return new B()} fn f(mut p:const A | B){let q=choose(p,true)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-090",
+    "previousTest": "union-binding.test.ts :: rejects possibly const result at its receiving binding: %s [3]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B){let keep=fn(mut x:const A | B)->const A | B=x let q=keep(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-091",
+    "previousTest": "union-binding.test.ts :: rejects possibly const result at its receiving binding: %s [4]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Holder=class {let value:const A | B=new B()} fn f(mut h:Holder){let q=h.value}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-092",
+    "previousTest": "union-binding.test.ts :: rejects possibly const result at its receiving binding: %s [5]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut xs:(const A | B)[]){let q=xs[0]}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-093",
+    "previousTest": "union-binding.test.ts :: rejects possibly const result at its receiving binding: %s [7]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn pass(p:A | B)->const A | B=p fn f(mut p:const B){let q:const A | B=pass(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-094",
+    "previousTest": "union-binding.test.ts :: rejects possibly const result at its receiving binding: %s [8]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn pass(p:A | B)->const A | B=p fn wrap(p:A | B)->const A | B=pass(p) fn f(mut p:const B){let q:const A | B=wrap(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-095",
+    "previousTest": "union-binding.test.ts :: rejects possibly const result at its receiving binding: %s [9]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype I=interface {fn get()->const A | B} fn f(i:I){let q=i.get()}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-096",
+    "previousTest": "union-binding.test.ts :: accepts useful mutable and explicitly protected uses: %s [0]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype Mixed=const A | B\nfn id<T>(p:T)->T=p fn f(mut p:Mixed){let q:Mixed=id<Mixed>(p) if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-097",
+    "previousTest": "union-binding.test.ts :: accepts useful mutable and explicitly protected uses: %s [3]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B){let keep=fn(mut x:const A | B)->const A | B=x let q:const A | B=keep(p) if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-098",
+    "previousTest": "union-binding.test.ts :: accepts useful mutable and explicitly protected uses: %s [4]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B){let xs=[p] let q:const A | B=xs[0] if q is B {q.y=2}}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-099",
+    "previousTest": "union-binding.test.ts :: accepts useful mutable and explicitly protected uses: %s [6]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut xs:(const A | B)[],mut p:const A | B){xs[0]=p xs.push(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-100",
+    "previousTest": "union-binding.test.ts :: accepts useful mutable and explicitly protected uses: %s [7]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn use(mut p:const A | B){} fn f(mut p:const A | B){use(p)}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-101",
+    "previousTest": "union-binding.test.ts :: accepts useful mutable and explicitly protected uses: %s [8]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\ntype I=interface {fn get()->const A | B} fn f(i:I){let q:const (A | B)=i.get()}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-102",
+    "previousTest": "union-binding.test.ts :: accepts useful mutable and explicitly protected uses: %s [9]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B){let q:const A | B=p let run=fn(){if q is B {q.y=2}} run()}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-103",
+    "previousTest": "union-binding.test.ts :: rejects writes through protected captures and deep returns: %s [0]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(mut p:const A | B){let const q=p let run=fn(){if q is B {q.y=2}} run()}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-104",
+    "previousTest": "union-binding.test.ts :: rejects writes through protected captures and deep returns: %s [1]",
+    "previousCommit": "1b0fc66",
+    "source": "\ntype A = class { let x:int=1 }\ntype B = class { let y:int=1 }\nfn f(p:const A | B){let run=fn(){if p is B {p.y=2}} run()}",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-105",
+    "previousTest": "const-types.test.ts :: reference union qualification does not become a copied-value error",
+    "previousCommit": "6fcd705",
+    "source": "type Point = struct { x: int }\ntype Other = struct { y:int }\ntype Read = const (Point | Other)",
+    "expectedCode": "TCE494"
+  },
+  {
+    "id": "UNION-106",
+    "previousTest": "duplicates/correct/valid-type-declarations.tc :: type UnionType = uint | f32",
+    "previousCommit": "1b0fc66 baseline",
+    "source": "type UnionType = uint | f32",
+    "expectedCode": "TCE494"
+  }
+]

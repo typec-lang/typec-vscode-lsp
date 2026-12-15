@@ -1,0 +1,34 @@
+from std.io import printlnNum
+
+// Edge case: rapid send/recv in tight loop.
+// One producer, one consumer, buffered channel, 10000 messages.
+// Tests throughput and correctness under sustained high-frequency ops.
+
+fn producer(ch: channel<uint>, count: uint) -> void {
+    foreach i in 0, count, 1 {
+        ch.send(i)
+    }
+}
+
+fn consumer(ch: channel<uint>, count: uint) -> uint {
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, status) = ch.recv()
+        sum = sum + val
+    }
+    return sum
+}
+
+fn main() -> uint {
+    let ch = channel<uint>(128)
+    let count: uint = 10000
+
+    spawn producer(ch, count)
+    let p = spawn consumer(ch, count)
+    let (result, status) = p.await()
+
+    // Sum of 0+1+...+9999 = 9999*10000/2 = 49995000
+    printlnNum(result)
+
+    return 0
+}

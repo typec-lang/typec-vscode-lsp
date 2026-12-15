@@ -1,0 +1,29 @@
+/**
+ * Const group 12, legal counterparts: a class keeps a reference its constructor receives
+ * through a `mut` parameter; fresh and mutable references are stored, pushed and inserted
+ * freely; a generic container stores the value it is given through a `mut` parameter
+ * (a type parameter is a reference unless its bound proves it basic, spec 3.7).
+ */
+type Leaf = class { let v: int  mut fn init(v: int) { this.v = v } }
+type Shelf = class {
+    let first: Leaf
+    let all: Leaf[]
+    mut fn init(mut *first: Leaf) { this.first = first  this.all = [] }
+    mut fn add(mut *l: Leaf) -> void { this.all.push(l) }
+}
+type Bag<T> = class {
+    let items: T[]
+    mut fn init() { this.items = [] }
+    mut fn put(mut *x: T) -> void { this.items.push(x) }
+}
+
+fn stores(mut *q: Leaf, mut ls: Leaf[]) -> void {
+    let shelf = new Shelf(q)
+    shelf.add(new Leaf(1))
+    shelf.first = q
+    ls[0] = q
+    ls.insert(0, new Leaf(2))
+    ls.push(q)
+}
+
+fn main() -> int { return 0 }

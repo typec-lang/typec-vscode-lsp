@@ -1,0 +1,60 @@
+// Test cases for duplicate function overloads (should fail validation)
+
+// Case 1: Exact duplicate with different return types
+// Return type should NOT matter for overload resolution
+fn add(a: uint, b: uint) -> uint {
+    return a + b
+}
+
+/// @Error(TCE060): Duplicate function overload
+fn add(a: uint, b: uint) -> int {
+    return 0
+}
+
+// Case 2: Valid overload - different parameter types
+fn proc(x: uint) -> string {
+    return "uint"
+}
+
+fn proc(x: string) -> string {
+    return x
+}
+
+// Case 3: Duplicate with void return type
+fn log(msg: string) {
+    // do something
+}
+
+/// @Error(TCE060): Duplicate function overload
+fn log(msg: string) -> void {
+    // do something else
+}
+
+// Case 4: Generic functions cannot be overloaded; the later declaration is reported
+fn map<T>(xs: T[]) -> T[] {
+    return xs
+}
+
+// Generic functions are treated as regular functions - will get duplicate error
+/// @Error(TCE063): Generic function overload error
+fn map<T>(xs: T[], f: fn(x: T) -> T) -> T[] {
+    let result: T[] = []
+    return result
+}
+
+// Case 5: Namespace overloads
+namespace Utils {
+    fn helper(x: uint) -> uint {
+        return x
+    }
+    
+    /// @Error(TCE060): Duplicate function overload
+    fn helper(x: uint) -> int {
+        return 0
+    }
+    
+    // Valid - different parameter type
+    fn helper(x: string) -> string {
+        return x
+    }
+}

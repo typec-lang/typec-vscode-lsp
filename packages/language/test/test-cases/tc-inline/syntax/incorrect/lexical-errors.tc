@@ -1,0 +1,29 @@
+/**
+ * Lexical errors (B.1, B.4): Unicode whitespace other than ASCII space, tab, vertical
+ * tab, form feed and line endings, a byte-order mark after the start of the file and a
+ * non-ASCII letter in a name cannot begin a token (lex.unexpected-character, TCE402); a
+ * semicolon outside a for header is syntax.semicolon (TCE420); a block comment without
+ * its closing delimiter is lex.unterminated-comment (TCE403), reported at its opening.
+ * Accepted forms: syntax/correct/lexical-forms.tc.
+ */
+fn whitespace() {
+    /// @Error(TCE402)[12:13]: Unexpected character U+00A0
+    let _a = 1
+    /// @Error(TCE402)[12:13]: Unexpected character U+3000
+    let _b =　2
+    /// @Error(TCE402)[4:5]: Unexpected character U+FEFF
+    ﻿let _c = 3
+    /// @Error(TCE402)[12:13]: Unexpected character U+00E9
+    let _café = 4
+}
+
+fn semicolons() {
+    /// @Error(TCE420)[13:14]: Unexpected `;`
+    let d = 1;
+    /// @Error(TCE420)[49:50]: Unexpected `;`
+    for let i = 0; i < 3; i += 1 { let _e = i + d; }
+}
+
+/// @Error(TCE403)[0:2]: Unterminated block comment
+/* this comment is never closed
+fn swallowed() {}

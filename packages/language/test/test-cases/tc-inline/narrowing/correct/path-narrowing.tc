@@ -1,0 +1,77 @@
+/// Field paths, saved conditions, captures and failed arms narrow (3.5.1, 3.5.2, 3.5.4).
+type Inner = struct { s: string? }
+type Outer = struct { inner: Inner }
+type Box = class {
+    let text: string?
+    let count: int
+    mut fn init() { this.text = "a" this.count = 0 }
+    mut fn bump() -> void { this.count += 1 }
+    fn size() -> int = this.count
+    fn viaThis() -> uint {
+        if this.text != null { return this.text.length() }
+        return 0u
+    }
+}
+type Other = class {
+    let text: string?
+    mut fn init() { this.text = null }
+    mut fn touch() -> void { this.text = null }
+}
+
+fn quiet() -> void {}
+
+fn nested(o: Outer) -> uint {
+    if o.inner.s != null { return o.inner.s.length() }
+    return 0u
+}
+
+fn disjointCalls(mut b: Box, mut o: Other) -> uint {
+    if b.text != null {
+        quiet()
+        b.bump()
+        let n = b.size()
+        o.touch()
+        o.text = null
+        b.count = 2
+        return b.text.length()
+    }
+    return 0u
+}
+
+fn coalesceThrow(b: Box) -> uint {
+    let t = b.text ?? throw "missing"
+    return b.text.length()
+}
+
+fn saved(x: string?, b: Box) -> uint {
+    let ok = x != null
+    let present = b.text != null
+    if ok && present { return x.length() + b.text.length() }
+    return 0u
+}
+
+fn savedNegated(x: string?) -> uint {
+    let missing = x == null
+    if missing { return 0u }
+    return x.length()
+}
+
+fn capturedLocal(value: string?) -> void {
+    if value != null {
+        let f = fn() -> uint = value.length()
+    }
+}
+
+fn failedArm(x: string?) -> uint {
+    match x {
+        null { return 0u }
+        _ { return x.length() }
+    }
+}
+
+fn afterMatch(x: string?) -> uint {
+    match x {
+        null { return 0u }
+    }
+    return x.length()
+}

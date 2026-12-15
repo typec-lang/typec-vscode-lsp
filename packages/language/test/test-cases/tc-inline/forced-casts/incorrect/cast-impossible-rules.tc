@@ -1,0 +1,34 @@
+/**
+ * cast.impossible (2.9.18): bool and the numbers do not convert, a nullable value does not
+ * convert to a type that is not nullable, a nullable number does not convert to another
+ * number type; `as?` between function types that do not fit, between variants whose
+ * constructor payloads differ, and from a non-empty literal whose own shape does not fit.
+ */
+type Point = struct { x: int }
+type Read = fn(p: Point) -> int
+type Write = fn(mut p: Point) -> int
+type Many = variant { Error(message: string), Value(value: int) }
+type Str = variant { Value(s: string) }
+fn find() -> int? = 3
+
+fn main(f: Read, w: Write, nb: byte?) -> int {
+    /// @Error(TCE160)
+    let a = true as int
+    /// @Error(TCE160)
+    let b = 1 as bool
+    let m = find()
+    /// @Error(TCE160)
+    let c = m as int
+    /// @Error(TCE160)
+    let d = m as f64?
+    /// @Error(TCE160)
+    let e = nb as f32?
+    /// @Error(TCE160)
+    let g = w as? Read
+    let v = Many.Value(3)
+    /// @Error(TCE160)
+    let h = v as? Str.Value
+    /// @Error(TCE160)
+    let i = [f] as? Write[]
+    return 0
+}

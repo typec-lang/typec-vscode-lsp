@@ -1,0 +1,25 @@
+from std.io import printlnNum
+
+// Stress test: rapidly spawn and await in a loop.
+// 200 iterations, each spawns a worker that returns i*2, awaits immediately.
+// Expected: 2*(0+1+...+199) = 2*19900 = 39800
+
+fn double(x: uint) -> uint {
+    return x * 2
+}
+
+fn main() -> uint {
+    let sum: uint = 0
+    let count: uint = 200
+
+    foreach i in 0, count, 1 {
+        let p = spawn double(i)
+        let (r, s) = p.await()
+        sum = sum + r
+    }
+
+    // Expected: 39800
+    printlnNum(sum)
+
+    return 0
+}

@@ -1,0 +1,54 @@
+/// Verify ProcessStatus and ChannelStatus are properly named types:
+/// - Type annotations work for both status types
+/// - Status types from method calls match expected names
+/// - Multiple channels/processes produce consistent status types
+
+fn worker() -> uint { return 42 }
+fn task() -> string { return "done" }
+
+fn main() {
+    // --- ChannelStatus ---
+    let ch1 = channel<uint>()
+    let ch2 = channel<string>()
+
+    // send returns ChannelStatus regardless of channel element type
+    /// @Type(s1): ChannelStatus
+    let s1 = ch1.send(1)
+
+    /// @Type(s2): ChannelStatus
+    let s2 = ch2.send("hello")
+
+    // recv second element is ChannelStatus
+    let (v1, rs1) = ch1.recv()
+    /// @Type(rs1): ChannelStatus
+    let _rs1 = rs1
+
+    // tryRecv second element is ChannelStatus
+    let (v2, trs1) = ch2.tryRecv()
+    /// @Type(trs1): ChannelStatus
+    let _trs1 = trs1
+
+    // sender.send returns ChannelStatus
+    let s = ch1.getSender()
+    /// @Type(ss): ChannelStatus
+    let ss = s.send(99)
+
+    // receiver.recv returns ChannelStatus in tuple
+    let r = ch2.getReceiver()
+    let (rv, rst) = r.recv()
+    /// @Type(rst): ChannelStatus
+    let _rst = rst
+
+    // --- ProcessStatus ---
+    let p1 = spawn worker()
+    let p2 = spawn task()
+
+    // await second element is ProcessStatus regardless of process value type
+    let (r1, ps1) = p1.await()
+    /// @Type(ps1): ProcessStatus
+    let _ps1 = ps1
+
+    let (r2, ps2) = p2.await()
+    /// @Type(ps2): ProcessStatus
+    let _ps2 = ps2
+}

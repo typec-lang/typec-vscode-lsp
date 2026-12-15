@@ -1,0 +1,61 @@
+/**
+ * Const flow, slice b, accepted programs (verified const core case 15): a possibly const
+ * result is received by `let const`, and when every arm carries only mutable data the
+ * joined result stays mutable.
+ */
+type Obj = struct { r: Obj?, n: int }
+fn coin() -> bool = true
+
+fn c15_f() -> const Obj {
+    if coin() {
+        let const a: Obj = {r: null, n: 0}
+        return a
+    }
+    let y: Obj = {r: null, n: 0}
+    return y
+}
+fn c15_main() -> void {
+    let const _x = c15_f()
+}
+
+fn pickChain(*p: Obj, mut *q: Obj, n: int) -> Obj {
+    if n == 0 {
+        return q
+    } else if n == 1 {
+        return p
+    } else {
+        return q
+    }
+}
+fn useChain(mut a: Obj, mut b: Obj) -> void {
+    let x = pickChain(b, a, 2)
+    x.n = 1
+}
+
+fn pickMatch(*p: Obj, mut *q: Obj, n: int) -> Obj {
+    match n {
+        0 { return q }
+        _ { return p }
+    }
+}
+fn useMatch(mut a: Obj, mut b: Obj) -> void {
+    let x = pickMatch(b, a, 0)
+    x.n = 1
+}
+
+fn pickCoalesce(*p: Obj?, mut *q: Obj) -> Obj = p ?? q
+fn useCoalesce(mut a: Obj, mut b: Obj) -> void {
+    let x = pickCoalesce(b, a)
+    x.n = 1
+}
+
+fn viaDo(mut p: Obj) -> void {
+    let v = do {
+        if coin() { return p }
+        let o: Obj = {r: null, n: 0}
+        return o
+    }
+    v.n = 1
+}
+
+fn main() -> int { return 0 }

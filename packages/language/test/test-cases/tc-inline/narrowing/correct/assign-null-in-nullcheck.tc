@@ -1,0 +1,16 @@
+/// Assignment of null inside `if x != null` must use the declared (nullable)
+/// slot type, not the narrowed (non-null) read-side type.
+
+type Box = class {
+    let value: uint = 0
+}
+
+fn testAssignNullInsideNullCheck() -> void {
+    let probe: Box? = new Box()
+    if probe != null {
+        /// @Type(probe): Box
+        let const r = probe
+        // Slot type is Box?; null is assignable to that slot.
+        probe = null
+    }
+}

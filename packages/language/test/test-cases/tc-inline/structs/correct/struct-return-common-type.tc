@@ -1,0 +1,22 @@
+type Point = struct {
+    x: int,
+    y: int
+}
+
+fn makePoint(kind: int) -> Point {
+    if kind == 0 {
+        return {x: 0, y: 0}
+    }
+    return {x: kind, y: kind * 2}
+}
+
+fn getPoint(useHelper: bool) -> Point {
+    if useHelper {
+        return makePoint(1)
+    }
+    return {x: 10, y: 20}
+}
+
+fn main() -> void {
+    let p = getPoint(true)
+}

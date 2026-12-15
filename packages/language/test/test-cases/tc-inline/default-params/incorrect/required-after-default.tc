@@ -1,0 +1,5 @@
+// Test: Required parameter after default parameter is an error
+
+/// @Error(TCE025): Required parameter 'c' cannot appear after a parameter with a default value.
+fn bad(a: uint, b: uint = 0, c: uint) -> void {
+}

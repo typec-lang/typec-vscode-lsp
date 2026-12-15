@@ -1,0 +1,41 @@
+/**
+ * Adopted methods with different parameter signatures, read with the adoption's type
+ * arguments, are overloads; an override replaces the adopted signature (spec 3.1.18.4).
+ */
+type Eq<P> = impl { fn over(a: P) -> int = 1 }
+type A<P> = impl { fn put(x: P) -> int = 1 }
+type B<Q> = impl { fn put(x: Q) -> int = 2 }
+type Arr<T> = impl { fn w(a: T[]) -> int = 1 }
+
+type TwoArguments = class { impl A<int>()  impl B<string>()  mut fn init() {} }
+type OverridesBoth = class { impl A<int>()  impl B<int>()  mut fn init() {}  override fn put(x: int) -> int = 3 }
+type Overrides = class { impl Eq<string>()  mut fn init() {}  override fn over(a: string) -> int = 2 }
+type OverridesArray<T> = class { impl Eq<T[]>()  mut fn init() {}  override fn over(a: T[]) -> int = 2 }
+type OtherParameter = class { impl Eq<string>()  mut fn init() {}  fn over(a: int) -> int = 2 }
+type ElementNotArray = class { impl Arr<int>()  mut fn init() {}  fn w(a: int) -> int = 2 }
+type OtherCount = class { impl Eq<int>()  mut fn init() {}  fn over(a: int, b: int) -> int = 2 }
+type HostParameterAndArray<T> = class {
+    impl A<T>()
+    impl B<T[]>()
+    mut fn init() {}
+    fn one(a: T) -> int = this.put(a)
+    fn many(a: T[]) -> int = this.put(a)
+}
+type St<T> = impl { static fn mk(a: T) -> int = 1 }
+type StaticOverloads = class { impl St<int>()  mut fn init() {}  static fn mk(a: string) -> int = 2 }
+type Inside = class {
+    impl A<int>()
+    impl B<string>()
+    mut fn init() {}
+    fn both() -> int = this.put(1) + this.put("s")
+}
+
+fn main() -> int {
+    let two = new TwoArguments()
+    let both = new OverridesBoth()
+    let other = new OtherParameter()
+    return two.put(1) + two.put("s") + both.put(1) + new Overrides().over("s") + other.over(1) + other.over("s") +
+        new ElementNotArray().w(1) + new OtherCount().over(1, 2) + new OverridesArray<int>().over([1]) +
+        new HostParameterAndArray<int>().put([1]) + new HostParameterAndArray<string>().one("s") +
+        new HostParameterAndArray<string>().many(["s"]) + StaticOverloads.mk(1) + StaticOverloads.mk("s") + new Inside().both()
+}

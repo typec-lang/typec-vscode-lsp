@@ -1,0 +1,20 @@
+/// Assignment of null to a nullable basic type inside a null-check must succeed
+/// — the slot type is the declared (nullable) type, not the narrowed one.
+
+fn testAssignNullToNullableInt() -> void {
+    let n: int? = 5
+    if n != null {
+        /// @Type(n): int
+        let const r = n
+        n = null
+    }
+}
+
+fn testAssignNullToNullableString() -> void {
+    let s: string? = "hello"
+    if s != null {
+        /// @Type(s): string
+        let const r = s
+        s = null
+    }
+}

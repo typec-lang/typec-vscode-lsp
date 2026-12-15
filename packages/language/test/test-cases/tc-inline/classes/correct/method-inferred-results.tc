@@ -1,0 +1,11 @@
+// A method called from another method's body while the class is inferred has the result
+// its own body infers (2.5.1), not a placeholder.
+type K = class {
+    mut fn init() {}
+    fn twice(c: bool) = if c => this.good() else 2
+    fn plus() = this.good() + 1
+    fn text() = this.name() + "!"
+    fn good() = 1
+    fn name() = "k"
+}
+fn main() -> int = new K().twice(true) + new K().plus()

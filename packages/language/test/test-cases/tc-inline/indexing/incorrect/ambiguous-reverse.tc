@@ -1,0 +1,30 @@
+/**
+ * index.ambiguous-reverse (2.9.14.1): the `-` of a reverse index applies to the
+ * whole index, so an index with a binary operator at its top level is written in
+ * parentheses. A single operand (a literal, a name, a member access, a call or an
+ * index), or a parenthesised index, is accepted.
+ */
+fn distance() -> uint = 1u
+
+fn main(x: uint) {
+    let arr = [10, 20, 30]
+    let ds = [1u, 2u]
+    /// @Error(TCE156)[17:23]: Ambiguous reverse index: the '-' applies to the whole index
+    let a = arr[-x + 1u]
+    /// @Error(TCE156)[17:23]: Ambiguous reverse index: the '-' applies to the whole index
+    let b = arr[-x * 2u]
+    /// @Error(TCE156)[9:15]: Ambiguous reverse index: the '-' applies to the whole index
+    arr[-x - 1u] = 5
+    let s = "hello"
+    /// @Error(TCE156)[15:21]: Ambiguous reverse index: the '-' applies to the whole index
+    let c = s[-x + 1u]
+    /// @Error(TCE156)[17:27]: Ambiguous reverse index: the '-' applies to the whole index
+    let d = arr[-(x) * (2u)]
+    let ok1 = arr[-(x + 1u)]
+    let ok2 = arr[-x]
+    let ok3 = arr[-arr.length]
+    let ok4 = arr[-distance()]
+    let ok5 = arr[-ds[0u]]
+    let ok6 = arr[-2]
+    arr[-(x - 1u)] = 5
+}

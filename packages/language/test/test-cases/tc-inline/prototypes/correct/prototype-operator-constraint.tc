@@ -1,0 +1,27 @@
+/**
+ * A prototype operator satisfies a generic operator constraint (2.8.1): in
+ * `twice<T || (T + T) -> T>(a)`, T is Vec2 and Vec2's `+` applies. Results keep the
+ * struct's name, so the prototype's methods stay available on them.
+ */
+type Vec2 = struct { x: f32, y: f32 }
+
+prototype Vec2 {
+    fn +(other: Vec2) -> Vec2 = { x: this.x + other.x, y: this.y + other.y }
+    fn -() -> Vec2 = { x: 0.0f - this.x, y: 0.0f - this.y }
+    fn lengthSq() -> f32 = this.x * this.x + this.y * this.y
+}
+
+fn twice<T || (T + T) -> T>(a: T) -> T = a + a
+
+fn negate<T || -T -> T>(a: T) -> T = -a
+
+fn main() -> int {
+    let a: Vec2 = { x: 1.0f, y: 2.0f }
+    /// @Type(d): const (Vec2)
+    let const d = twice(a)
+    let l = d.lengthSq()
+    /// @Type(n): const (Vec2)
+    let const n = negate(a)
+    let i = twice(3)
+    return 0
+}

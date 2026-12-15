@@ -1,0 +1,42 @@
+// Test case for variant constructor generic inference bug fix
+// Bug: Result.Ok(42) returns Result<int, never> which should be 
+// assignable to Result<int, string> via covariance
+
+type Result<T, E> = variant {
+    Ok(value: T),
+    Err(message: E)
+}
+
+fn processResult<T>(f: fn() -> Result<T, string>) -> Result<T, string> {
+    return f()
+}
+
+fn testLambdaComplexReturn() {
+    // This should work: Result.Ok(42) infers to Result<int, never>
+    // which is assignable to Result<int, string> (never is compatible with string)
+    let f1 = fn() = Result.Ok(42)
+    let const result1 = processResult(f1)
+    
+    // The generic T should be inferred as int
+    // So result1 should be Result<int, string>
+}
+
+// Additional test cases
+fn processResultDirect<T, E>(*r: Result<T, E>) -> Result<T, E> {
+    return r
+}
+
+fn testDirectVariantConstructor() {
+    // Direct variant constructor call with generic inference
+    /// @Type(x): Result<int, never>
+    let x = processResultDirect(Result.Ok(42))  // Should infer Result<int, never>
+
+    /// @Type(y): Result<never, string>
+    let y = processResultDirect(Result.Err("error"))  // Should infer Result<never, string>
+}
+
+fn testMixedConstructors() {
+    // Array of mixed constructors - should unify to Result<int, string>
+    /// @Type(results): Result<int, string>[]
+    let results = [Result.Ok(42), Result.Err("error")]
+}

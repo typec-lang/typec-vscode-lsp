@@ -1,0 +1,16 @@
+type Option<T> = variant {
+    Some(value: T),
+    None
+}
+
+type ServerOk = Option.Some<uint>
+type ServerErr = Option.None<string>
+
+fn main() -> void {
+    let ok: ServerOk = ServerOk(200u)
+    let ok2 = Option.Some(200u)
+
+    ok = ok2
+
+    let err: Option<uint> = Option.Some(1u)
+}

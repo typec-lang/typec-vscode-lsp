@@ -1,0 +1,16 @@
+/// Test type annotations for process, channel, sender, receiver
+
+fn worker(x: uint) -> uint {
+    return x * 2
+}
+
+fn takeChannel(ch: channel<string>) -> void {}
+fn takeSender(s: sender<uint>) -> void {}
+fn takeReceiver(r: receiver<uint>) -> void {}
+
+fn main() {
+    let p: process<uint> = spawn worker(42)
+    let ch: channel<string> = channel<string>()
+    let s: sender<uint> = channel<uint>()
+    let r: receiver<uint> = channel<uint>()
+}

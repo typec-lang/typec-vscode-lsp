@@ -1,0 +1,42 @@
+// Opaque types are nominal — different opaque types cannot be mixed
+
+type WindowHandle = opaque
+type FileHandle = opaque
+type SocketHandle = opaque
+
+extern sys from "libsys" {
+    fn open_window(title: string) -> WindowHandle
+    fn close_window(handle: WindowHandle) -> void
+    fn open_file(path: string) -> FileHandle
+    fn close_file(handle: FileHandle) -> void
+}
+
+// Cannot assign one opaque type to another
+fn testMismatch() {
+    let wh = sys.open_window("test")
+    let fh = sys.open_file("/tmp/test")
+
+    // Different opaque types are not assignable
+    /// @Error(TCE006): type mismatch
+    let bad: FileHandle = wh
+
+    // Cannot pass wrong opaque type to FFI
+    /// @Error(TCE021): type mismatch
+    sys.close_window(fh)
+
+    /// @Error(TCE021): type mismatch
+    sys.close_file(wh)
+}
+
+// Cannot assign integer to opaque
+fn testNoIntAssign() {
+    /// @Error(TCE006): type mismatch
+    let bad: WindowHandle = 42
+}
+
+// Cannot assign opaque to integer
+fn testNoOpaqueToInt() {
+    let wh = sys.open_window("test")
+    /// @Error(TCE006): type mismatch
+    let bad: uint = wh
+}

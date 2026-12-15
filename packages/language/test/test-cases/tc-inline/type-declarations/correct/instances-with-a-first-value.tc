@@ -1,0 +1,16 @@
+// Instances that can hold a first value (2.3.3): a rotation one of whose constructors needs
+// only an int, a nullable chain through a struct, and alias chains through a generic identity.
+type Rotate<P, Q> = variant { End(value: P), Next(value: Rotate<Q, P>) }
+type OpenRotation = struct { next: Rotate<OpenRotation, int> }
+type Id<T> = T
+type NullableAlias = Id<NullableNode?>
+type NullableNode = struct { next: NullableAlias }
+type Late = int
+type ResolvedLate = Id<Late>
+fn main() -> int {
+    let nullable: NullableAlias = null
+    let nested: Id<Id<int>> = 6
+    let resolved: ResolvedLate = 8
+    let rotated: Rotate<int, OpenRotation> = Rotate.End(7)
+    return nested + resolved + (if nullable == null => 1 else 0)
+}

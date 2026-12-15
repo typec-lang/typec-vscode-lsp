@@ -1,0 +1,133 @@
+/// Test narrowing of IteratorVar (foreach loop variables)
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+    fn fetch() -> string { return "ball" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+    fn purr() -> string { return "purrr" }
+}
+
+type Box = class {
+    let value: uint = 0
+}
+
+/// 1. Foreach value narrowed via is check
+fn testForeachIsCheck(animals: Animal[]) -> void {
+    foreach a in animals {
+        if a is Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+    }
+}
+
+/// 2. Foreach value narrowed via null check (nullable array elements)
+fn testForeachNullCheck(boxes: Box?[]) -> void {
+    foreach b in boxes {
+        if b != null {
+            /// @Type(b): Box
+            let const bx = b
+        }
+    }
+}
+
+/// 3. Foreach value with early exit narrowing
+fn testForeachEarlyExit(boxes: Box?[]) -> void {
+    foreach b in boxes {
+        if b == null {
+            continue
+        }
+        /// @Type(b): Box
+        let const bx = b
+    }
+}
+
+/// 4. Foreach value with is check in else-if
+fn testForeachElseIf(animals: Animal[]) -> void {
+    foreach a in animals {
+        if a is Dog {
+            /// @Type(a): Dog
+            let const d = a
+        } else if a is Cat {
+            /// @Type(a): Cat
+            let const c = a
+        }
+    }
+}
+
+/// 5. Foreach value with match narrowing
+fn testForeachMatch(animals: Animal[]) -> void {
+    foreach a in animals {
+        match a {
+            Dog {
+                /// @Type(a): Dog
+                let const d = a
+            }
+            Cat {
+                /// @Type(a): Cat
+                let const c = a
+            }
+        }
+    }
+}
+
+/// 6. Foreach value with && narrowing
+fn testForeachAnd(boxes: Box?[], animals: Animal[]) -> void {
+    foreach b in boxes {
+        if b != null {
+            /// @Type(b): Box
+            let const bx = b
+        }
+    }
+}
+
+/// 7. Foreach value no narrowing outside if
+fn testForeachNoLeakOutsideIf(animals: Animal[]) -> void {
+    foreach a in animals {
+        if a is Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+        /// @Type(a): Animal
+        let const o = a
+    }
+}
+
+/// 8. Foreach with index: narrowing applies to value var
+fn testForeachWithIndex(animals: Animal[]) -> void {
+    foreach i, a in animals {
+        if a is Dog {
+            /// @Type(a): Dog
+            let const d = a
+        }
+    }
+}
+
+/// 9. Foreach value with truthiness narrowing
+fn testForeachTruthiness(boxes: Box?[]) -> void {
+    foreach b in boxes {
+        if b {
+            /// @Type(b): Box
+            let const bx = b
+        }
+    }
+}
+
+/// 10. Nested foreach with narrowing
+fn testNestedForeach(matrix: Animal[][]) -> void {
+    foreach row in matrix {
+        foreach a in row {
+            if a is Dog {
+                /// @Type(a): Dog
+                let const d = a
+            }
+        }
+    }
+}

@@ -1,0 +1,201 @@
+// Held objects retain their access permissions. Writing through a closure capture fails even when a separate object is protected.
+type P = struct { x: int }
+type K = class {
+    let ps: P[]
+    let p: P
+    mut fn init(*q: P) { this.ps = []  this.p = q }
+    mut fn bumpFirst() { this.ps[0u].x = 1 }
+    fn count() -> uint = this.ps.length
+}
+fn copyInto(mut a: K, b: P) { a.ps[0u].x = b.x }
+
+fn storeAnotherObject() {
+    let x: P = { x: 0 }
+    let y: P = { x: 0 }
+    let k = new K({ x: 0 })
+    k.ps.push(y)
+    copyInto(k, x)
+}
+fn storeOwnValue(p: P) -> uint {
+    let k = new K({ x: 0 })
+    k.ps.push({ x: 2 })
+    k.bumpFirst()
+    return k.count()
+}
+fn storeThenRead(p: P) -> uint {
+    let k = new K({ x: 0 })
+    k.ps.push(p)
+    return k.count()
+}
+fn storeOfAMutableParameter(mut p: P) {
+    let k = new K({ x: 0 })
+    k.ps.push(p)
+    k.bumpFirst()
+}
+
+type St = struct { n: int }
+type Src = interface { fn *next() -> St }
+type Arr = class Src {
+    let items: St[]
+    mut fn init(mut *items: St[]) { this.items = items }
+    fn *next() -> St = this.items[0u]
+    mut fn add(mut *s: St) { this.items.push(s) }
+}
+type Map = class {
+    let source: Src
+    let fn_: fn(v: St) -> int
+    mut fn init(mut *source: Src, mut *fn_: fn(v: St) -> int) { this.source = source  this.fn_ = fn_ }
+    mut fn next() -> int = this.fn_(this.source.next())
+    mut fn setFn(mut *g: fn(v: St) -> int) { this.fn_ = g }
+    mut fn setSource(mut *s: Src) { this.source = s }
+}
+type Fns = class {
+    let source: Src
+    let fns: (fn(v: St) -> int)[]
+    mut fn init(mut *source: Src) { this.source = source  this.fns = [] }
+    mut fn add(mut *g: fn(v: St) -> int) { this.fns.push(g) }
+    mut fn run() -> int = this.fns[0u](this.source.next())
+}
+fn build(mut *src: Src, mut *g: fn(v: St) -> int) -> Map = new Map(src, g)
+fn fill(mut m: Map, mut *g: fn(v: St) -> int) { m.fn_ = g }
+fn passedOn(mut *src: Src, mut *g: fn(v: St) -> int) -> Map = build(src, g)
+
+fn useCountsCalls() -> int {
+    let a: St = { n: 0 }
+    let count: St = { n: 0 }
+    /// @Error(TCE481)
+    let m = new Map(new Arr([a]), fn(v: St) -> int { count.n = count.n + 1  return v.n })
+    return m.next() + count.n
+}
+fn useOnlyReads() -> int {
+    let a: St = { n: 0 }
+    let m = new Map(new Arr([a]), fn(v: St) -> int = v.n + a.n)
+    return m.next()
+}
+fn useSafeLater() -> Map {
+    let a: St = { n: 0 }
+    let b: St = { n: 0 }
+    let c: St = { n: 0 }
+    let src = new Arr([a])
+    let m = new Map(src, fn(v: St) -> int = v.n)
+    src.add(b)
+    /// @Error(TCE481)
+    m.setFn(fn(v: St) -> int { c.n = c.n + 1  return v.n })
+    m.setSource(new Arr([b]))
+    /// @Error(TCE481)
+    m.fn_ = fn(v: St) -> int { c.n = c.n + 3  return v.n }
+    return m
+}
+fn useSafeBuilders() -> Map {
+    let a: St = { n: 0 }
+    let c: St = { n: 0 }
+    /// @Error(TCE481)
+    let m = passedOn(new Arr([a]), fn(v: St) -> int { c.n = c.n + 1  return v.n })
+    /// @Error(TCE481)
+    fill(m, fn(v: St) -> int { c.n = c.n + 2  return v.n })
+    return m
+}
+fn useSafeArray() -> int {
+    let a: St = { n: 0 }
+    let c: St = { n: 0 }
+    let fs = new Fns(new Arr([a]))
+    /// @Error(TCE481)
+    fs.add(fn(v: St) -> int { c.n = c.n + 1  return v.n })
+    /// @Error(TCE481)
+    fs.fns.push(fn(v: St) -> int { c.n = c.n + 2  return v.n })
+    return fs.run()
+}
+
+// a source made in the body reaches nothing the held function can write
+type Hold = class {
+    let f: fn(v: St) -> int
+    let kept: St
+    mut fn init(mut *f: fn(v: St) -> int) { this.f = f  this.kept = { n: 0 } }
+    fn localSource() -> int {
+        let s: Src = new Arr([{ n: 0 }])
+        return this.f(s.next())
+    }
+    fn localSourceWithOwnData() -> int {
+        let s: Src = new Arr([this.kept])
+        return this.f(s.next())
+    }
+}
+fn useLocalSources() -> int {
+    let h = new Hold(fn(v: St) -> int = v.n)
+    return h.localSource() + h.localSourceWithOwnData()
+}
+
+// a class that never gives a source's result to its function value has no such obligation
+type Button = class {
+    let data: St
+    let onClick: fn() -> void
+    mut fn init(mut *data: St, mut *onClick: fn() -> void) { this.data = data  this.onClick = onClick }
+    fn click() { this.onClick() }
+}
+fn useNoObligation() -> Button {
+    let d: St = { n: 0 }
+    /// @Error(TCE481)
+    return new Button(d, fn() { d.n = d.n + 1 })
+}
+
+// a pointer handle is copied, stored and returned; reads and results of another type are free
+type H = opaque<ptr>
+type Box = struct { h: H }
+extern hl from "hl" = {
+    fn open() -> H
+    fn same(h: H) -> H
+    fn touch(mut h: H) -> void
+    fn look(h: H) -> int
+    fn info(h: H) -> St
+}
+type Keep = class {
+    let h: H
+    let buf: St
+    mut fn init(*h: H) { this.h = h  this.buf = { n: 0 } }
+    mut fn poke() { hl.touch(this.h) }
+    fn peek() -> int = hl.look(this.h)
+    mut fn setBuf() { this.buf.n = 3 }
+}
+fn handleCopies() -> int {
+    let const k = hl.open()
+    let j: H = k
+    let b: Box = { h: k }
+    let hs: H[] = []
+    hs.push(k)
+    return hl.look(j) + hl.look(b.h) + hl.look(hs[0u]) + hl.look(hl.same(k))
+}
+fn handleReturned() -> H {
+    let const k = hl.open()
+    return k
+}
+fn handleKept() -> int {
+    let const k = hl.open()
+    let c = new Keep(k)
+    c.buf.n = 1
+    c.setBuf()
+    return c.peek()
+}
+fn handleResultOfAnotherType() -> int {
+    let const k = hl.open()
+    let s = hl.info(k)
+    s.n = 1
+    return s.n
+}
+fn handlePlain() {
+    let k = hl.open()
+    hl.touch(k)
+    hl.touch(hl.same(k))
+    let c = new Keep(k)
+    c.poke()
+}
+
+// a const attribute is read, and filled in `init`
+type Conn = class {
+    let const h: H
+    let const p: St
+    mut fn init() { this.h = hl.open()  this.p = { n: 0 } }
+    fn peek() -> int = hl.look(this.h) + this.p.n
+    fn *view() -> const St = this.p
+}
+
+fn main() -> int { return 0 }

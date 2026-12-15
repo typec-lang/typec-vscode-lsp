@@ -1,0 +1,28 @@
+from std.io import printlnNum
+
+// Process that does nothing and returns 0. Spawn 50, await all, sum.
+// Expected: 0
+
+fn noop() -> uint {
+    return 0
+}
+
+fn main() -> uint {
+    let count: uint = 50
+    let ch = channel<uint>(50)
+
+    foreach i in 0, count, 1 {
+        let p = spawn noop()
+        let (r, s) = p.await()
+        ch.send(r)
+    }
+
+    let sum: uint = 0
+    foreach i in 0, count, 1 {
+        let (val, st) = ch.recv()
+        sum = sum + val
+    }
+
+    printlnNum(sum)
+    return 0
+}

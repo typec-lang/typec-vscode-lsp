@@ -1,0 +1,79 @@
+/**
+ * Mutable positions are INVARIANT: an array element, a struct field, a variant payload and a
+ * generic argument must have the same type on both sides.
+ *
+ * Narrowing one aliases writable storage, and a write through the narrow view is misread by
+ * every wide reader:
+ *     let smalls: Small[] = bigs
+ *     smalls[0] = {a: 2}      // stores a Small into an array of Big
+ *     bigs[0].b               // reads a field that is not there
+ */
+
+type Small = struct { a: int }
+type Big = struct { a: int, b: int }
+type W = struct { f: Big }
+type V = struct { f: Small }
+type Wrap<T> = variant { Ok(v: T), None() }
+type Box<T> = class {
+    let v: T
+    mut fn init(v: T) { this.v = v }
+}
+type Color = "red" | "green"
+
+fn takeSmalls(xs: Small[]) -> int = xs.length as int
+fn takeBox(b: Box<Small>) -> int = b.v.a
+
+fn main() -> int {
+    let bigs: Big[] = [{a: 1, b: 2}]
+
+    // array element: width subtyping
+    /// @Error(TCE006)
+    let smalls: Small[] = bigs
+
+    // array element: as a call argument
+    /// @Error(TCE021)
+    takeSmalls(bigs)
+
+    // array element: numeric widening is depth-0 only
+    let bs: byte[] = [1, 2]
+    /// @Error(TCE006)
+    let ints: int[] = bs
+
+    // array element: a multi-value string enum is not a string
+    let cs: Color[] = ["red"]
+    /// @Error(TCE006)
+    let ss: string[] = cs
+
+    // struct field
+    let w: W = {f: {a: 1, b: 2}}
+    /// @Error(TCE006)
+    let v: V = w
+
+    // struct field: numeric widening is depth-0 only
+    let n: {x: int} = {x: 1}
+    /// @Error(TCE006)
+    let m: {x: f64} = n
+
+    // generic argument: class
+    let bb = new Box<Big>({a: 1, b: 2})
+    /// @Error(TCE021)
+    takeBox(bb)
+
+    // generic argument / variant payload
+    let wb: Wrap<Big> = Wrap.Ok({a: 1, b: 2})
+    /// @Error(TCE006)
+    let ws: Wrap<Small> = wb
+
+    // a literal bound to a variable is no longer a fresh literal
+    let s = {a: 1, b: 2}
+    let arr = [s]
+    /// @Error(TCE006)
+    let narrowed: Small[] = arr
+
+    // nested arrays of structs (VarDeclList -> NodeList)
+    let lb: {nodes: Big[]} = {nodes: bigs}
+    /// @Error(TCE006)
+    let ls: {nodes: Small[]} = lb
+
+    return 0
+}

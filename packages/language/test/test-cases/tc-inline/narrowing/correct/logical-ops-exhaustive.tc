@@ -1,0 +1,162 @@
+/// Exhaustive logical operator narrowing tests
+
+type Box = class {
+    let value: uint = 0
+}
+
+type Item = class {
+    let name: string = ""
+}
+
+type Animal = interface {
+    fn speak() -> string
+}
+
+type Dog = class Animal {
+    fn speak() -> string { return "woof" }
+}
+
+type Cat = class Animal {
+    fn speak() -> string { return "meow" }
+}
+
+/// 1. && both null checks — true branch narrows both
+fn testAndBothNull(x: Box?, y: Item?) -> void {
+    if x != null && y != null {
+        /// @Type(x): Box
+        let const a = x
+        /// @Type(y): Item
+        let const b = y
+    }
+}
+
+/// 2. && false branch — x may be null, or present with y null (3.5.1)
+fn testAndFalseBranch(x: Box?, y: Item?) -> void {
+    if x != null && y != null {
+        /// @Type(x): Box
+        let const a = x
+    } else {
+        /// @Type(x): Box?
+        let const b = x
+    }
+}
+
+/// 3. && with null + is check
+fn testAndNullAndIs(x: Animal?) -> void {
+    if x != null && x is Dog {
+        /// @Type(x): Dog
+        let const d = x
+    }
+}
+
+/// 4. && with two is checks on different vars
+fn testAndTwoIsChecks(a: Animal, b: Animal) -> void {
+    if a is Dog && b is Cat {
+        /// @Type(a): Dog
+        let const d = a
+        /// @Type(b): Cat
+        let const c = b
+    }
+}
+
+/// 5. || true branch — no narrowing (conservative)
+fn testOrTrueNoNarrowing(x: Box?, y: Item?) -> void {
+    if x != null || y != null {
+        /// @Type(x): Box?
+        let const a = x
+        /// @Type(y): Item?
+        let const b = y
+    }
+}
+
+/// 6. || false branch — both false narrowings apply
+fn testOrFalseBoth(x: Box?, y: Item?) -> void {
+    if x == null || y == null {
+        // At least one is null
+    } else {
+        /// @Type(x): Box
+        let const a = x
+        /// @Type(y): Item
+        let const b = y
+    }
+}
+
+/// 7. || false with != null
+fn testOrFalseNotNull(x: Box?, y: Item?) -> void {
+    if x != null || y != null {
+        // at least one non-null — no narrowing
+    } else {
+        /// @Type(x): null
+        let const a = x
+        /// @Type(y): null
+        let const b = y
+    }
+}
+
+/// 8. ! on null check
+fn testNotNullCheck(x: Box?) -> void {
+    if !(x == null) {
+        /// @Type(x): Box
+        let const a = x
+    }
+}
+
+/// 9. ! on != null
+fn testNotNotNull(x: Box?) -> void {
+    if !(x != null) {
+        /// @Type(x): null
+        let const a = x
+    }
+}
+
+/// 10. !! double negation
+fn testDoubleNegation(x: Box?) -> void {
+    if !(!(x != null)) {
+        /// @Type(x): Box
+        let const a = x
+    }
+}
+
+/// 11. ! on is check
+fn testNotIs(a: Animal) -> void {
+    if !(a is Dog) {
+        /// @Type(a): Animal
+        let const o = a
+    } else {
+        /// @Type(a): Dog
+        let const d = a
+    }
+}
+
+/// 12. && with three variables
+fn testAndThreeVars(x: Box?, y: Item?, a: Animal) -> void {
+    if x != null && y != null && a is Dog {
+        /// @Type(x): Box
+        let const bx = x
+        /// @Type(y): Item
+        let const it = y
+        /// @Type(a): Dog
+        let const d = a
+    }
+}
+
+/// 14. ! on truthiness
+fn testNotTruthiness(x: Box?) -> void {
+    if !x {
+        /// @Type(x): null
+        let const a = x
+    } else {
+        /// @Type(x): Box
+        let const b = x
+    }
+}
+
+/// 15. && null check + truthiness
+fn testAndNullTruthiness(x: Box?, y: Item?) -> void {
+    if x != null && y {
+        /// @Type(x): Box
+        let const a = x
+        /// @Type(y): Item
+        let const b = y
+    }
+}

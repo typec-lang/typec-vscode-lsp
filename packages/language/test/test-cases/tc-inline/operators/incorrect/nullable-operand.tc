@@ -1,0 +1,16 @@
+/**
+ * 2.9.3: a nullable value is not an operand of an operator that needs its value
+ * [expr.nullable-operand, TCE177], also when its type defines the operator as a method: the
+ * method is called on a value that is not null. Nearest legal forms:
+ * operators/correct/operand-typing.tc.
+ */
+type Vec2 = struct { x: f64, y: f64 }
+prototype Vec2 {
+    fn +(o: Vec2) -> Vec2 = { x: this.x + o.x, y: this.y + o.y }
+}
+
+fn check(a: Vec2?, c: Vec2) -> f64 {
+    /// @Error(TCE177)[12:13]: Operator '+' cannot be applied to the nullable value of type 'Vec2?'
+    let s = a + c
+    return c.x
+}

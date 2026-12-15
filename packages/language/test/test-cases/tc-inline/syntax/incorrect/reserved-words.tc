@@ -1,0 +1,31 @@
+/**
+ * Reserved words (B.2; syntax.invalid-source, TCE421): `coro`, `inbox`, `shared` and
+ * `when` are reserved and cannot name a variable, parameter, function, type or field.
+ * Contextual and ordinary words: syntax/correct/lexical-forms.tc.
+ */
+/// @Error(TCE421)[5:9]: 'when' is a reserved word
+type when = struct { v: int }
+
+/// @Error(TCE421)[16:20]: 'coro' is a reserved word
+type Holder = { coro: int }
+
+/// @Error(TCE421)[3:9]: 'shared' is a reserved word
+fn shared() -> int = 1
+
+/// @Error(TCE421)[9:14]: 'inbox' is a reserved word
+fn takes(inbox: int) -> int = 1
+
+fn locals() {
+    /// @Warning(TCW04800)[+2:8:12]: 'coro' is never read
+    /// @Error(TCE421)[8:12]: 'coro' is a reserved word
+    let coro = 1
+    /// @Warning(TCW04800)[+2:8:13]: 'inbox' is never read
+    /// @Error(TCE421)[8:13]: 'inbox' is a reserved word
+    let inbox = 2
+    /// @Warning(TCW04800)[+2:8:14]: 'shared' is never read
+    /// @Error(TCE421)[8:14]: 'shared' is a reserved word
+    let shared = 3
+    /// @Warning(TCW04800)[+2:8:12]: 'when' is never read
+    /// @Error(TCE421)[8:12]: 'when' is a reserved word
+    let when = 4
+}

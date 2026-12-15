@@ -1,0 +1,29 @@
+// Stress tests: lambda with do-expression body - type mismatch errors
+
+// === Test 1: Returning f64 when uint expected ===
+let t1 = fn () -> uint =
+    do {
+        /// @Error(TCE031): Return type mismatch
+        return 1.5
+    }
+
+// === Test 2: Returning bool when int expected ===
+let t2 = fn () -> int =
+    do {
+        /// @Error(TCE031): Return type mismatch
+        return true
+    }
+
+// === Test 3: Returning string when f32 expected ===
+let t3 = fn () -> f32 =
+    do {
+        /// @Error(TCE031): Return type mismatch
+        return "hello"
+    }
+
+// === Test 4: Returning string when bool expected ===
+let t4 = fn () -> bool =
+    do {
+        /// @Error(TCE031): Return type mismatch
+        return "true"
+    }

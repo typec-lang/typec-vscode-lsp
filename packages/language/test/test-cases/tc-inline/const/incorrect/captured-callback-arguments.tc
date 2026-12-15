@@ -1,0 +1,43 @@
+// Disjoint arguments do not grant permission to write through a capture in a nested callback.
+type St = struct { n: int }
+fn writer(mut a: St, b: St) -> void { a.n = b.n }
+fn insideAnotherLambda() {
+    let p: St = {n: 0}
+    let r: St = {n: 0}
+    let outer = fn(mut x: St) {
+        /// @Error(TCE481)
+        let inner = fn(mut y: St) { writer(x, y) }
+        inner(p)
+    }
+    outer(r)
+}
+fn callbackOfALambda(mut p: St, mut r: St) -> void {
+    let own = fn(mut x: St) -> void { writer(x, p) }
+    /// @Error(TCE481)
+    let runR = fn(mut cb: fn(mut x: St) -> void) -> void {
+        /// @Error(TCE481)
+        cb(r)
+    }
+    runR(own)
+}
+type Registry = interface { fn *current() -> fn(mut x: St) -> void  fn take(s: St) -> void }
+type Mine = class {
+    let kept: St
+    mut fn init(*k: St) { this.kept = k }
+    fn *current() -> fn(mut x: St) -> void { let k = this.kept  return fn(mut x: St) -> void { writer(x, k) } }
+    fn take(s: St) -> void { }
+}
+fn unknownOrigin(mut reg: Registry, mut p: St) -> void {
+    let f = reg.current()
+    f(p)
+    let s: St = {n: 0}
+    f(s)
+}
+fn passesOn(mut reg: Registry, mut q: St) -> void { unknownOrigin(reg, q) }
+fn twoObjects() -> void {
+    let a: St = {n: 0}
+    let b: St = {n: 0}
+    let reg = new Mine(a)
+    unknownOrigin(reg, b)
+    passesOn(reg, b)
+}

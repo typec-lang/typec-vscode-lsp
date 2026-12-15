@@ -1,0 +1,14 @@
+/// Test throw-based early exit narrowing
+
+type Box = class {
+    let value: uint = 0
+}
+
+fn testThrowNarrowing(*x: Box?) -> Box {
+    if x == null {
+        throw "null value"
+    }
+    /// @Type(x): Box
+    let y = x
+    return y
+}

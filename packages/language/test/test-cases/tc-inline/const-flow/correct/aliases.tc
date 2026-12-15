@@ -1,0 +1,73 @@
+/**
+ * Const flow, slice a, accepted programs (verified const core cases 1, 3, 6-8, 12, 16, 17,
+ * 27, 33): an explicit `let const` receives read-only data, basic values are copies, a
+ * fresh result is mutable, and a mutable argument returned through a read-only parameter
+ * is mutable again in the caller (the callee's read-only access ends with the call).
+ */
+type Obj = struct { r: Obj?, n: int }
+
+fn c01_main(p: Obj) -> void {
+    let const _x = p
+}
+
+fn c03_main(mut q: Obj) -> void {
+    let x: Obj = {r: null, n: 0}
+    x = q
+    x.r = q
+}
+
+fn c06_main(o: Obj) -> void {
+    let const _x = o.r
+}
+
+fn c07_main(o: Obj) -> void {
+    let _n = o.n
+}
+
+fn c08_main() -> void {
+    let _l = 0
+    let const a: Obj = {r: null, n: 0}
+    let _n = a.n
+}
+
+fn c12_f() -> const Obj {
+    let const a: Obj = {r: null, n: 0}
+    return a
+}
+fn c12_main() -> void {
+    let const _x = c12_f()
+}
+
+fn c16_f() -> Obj {
+    let y: Obj = {r: null, n: 0}
+    return y
+}
+fn c16_main(mut k: Obj) -> void {
+    let x = c16_f()
+    x.r = k
+}
+
+fn c17_g(*p: Obj) -> Obj = p
+fn c17_main(mut q: Obj, mut *k: Obj) -> void {
+    let x = c17_g(q)
+    x.r = k
+}
+
+fn c27_h(m: Obj) -> Obj = {r: null, n: m.n}
+fn c27_f(p: Obj) -> void {
+    let _r = c27_h(p)
+}
+
+fn c33_main() -> void {
+    let _c: const Obj = {r: null, n: 0}
+    _c = {r: null, n: 1}
+}
+
+// Spec 3.7.1: a function returning a new object gives the caller mutable access.
+fn makeFresh() -> Obj = {r: null, n: 0}
+fn useFresh() -> void {
+    let o = makeFresh()
+    o.n = 2
+}
+
+fn main() -> int { return 0 }

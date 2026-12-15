@@ -1,0 +1,20 @@
+
+type Message = struct {
+    topic: string,
+    id: uint,
+    payload: string,
+}
+
+type Topic = "news" | "sports" | "tech" | "weather"
+
+type Subscription = struct {
+    topic: string,
+    subscriberId: uint,
+}
+
+type BrokerSignal = variant {
+    Publish(msg: Message),
+    Subscribe(sub: Subscription),
+    Unsubscribe(sub: Subscription),
+    Shutdown(),
+}

@@ -1,0 +1,67 @@
+/**
+ * A type parameter bounded by a variant, an enum or a struct holds a value of that bound in
+ * every instance, so a pattern is checked against the bound (spec 2.11, 2.6.5).
+ */
+type Sh = variant { Ci(r: f64), Sq(s: int), No }
+type Col = enum { Red, Green }
+type Opt<T> = variant { Some(v: T), None }
+type Pt = { x: int, y: int }
+type Other = variant { Ci(r: f64), Zz }
+
+fn enumCaseOnVariant<P: Sh>(a: P) -> int {
+    match a {
+        /// @Error(TCE11003)
+        Col.Red { return 1 }
+        _ { return 3 }
+    }
+}
+
+fn constructorOnEnum<E: Col>(c: E) -> int {
+    match c {
+        /// @Error(TCE11003)
+        Sh.No { return 1 }
+        _ { return 3 }
+    }
+}
+
+/// @Error(TCE11003)
+fn numberOnEnum<E: Col>(c: E) -> int = match c { 1 => 1, _ => 2 }
+
+/// @Error(TCE11003)
+fn stringOnVariant<P: Sh>(a: P) -> int = match a { "x" => 1, _ => 2 }
+
+/// @Error(TCE11003)
+fn numberOnStruct<P: Pt>(a: P) -> int = match a { 1 => 1, _ => 2 }
+
+/// @Error(TCE11003)
+fn nullableSubject<P: Sh>(a: P?) -> int = match a { Col.Red => 1, _ => 2 }
+
+/// @Error(TCE11003)
+fn otherVariant<P: Sh>(a: P) -> int = match a { Other.Zz => 1, _ => 2 }
+
+/// @Error(TCE11003)
+fn boundOfBound<U: Sh, P: U>(a: P, b: U) -> int = match a { Sh.No => 1, Col.Red => 3, _ => 2 }
+
+/// @Error(TCE11002)
+fn arity<P: Sh>(a: P) -> int = match a { Sh.Ci(r, _) => 1, _ => 2 }
+
+/// @Error(TCE290)
+fn notExhaustive<P: Sh>(a: P) -> int = match a { Sh.Ci(r) => 1 }
+
+/// @Error(TCE011)
+fn payloadType<P: Sh>(a: P) -> string = match a { Sh.Ci(r) => r, _ => "x" }
+
+/// @Error(TCE011)
+fn payloadOfGenericBound<P: Opt<int>>(a: P) -> string = match a { Opt.Some(v) => v, _ => "x" }
+
+fn fieldType<P: Pt>(a: P) -> string {
+    let {x, y} = a
+    /// @Error(TCE031)
+    return x
+}
+
+fn unknownField<P: Pt>(a: P) -> int {
+    /// @Error(TCE016)
+    let {x, z} = a
+    return x
+}

@@ -1,0 +1,148 @@
+// ============================================================
+// EDGE CASE TESTS FOR STATIC CONTEXT VALIDATION
+// ============================================================
+
+// Test 1: Static method with instance parameter - accessing through parameter should be OK
+type EdgeCase1<T> = class {
+    let value: T
+    let static const count: uint
+    
+    /// @NoError
+    static fn procInstance(obj: EdgeCase1<uint>) -> uint {
+        // OK: accessing through parameter (not directly)
+        return obj.value
+    }
+    
+    static fn badDirect() -> uint {
+        /// @Error(TCE373): A bare name does not reach class members: 'value' is an instance field of class 'EdgeCase1', and static code has no current instance. Access it through an explicit instance receiver.
+        return value
+    }
+}
+
+// Test 2: Static method creating and accessing new instance - OK
+type EdgeCase2 = class {
+    let data: uint
+    
+    /// @NoError
+    static fn createAndAccess() -> uint {
+        let inst = new EdgeCase2()
+        inst.data = 42
+        return inst.data
+    }
+}
+
+// Test 3: Static method in nested class context
+type Outer = class {
+    let outerValue: uint
+    
+    static fn outerStatic() {
+        /// @Error(TCE373): A bare name does not reach class members: 'outerValue' is an instance field of class 'Outer', and static code has no current instance. Access it through an explicit instance receiver.
+        let x = outerValue
+    }
+}
+
+// Test 4: Deeply nested lambda in static method
+type EdgeCase4 = class {
+    let prop: uint
+    
+    static fn withNestedLambda() {
+        let f1 = fn() {
+            let f2 = fn() {
+                /// @Error(TCE373): A bare name does not reach class members: 'prop' is an instance field of class 'EdgeCase4', and static code has no current instance. Access it through an explicit instance receiver.
+                return prop
+            }
+            return f2()
+        }
+        f1()
+    }
+}
+
+// Test 5: Static block with do expression
+type EdgeCase5 = class {
+    let value: uint
+    let static const result: uint
+    
+    static {
+        EdgeCase5.result = do {
+            /// @Error(TCE373): A bare name does not reach class members: 'value' is an instance field of class 'EdgeCase5', and static code has no current instance. Access it through an explicit instance receiver.
+            return value
+        }
+    }
+}
+
+// Test 6: Accessing instance method (not just attributes)
+type EdgeCase6 = class {
+    fn instanceMethod() -> uint = 42
+    static fn staticMethod() -> uint = 100
+    
+    static fn callStatic() -> uint {
+        /// @NoError
+        return EdgeCase6.staticMethod()
+    }
+    
+    static fn callInstance() {
+        /// @Error(TCE373): A bare name does not reach class members: 'instanceMethod' is an instance method of class 'EdgeCase6', and static code has no current instance. Access it through an explicit instance receiver.
+        let x = instanceMethod()
+    }
+}
+
+// Test 7: Multiple static blocks (if supported)
+type EdgeCase7 = class {
+    let value: uint
+    let static const config: uint = 0
+    
+    static {
+        EdgeCase7.config = 1
+    }
+    
+    static {
+        /// @Error(TCE373): A bare name does not reach class members: 'value' is an instance field of class 'EdgeCase7', and static code has no current instance. Access it through an explicit instance receiver.
+        let seen: uint = value
+    }
+}
+
+// Test 8: Verifying scoping - static method doesn't affect inner functions
+type EdgeCase8 = class {
+    let data: uint
+    
+    fn instanceMethod() {
+        let f = fn() {
+            /// @NoError
+            // Inside instance method, lambda can access instance members
+            return this.data
+        }
+        f()
+    }
+}
+
+// Test 9: Mixed access patterns in one static method
+type EdgeCase9<T> = class {
+    let instanceVal: T
+    let static const staticVal: uint
+    let static const singleton: EdgeCase9<uint>
+    
+    static fn mixed() {
+        /// @Error(TCE373): A bare name does not reach class members: 'instanceVal' is an instance field of class 'EdgeCase9', and static code has no current instance. Access it through an explicit instance receiver.
+        let bad1 = instanceVal
+        
+        /// @NoError
+        let _good1 = EdgeCase9.staticVal
+        
+        /// @NoError
+        let _good2 = EdgeCase9.singleton.instanceVal
+    }
+}
+
+// Test 10: Assignment to instance member in static context
+type EdgeCase10 = class {
+    let value: uint
+    let static const count: uint = 0
+    
+    static fn badAssign() -> uint {
+        /// @Error(TCE373): A bare name does not reach class members: 'value' is an instance field of class 'EdgeCase10', and static code has no current instance. Access it through an explicit instance receiver.
+        value = 42
+        
+        /// @NoError
+        return EdgeCase10.count
+    }
+}

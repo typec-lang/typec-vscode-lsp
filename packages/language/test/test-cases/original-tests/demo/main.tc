@@ -1,0 +1,18 @@
+from std.string import String
+from std.io import println
+from std.collections.array import StdArray, Array
+
+fn main() -> uint {
+    let a1: Array<{x: uint}>? = new StdArray<{x: uint}>([{x: 1}, {x: 2}, {x: 3}]) 
+    let a3 = a1!
+    let a2: interface { fn pop() -> {x: uint} } = a3
+
+    // issue with clone method id 74?
+    let a4 = a2 as? Array<{x: uint}>
+
+    if a4 == null {
+        println("a4 is null")
+    }
+
+    return 0
+}

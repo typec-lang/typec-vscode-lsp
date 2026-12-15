@@ -1,0 +1,34 @@
+/**
+ * An `if` or loop condition whose outcome is already known is a warning (2.9.8); a loop is
+ * reported only when its condition is always false. Decided by the condition's own literals
+ * and types [expr.constant-condition, TCW021]: `true`, `false`, a non-nullable object.
+ * Decided by the value a local holds [expr.known-condition, TCW040]: a `let const`, or a local
+ * never reassigned, whose initializer decides it. Operands of `&&` and `||` that leave the
+ * outcome open, and `if` expressions, are not reported. Nearest legal forms:
+ * conditions/correct/known-condition-controls.tc.
+ */
+fn check(s: string, ready: bool) -> int {
+    /// @Warning(TCW021)[7:8]: Constant condition: it is always true.
+    if s { }
+    /// @Warning(TCW021)[7:11]: Constant condition: it is always true.
+    if true { }
+    /// @Warning(TCW021)[7:12]: Constant condition: it is always false.
+    if false { }
+    /// @Warning(TCW021)[10:15]: Constant condition: it is always false.
+    while false { }
+    if ready && s { }
+    /// @Warning(TCW021)[7:13]: Constant condition: it is always true.
+    if !false { }
+    let x = if true => 1 else 2
+
+    let const on = true
+    /// @Warning(TCW040)[7:9]: Known condition: the values it reads are fixed, so it is always true.
+    if on { }
+    let off = false
+    /// @Warning(TCW040)[7:10]: Known condition: the values it reads are fixed, so it is always false.
+    if off { }
+    let missing: string? = null
+    /// @Warning(TCW040)[7:15]: Known condition: the values it reads are fixed, so it is always true.
+    if !missing { }
+    return x
+}

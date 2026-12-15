@@ -1,0 +1,56 @@
+// Opaque type basic usage
+
+type WindowHandle = opaque
+type FileHandle = opaque
+type SocketHandle = opaque
+
+// FFI can return opaque types
+extern sys from "libsys" {
+    fn open_window(title: string) -> WindowHandle
+    fn close_window(handle: WindowHandle) -> void
+    fn open_file(path: string) -> FileHandle
+    fn close_file(handle: FileHandle) -> void
+    fn open_socket(host: string, port: uint) -> SocketHandle
+    fn send(handle: SocketHandle, data: uint[]) -> uint
+}
+
+/// @Type(wh): WindowHandle
+let const wh = sys.open_window("test")
+
+/// @Type(fh): FileHandle
+let const fh = sys.open_file("/tmp/test")
+
+// Same opaque type can be assigned to const
+/// @NoError
+let const wh2: WindowHandle = sys.open_window("another")
+
+// Passing opaque to FFI that expects same type
+fn testPassHandle() {
+    let handle = sys.open_window("hello")
+    /// @NoError
+    sys.close_window(handle)
+}
+
+// Opaque inside a struct
+type Connection = struct {
+    socket: SocketHandle,
+    host: string
+}
+
+fn testInStruct() {
+    let sock = sys.open_socket("localhost", 8080)
+    /// @NoError
+    let const _conn: Connection = {socket: sock, host: "localhost"}
+}
+
+// Opaque in function parameters and returns
+fn forwardHandle(h: WindowHandle) -> WindowHandle {
+    return h
+}
+
+fn testForward() {
+    let h = sys.open_window("test")
+    /// @NoError
+    let h2 = forwardHandle(h)
+    sys.close_window(h2)
+}

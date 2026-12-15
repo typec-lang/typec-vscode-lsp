@@ -1,0 +1,53 @@
+from std.unit.test import TestUnit, UnitSet
+
+type Packet = variant {
+    Ping(id: uint),
+    Data(meta: {source: string, priority: uint}, values: uint[]),
+    Error(code: uint, message: string)
+}
+
+fn classify(p: Packet) -> string {
+    match p {
+        Packet.Ping(id) if id % 2 == 0 {
+            return "ping-even"
+        }
+        Packet.Ping(_) {
+            return "ping-odd"
+        }
+        Packet.Data(meta, values) if meta.priority > 10 && values.length > 2 {
+            return "data-hot"
+        }
+        Packet.Data(meta, values) {
+            return "data:" + meta.source + ":" + values.length
+        }
+        Packet.Error(code, message) if code >= 500 {
+            return "error-fatal:" + message
+        }
+        Packet.Error(_, message) {
+            return "error:" + message
+        }
+        _ {
+            return "unknown"
+        }
+    }
+}
+
+fn test_case_1(mut rn: TestUnit) {
+    rn.assert_eq(classify(Packet.Ping(2)), "ping-even")
+    rn.assert_eq(classify(Packet.Ping(3)), "ping-odd")
+
+    let p1: Packet = Packet.Data({source: "edge", priority: 5}, [1])
+    rn.assert_eq(classify(p1), "data:edge:1")
+
+    let p2: Packet = Packet.Data({source: "core", priority: 99}, [1, 2, 3])
+    rn.assert_eq(classify(p2), "data-hot")
+
+    rn.assert_eq(classify(Packet.Error(503, "down")), "error-fatal:down")
+    rn.assert_eq(classify(Packet.Error(404, "miss")), "error:miss")
+}
+
+fn stress25() -> uint {
+    let t1 = new TestUnit("pattern guards", "Variant matching with guard-heavy branches", test_case_1)
+    let set = new UnitSet("Stress 25", "Pattern guard stress", [t1])
+    return set.run()
+}
