@@ -1,5 +1,5 @@
 {
-    "name": "vscode-lsp",
+    "name": "typec-vscode-lsp",
     "publisher": "typec",
     "repository": "https://github.com/typec-lang/typec-vscode-lsp",
     "description": "Official language support for Type-C, including syntax highlighting, code completion, hover documentation and real-time diagnostics.",
