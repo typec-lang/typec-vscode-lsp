@@ -1,4 +1,4 @@
-import { AstUtils } from 'langium';
+import { AstUtils, URI } from 'langium';
 import { expectCompletion } from 'langium/test';
 import { describe, expect, test } from 'vitest';
 import * as ast from '../src/generated/ast.js';
@@ -875,6 +875,14 @@ describe('the owner intrinsics of std.concurrent.shared (3.10.4)', () => {
         const calls = AstUtils.streamAllContents(document.parseResult.value).filter(ast.isProcessStaticCall).toArray();
         expect(calls.map(c => c.member)).toEqual(['sharedSpawn', 'closeOnDrop']);
         expect(calls.map(c => setup.typeProvider.getType(c).toString())).toEqual(['process<U>', 'void']);
+    });
+
+    test('opening the loaded stdlib source from disk preserves owner intrinsics only for its original text', async () => {
+        await setup.initialized;
+        const text = owner().textDocument.getText();
+        const uri = URI.parse(new URL('../stdlib/concurrent/shared.tc', import.meta.url).href).toString();
+        expect(await intrinsicErrors(uri, text)).toEqual([]);
+        expect(await intrinsicErrors(uri, text + '\nfn extra() -> int = 1\n')).toEqual(['TCE016', 'TCE016']);
     });
 
     test('a user file is refused', async () => {

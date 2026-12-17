@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { LanguageClient, TransportKind } from 'vscode-languageclient/node.js';
 import { TypeCFileSystemProvider, TypeCStdlibFileSystemProvider } from './tc-file-system-provider.js';
+import { registerRunSupport } from './run.js';
 
 let client: LanguageClient;
 
@@ -17,6 +18,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         isCaseSensitive: true
     }));
 
+    registerRunSupport(context);
     client = await startLanguageClient(context);
 }
 

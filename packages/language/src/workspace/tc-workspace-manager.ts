@@ -379,16 +379,29 @@ export class TCWorkspaceManager extends DefaultWorkspaceManager {
         return { kind: 'ambiguous', routes };
     }
 
-    /**
-     * True when `document` is the standard library module `std.<rest>` as this manager
-     * loaded it: the module the path resolves to, with the text read from the standard
-     * library folder. A file of another origin does not pass, whatever its name, folder,
-     * namespace or URI scheme.
-     */
+    /** Accept the virtual module and its on-disk source only while their text matches. */
     isStdlibModule(document: LangiumDocument, rest: readonly string[]): boolean {
         const uri = this.resolveStdlib([...rest]);
-        if (!uri || uri.toString() !== document.uri.toString()) return false;
-        return this.stdlibTexts.get(uri.toString()) === document.textDocument.getText();
+        if (!uri || this.stdlibTexts.get(uri.toString()) !== document.textDocument.getText()) return false;
+        if (document.uri.toString() === uri.toString()) return true;
+        if (document.uri.scheme !== 'file') return false;
+
+        const relative = uri.path.slice(1);
+        if (document.uri.fsPath === path.join(this.stdlibPath, relative)) return true;
+
+        // A packaged extension loads a separate copy. Identify a source checkout
+        // from the file itself so opening shared.tc without a workspace also works.
+        const suffix = path.join('packages', 'language', 'stdlib', relative);
+        const file = document.uri.fsPath;
+        if (!file.endsWith(path.sep + suffix)) return false;
+        const root = file.slice(0, -suffix.length);
+        const manifestName = (dir: string) => JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).name;
+        try {
+            return manifestName(root) === 'type-c-workspace'
+                && manifestName(path.join(root, 'packages', 'language')) === 'type-c-language';
+        } catch {
+            return false;
+        }
     }
 
     /** The standard library module `rest` names: `<rest>.tc`, else `<rest>/index.tc`. */

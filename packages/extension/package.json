@@ -4,6 +4,7 @@
     "repository": "https://github.com/typec-lang/typec-vscode-lsp",
     "description": "Official language support for Type-C, including syntax highlighting, code completion, hover documentation and real-time diagnostics.",
     "version": "0.0.1",
+    "license": "MIT",
     "displayName": "Type-C Programming Language",
     "icon": "icon.png",
     "type": "module",
@@ -17,6 +18,11 @@
         "configuration": {
             "title": "Type-C",
             "properties": {
+                "typeC.binaryPath": {
+                    "type": "string",
+                    "scope": "machine-overridable",
+                    "description": "Absolute path to the Type-C executable or its command name on PATH. Leave blank to look for typec on PATH."
+                },
                 "typeC.lspRuntime": {
                     "type": "string",
                     "enum": ["node", "bun"],
@@ -25,6 +31,45 @@
                 }
             }
         },
+        "debuggers": [{
+            "type": "type-c",
+            "label": "Type-C (Run)",
+            "languages": ["type-c"],
+            "configurationAttributes": {
+                "launch": {
+                    "properties": {
+                        "program": {
+                            "type": "string",
+                            "description": "A .tc file or a directory containing module.json.",
+                            "default": "${file}"
+                        },
+                        "args": {
+                            "type": "array",
+                            "items": { "type": "string" },
+                            "description": "Arguments passed to the program."
+                        },
+                        "cwd": {
+                            "type": "string",
+                            "description": "Working directory. Defaults to the project or the directory containing the file."
+                        }
+                    }
+                }
+            },
+            "initialConfigurations": [
+                { "type": "type-c", "request": "launch", "name": "Type-C: Run Current File", "program": "${file}" },
+                { "type": "type-c", "request": "launch", "name": "Type-C: Run Project", "program": "${workspaceFolder}" }
+            ],
+            "configurationSnippets": [
+                {
+                    "label": "Type-C: Run Current File",
+                    "body": { "type": "type-c", "request": "launch", "name": "Type-C: Run Current File", "program": "\\${file}", "args": [] }
+                },
+                {
+                    "label": "Type-C: Run Project",
+                    "body": { "type": "type-c", "request": "launch", "name": "Type-C: Run Project", "program": "\\${workspaceFolder}", "args": [] }
+                }
+            ]
+        }],
         "languages": [{
             "id": "type-c",
             "aliases": ["Type-C", "type-c", "tc"],
@@ -38,13 +83,13 @@
         }]
     },
     "activationEvents": [
-        "onLanguage:type-c", "onFileSystem:tcd", "onFileSystem:tcstd", "workspaceContains:module.json"
+        "onDebugResolve:type-c", "onLanguage:type-c", "onFileSystem:tcd", "onFileSystem:tcstd", "workspaceContains:module.json"
     ],
     "main": "./out/extension/main.cjs",
     "scripts": {
         "clean": "shx rm -fr *.tsbuildinfo out syntaxes",
         "vscode:prepublish": "npm run build && npm run --include-workspace-root --workspace=../.. lint",
-        "build:prepare": "shx mkdir -p ./syntaxes/ && shx cp -f ../language/syntaxes/type-c.tmLanguage.json ./syntaxes/type-c.tmLanguage.json",
+        "build:prepare": "node prepare-grammar.mjs",
         "build": "npm run build:prepare && tsc -b tsconfig.json && node esbuild.mjs",
         "build:clean": "npm run clean && npm run build",
         "watch": "npm run build:prepare && concurrently -n tsc,esbuild -c blue,yellow \"tsc -b tsconfig.json --watch\" \"node esbuild.mjs --watch\"",

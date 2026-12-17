@@ -11,10 +11,6 @@ on:
         description: Publish to Open VSX
         type: boolean
         default: true
-      license:
-        description: Extension license (SPDX identifier, required for Open VSX)
-        type: string
-        required: false
 
 permissions:
   contents: read
@@ -25,15 +21,11 @@ jobs:
     env:
       MARKETPLACE: ${{ inputs.marketplace }}
       OPENVSX: ${{ inputs.openvsx }}
-      EXTENSION_LICENSE: ${{ inputs.license }}
     steps:
       - name: Check selected stores
         run: |
           if [[ "$MARKETPLACE" != true && "$OPENVSX" != true ]]; then
             echo "::error::Select at least one store"; exit 1
-          fi
-          if [[ "$OPENVSX" == true && ! "$EXTENSION_LICENSE" =~ [[:alnum:]] ]]; then
-            echo "::error::Specify the extension license for Open VSX"; exit 1
           fi
 
       - uses: actions/checkout@v4
@@ -54,17 +46,14 @@ jobs:
         run: |
           stage="$RUNNER_TEMP/extension"
           mkdir -p "$stage/out/extension" "$stage/out/language"
-          cp README.md packages/extension/{package.json,language-configuration.json,icon.png} "$stage/"
+          cp README.md LICENSE packages/extension/{package.json,language-configuration.json,icon.png} "$stage/"
           cp -R packages/extension/syntaxes packages/language/stdlib "$stage/"
           cp packages/extension/out/extension/main.cjs "$stage/out/extension/"
           cp packages/extension/out/language/main.cjs "$stage/out/language/"
           cd "$stage"
           # Both entry points are already bundled. Omit workspace-only build hooks and dependencies.
           npm pkg delete scripts dependencies devDependencies
-          if [[ -n "$EXTENSION_LICENSE" ]]; then
-            npm pkg set "license=$EXTENSION_LICENSE"
-          fi
-          npx --yes @vscode/vsce@4.0.0 package --no-dependencies --skip-license \
+          npx --yes @vscode/vsce@4.0.0 package --no-dependencies \
             --githubBranch "$GITHUB_SHA" --out "$RUNNER_TEMP/type-c.vsix"
 
       - uses: actions/upload-artifact@v4

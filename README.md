@@ -11,6 +11,45 @@ uses [Langium](https://langium.org/) and ships with the Type-C standard library.
 You can edit and check Type-C code without installing the compiler. To compile
 and run programs, use the separate Type-C toolchain.
 
+## Run a Type-C program
+
+Install the Type-C toolchain. If `typec` is on your PATH, the extension uses it
+automatically. Otherwise choose **Open Settings** in the run notification and
+set `typeC.binaryPath` to your compiler executable.
+
+```json
+{
+    "typeC.binaryPath": "/path/to/typec"
+}
+```
+
+Open a saved `.tc` file and choose **Run → Run Without Debugging** (Ctrl+F5).
+Select **Type-C (Run)** if prompted. In a trusted workspace the program runs in
+the integrated terminal. With no folder open, output goes to the Debug Console
+and standard input is unavailable. Use **Stop** to end a run. Breakpoints and
+stepping are unsupported.
+
+For a project, open the folder containing `module.json` and add a configuration
+in `.vscode/launch.json`. For example, to pass two arguments to the program,
+
+```json
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "type-c",
+            "request": "launch",
+            "name": "Type-C: Run Project",
+            "program": "${workspaceFolder}",
+            "args": ["first", "two words"]
+        }
+    ]
+}
+```
+
+Use `"${file}"` for the active file. The working directory defaults to the
+project directory or the file's parent. Set `cwd` to override it.
+
 ## Try it in VS Code
 
 Use Node.js 20.19.2 and npm 10.8.2, the versions pinned in
@@ -63,3 +102,9 @@ To run one suite, use `npm test --workspace packages/language` or
 `npm test --workspace packages/extension`. The extension smoke tests run
 without opening VS Code. Tests that require the compiler checkout skip when
 it is unavailable.
+
+## License
+
+The Type-C language server and VS Code extension are available under the
+[MIT License](./LICENSE). The bundled Type-C standard library retains its
+[GNU Lesser General Public License, version 2.1](./packages/language/stdlib/LICENSE).
