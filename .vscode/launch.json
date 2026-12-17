@@ -1,0 +1,82 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // Builds, then opens a second VS Code window with the extension loaded.
+            // The server starts with --inspect=6009 (see packages/extension/src/extension/main.ts),
+            // so "Attach to Language Server" can attach to it afterwards.
+            "name": "Run Extension",
+            "type": "extensionHost",
+            "request": "launch",
+            "args": [
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension"
+            ],
+            "sourceMaps": true,
+            "outFiles": [
+                "${workspaceFolder}/packages/extension/out/**/*.cjs",
+                "${workspaceFolder}/packages/language/out/**/*.js"
+            ],
+            "preLaunchTask": "build"
+        },
+        {
+            // Same, against the watch tasks: later edits rebuild in the background,
+            // and "Developer: Reload Window" in the extension window picks them up.
+            "name": "Run Extension (watch)",
+            "type": "extensionHost",
+            "request": "launch",
+            "args": [
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension"
+            ],
+            "sourceMaps": true,
+            "outFiles": [
+                "${workspaceFolder}/packages/extension/out/**/*.cjs",
+                "${workspaceFolder}/packages/language/out/**/*.js"
+            ],
+            "preLaunchTask": "watch"
+        },
+        {
+            "name": "Attach to Language Server",
+            "type": "node",
+            "request": "attach",
+            "port": 6009,
+            "restart": true,
+            "sourceMaps": true,
+            "outFiles": [
+                "${workspaceFolder}/packages/extension/out/**/*.cjs",
+                "${workspaceFolder}/packages/language/out/**/*.js"
+            ]
+        },
+        {
+            // Runs vitest on the open test file only (packages/language).
+            "name": "Debug Current Test File",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+            "args": ["run", "${file}"],
+            "cwd": "${workspaceFolder}/packages/language",
+            "autoAttachChildProcesses": true,
+            "smartStep": true,
+            "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Debug Parity Run",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+            "args": ["run", "--config", "vitest.parity.config.ts"],
+            "cwd": "${workspaceFolder}/packages/language",
+            "autoAttachChildProcesses": true,
+            "smartStep": true,
+            "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+            "console": "integratedTerminal"
+        }
+    ],
+    "compounds": [
+        {
+            "name": "Extension + Language Server",
+            "configurations": ["Run Extension", "Attach to Language Server"],
+            "stopAll": true
+        }
+    ]
+}

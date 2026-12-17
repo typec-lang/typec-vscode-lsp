@@ -1,0 +1,109 @@
+name: publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      marketplace:
+        description: Publish to the VS Code Marketplace
+        type: boolean
+        default: true
+      openvsx:
+        description: Publish to Open VSX
+        type: boolean
+        default: true
+      license:
+        description: Extension license (SPDX identifier, required for Open VSX)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      MARKETPLACE: ${{ inputs.marketplace }}
+      OPENVSX: ${{ inputs.openvsx }}
+      EXTENSION_LICENSE: ${{ inputs.license }}
+    steps:
+      - name: Check selected stores
+        run: |
+          if [[ "$MARKETPLACE" != true && "$OPENVSX" != true ]]; then
+            echo "::error::Select at least one store"; exit 1
+          fi
+          if [[ "$OPENVSX" == true && ! "$EXTENSION_LICENSE" =~ [[:alnum:]] ]]; then
+            echo "::error::Specify the extension license for Open VSX"; exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build and test the extension
+        run: |
+          yarn install --frozen-lockfile
+          npm run langium:generate
+          npm run build
+          npm test --workspace packages/extension
+
+      - name: Package the bundled extension
+        run: |
+          stage="$RUNNER_TEMP/extension"
+          mkdir -p "$stage/out/extension" "$stage/out/language"
+          cp README.md packages/extension/{package.json,language-configuration.json,icon.png} "$stage/"
+          cp -R packages/extension/syntaxes packages/language/stdlib "$stage/"
+          cp packages/extension/out/extension/main.cjs "$stage/out/extension/"
+          cp packages/extension/out/language/main.cjs "$stage/out/language/"
+          cd "$stage"
+          # Both entry points are already bundled. Omit workspace-only build hooks and dependencies.
+          npm pkg delete scripts dependencies devDependencies
+          if [[ -n "$EXTENSION_LICENSE" ]]; then
+            npm pkg set "license=$EXTENSION_LICENSE"
+          fi
+          npx --yes @vscode/vsce@4.0.0 package --no-dependencies --skip-license \
+            --githubBranch "$GITHUB_SHA" --out "$RUNNER_TEMP/type-c.vsix"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: ${{ runner.temp }}/type-c.vsix
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check Open VSX credentials before uploading to either store
+        if: inputs.openvsx
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [[ -z "$OVSX_PAT" ]]; then
+            echo "::error::Set the OVSX_PAT secret"; exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension
+          path: ${{ runner.temp }}
+
+      - name: Publish to the VS Code Marketplace
+        if: inputs.marketplace
+        run: npx --yes @vscode/vsce@4.0.0 publish --oidc --packagePath "$RUNNER_TEMP/type-c.vsix" --skip-duplicate
+
+      - name: Publish to Open VSX
+        if: inputs.openvsx
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx --yes ovsx@1.2.0 publish --packagePath "$RUNNER_TEMP/type-c.vsix" --skip-duplicate -p "$OVSX_PAT"

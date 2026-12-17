@@ -1,4 +1,4 @@
-import { inject, type LangiumCoreServices, type Module } from 'langium';
+import { createGrammarConfig, inject, type LangiumCoreServices, type Module } from 'langium';
 import { createDefaultModule, createDefaultSharedModule, type DefaultSharedModuleContext, type LangiumServices, type LangiumSharedServices, type PartialLangiumServices } from 'langium/lsp';
 import { TypeCTokenBuilder } from './parser/tc-token-builder.js';
 import { TypeCLexer } from './parser/tc-lexer.js';
@@ -6,6 +6,7 @@ import { TypeCLookaheadStrategy } from './parser/tc-lookahead.js';
 import { createTypeCParser } from './parser/tc-parser.js';
 import { TypeCValueConverter } from './parser/tc-value-converter.js';
 import { TypeCDocumentationProvider } from './documentation/tc-documentation-provider.js';
+import { TypeCCompletionProvider, TypeCSemanticTokenProvider } from './documentation/tc-symbols.js';
 import { TypeCHoverProvider } from './documentation/tc-hover-provider.js';
 import { TypeCGeneratedModule, TypeCGeneratedSharedModule } from './generated/module.js';
 import { TypeCScopeComputation } from './scope-system/tc-scope-computation.js';
@@ -97,6 +98,7 @@ export type TypeCServices = LangiumServices & TypeCAddedServices
  */
 export const TypeCModule: Module<TypeCServices, PartialLangiumServices & TypeCAddedServices> = {
     parser: {
+        GrammarConfig: (services: LangiumCoreServices) => ({ ...createGrammarConfig(services), multilineCommentRules: ["ML_COMMENT"] }),
         TokenBuilder: () => new TypeCTokenBuilder(),
         Lexer: (services: LangiumCoreServices) => new TypeCLexer(services),
         LangiumParser: (services: LangiumCoreServices) => createTypeCParser(services),
@@ -146,6 +148,8 @@ export const TypeCModule: Module<TypeCServices, PartialLangiumServices & TypeCAd
         GenericInstances: (services: TypeCServices) => new GenericInstances(services)
     },
     lsp: {
+        CompletionProvider: (services: TypeCServices) => new TypeCCompletionProvider(services),
+        SemanticTokenProvider: (services: TypeCServices) => new TypeCSemanticTokenProvider(services),
         HoverProvider: (services: TypeCServices) => new TypeCHoverProvider(services)
     }
 };

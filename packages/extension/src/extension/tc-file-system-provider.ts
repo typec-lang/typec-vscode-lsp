@@ -49,14 +49,14 @@ export class TypeCFileSystemProvider implements vscode.FileSystemProvider {
 
 /**
  * FileSystemProvider for the tcstd:/ scheme.
- * Reads stdlib .tc files from the packages/language/stdlib/ directory on disk.
+ * Reads the bundled standard library or the workspace copy during development.
  */
 export class TypeCStdlibFileSystemProvider implements vscode.FileSystemProvider {
     private readonly stdlibRoot: string;
 
     constructor(extensionPath: string) {
-        // Extension is at packages/extension/, stdlib is at packages/language/stdlib/
-        this.stdlibRoot = path.resolve(extensionPath, '..', 'language', 'stdlib');
+        const bundled = path.join(extensionPath, 'stdlib');
+        this.stdlibRoot = fs.existsSync(bundled) ? bundled : path.resolve(extensionPath, '..', 'language', 'stdlib');
     }
 
     onDidChangeFile = new vscode.EventEmitter<vscode.FileChangeEvent[]>().event;

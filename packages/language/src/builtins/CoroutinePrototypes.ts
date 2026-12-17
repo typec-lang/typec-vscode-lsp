@@ -4,9 +4,7 @@ export const coroutinePrototype = `
  * @brief: Provides builtin prototypes for coroutines, used only by the LSP.
  */
 prototype for coro {
-    /**
-     * @brief: State that indicates whether the coroutine is alive, i.e Can be called
-     */
+    /** Returns true while the coroutine can still be resumed. */
     alive: bool
 }
 `;

@@ -1,0 +1,80 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build",
+            "detail": "tsc -b for both packages, then bundle the extension and server with esbuild",
+            "type": "npm",
+            "script": "build",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$tsc",
+            "presentation": { "reveal": "silent", "clear": true }
+        },
+        {
+            "label": "langium:generate",
+            "detail": "Regenerate the parser and TextMate grammar after a grammar change",
+            "type": "npm",
+            "script": "langium:generate",
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "clear": true }
+        },
+        {
+            "label": "watch: tsc",
+            "type": "npm",
+            "script": "watch",
+            "isBackground": true,
+            "problemMatcher": "$tsc-watch",
+            "presentation": { "reveal": "never", "group": "watch" }
+        },
+        {
+            "label": "watch: esbuild",
+            "type": "shell",
+            "command": "npm run build:prepare && node esbuild.mjs --watch",
+            "options": { "cwd": "${workspaceFolder}/packages/extension" },
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "esbuild",
+                "pattern": { "regexp": "^✘ \\[ERROR\\] (.*)$", "message": 1 },
+                "background": {
+                    "activeBegins": true,
+                    "beginsPattern": "^\\[esbuild\\] rebuild$",
+                    "endsPattern": "Watch build succeeded"
+                }
+            },
+            "presentation": { "reveal": "never", "group": "watch" }
+        },
+        {
+            "label": "watch",
+            "detail": "tsc --watch for both packages plus esbuild --watch for the bundles",
+            "dependsOn": ["watch: tsc", "watch: esbuild"],
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        },
+        {
+            "label": "test: language",
+            "type": "npm",
+            "script": "test",
+            "path": "packages/language",
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "clear": true }
+        },
+        {
+            "label": "test: all",
+            "type": "npm",
+            "script": "test",
+            "group": "test",
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "clear": true }
+        },
+        {
+            "label": "parity",
+            "detail": "Compare LSP diagnostics with the compiler's checker corpus",
+            "type": "npm",
+            "script": "parity",
+            "path": "packages/language",
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "clear": true }
+        }
+    ]
+}

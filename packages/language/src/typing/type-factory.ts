@@ -574,6 +574,19 @@ function stripFunctionDefaults(type: TypeDescription): TypeDescription {
     return createFunctionType(strippedParams, type.returnType, type.fnType, type.genericParameters, type.node, type.returnsNew);
 }
 
+export function formatFunctionParameters(
+    parameters: readonly FunctionParameterType[],
+    genericParameters: readonly GenericTypeDescription[]
+): string {
+    const genericsStr = genericParameters.length > 0
+        ? `<${genericParameters.map(g => g.toString()).join(', ')}>`
+        : '';
+    const paramStrs = parameters.map(p =>
+        `${p.isMut ? 'mut ' : ''}${p.flows ? '*' : ''}${p.name}: ${p.type.toString()}${p.hasDefault ? ' = ...' : ''}`
+    ).join(', ');
+    return `${genericsStr}(${paramStrs})`;
+}
+
 function createFunctionType(
     parameters: readonly FunctionParameterType[],
     returnType: TypeDescription,
@@ -595,13 +608,8 @@ function createFunctionType(
         genericParameters,
         node,
         toString: () => {
-            const genericsStr = genericParameters.length > 0 
-                ? `<${genericParameters.map(g => g.toString()).join(', ')}>`
-                : '';
-            const paramStrs = parameters.map(p =>
-                `${p.isMut ? 'mut ' : ''}${p.flows ? '*' : ''}${p.name}: ${p.type.toString()}${p.hasDefault ? ' = ...' : ''}`
-            ).join(', ');
-            return `${fnType}${genericsStr}(${paramStrs}) -> ${returnsNew ? 'new ' : ''}${returnType.toString()}`;
+            const args = formatFunctionParameters(parameters, genericParameters);
+            return `${fnType}${args} -> ${returnsNew ? 'new ' : ''}${returnType.toString()}`;
         }
     };
 }

@@ -1,8 +1,11 @@
 {
-    "name": "vscode-type-c-langium",
-    "description": "The extension specific package",
+    "name": "vscode-lsp",
+    "publisher": "typec",
+    "repository": "https://github.com/typec-lang/typec-vscode-lsp",
+    "description": "Official language support for Type-C, including syntax highlighting, code completion, hover documentation and real-time diagnostics.",
     "version": "0.0.1",
-    "displayName": "type-c-langium",
+    "displayName": "Type-C Programming Language",
+    "icon": "icon.png",
     "type": "module",
     "engines": {
         "vscode": "^1.67.0"
