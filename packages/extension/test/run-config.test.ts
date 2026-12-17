@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { findBinary, resolveRun } from '../src/extension/run-config.js';
+import { findBinary, nearestProject, projectArgs } from '../src/extension/run-config.js';
 
 const project = mkdtempSync(join(tmpdir(), 'typec run '));
 const program = join(project, 'my file.tc');
@@ -10,24 +10,25 @@ writeFileSync(program, 'fn main() -> int = 0');
 writeFileSync(join(project, 'module.json'), '{}');
 afterAll(() => rmSync(project, { recursive: true, force: true }));
 
-test('standalone files keep arguments separate and default to their directory', () => {
+test('a helper selects the closest project without crossing the workspace boundary', () => {
+    const nested = join(project, 'nested');
+    mkdirSync(nested);
+    const helper = join(nested, 'src', 'helper.tc');
+    expect(nearestProject(helper, nested)).toBeUndefined();
+    expect(nearestProject(helper, project)).toBe(project);
+    writeFileSync(join(nested, 'module.json'), '{}');
+    expect(nearestProject(helper, project)).toBe(nested);
+    expect(nearestProject(program, nested)).toBeUndefined();
+});
+
+test('a file is never a launch target, even if it declares main', () => {
+    expect(() => projectArgs(program)).toThrow('module.json');
+});
+
+test('the compiler gets the project folder and separate arguments', () => {
     const args = ['two words', 'a;b', '$HOME', ''];
-    expect(resolveRun({ program, args }, process.execPath)).toEqual({
-        executable: process.execPath, args: [program, ...args], cwd: project
-    });
-});
-
-test('project launch resolves paths against the workspace', () => {
-    expect(resolveRun({ program: '.', cwd: '..' }, process.execPath, project)).toMatchObject({
-        args: [project], cwd: join(project, '..')
-    });
-});
-
-test('invalid targets, arguments and executables produce actionable errors', () => {
-    expect(() => resolveRun({ program: join(project, 'module.json') }, process.execPath)).toThrow('.tc file');
-    expect(() => resolveRun({ program: 'foo.tc' }, process.execPath)).toThrow('absolute');
-    expect(() => resolveRun({ program, args: [1] as unknown as string[] }, process.execPath)).toThrow('array');
-    expect(() => resolveRun({ program }, join(project, 'missing'))).toThrow('typeC.binaryPath');
+    expect(projectArgs(project, args)).toEqual([project, ...args]);
+    expect(() => projectArgs(project, [1] as unknown as string[])).toThrow('array');
 });
 
 test('empty settings use PATH without assuming a local install location', () => {

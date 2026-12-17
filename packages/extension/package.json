@@ -31,44 +31,27 @@
                 }
             }
         },
-        "debuggers": [{
+        "commands": [{
+            "command": "typeC.runProject",
+            "category": "Type-C",
+            "title": "Run Project",
+            "icon": "$(play)"
+        }],
+        "menus": {
+            "editor/title": [{
+                "command": "typeC.runProject",
+                "when": "editorLangId == type-c && typeC.hasProject && isWorkspaceTrusted",
+                "group": "navigation"
+            }]
+        },
+        "taskDefinitions": [{
             "type": "type-c",
-            "label": "Type-C (Run)",
-            "languages": ["type-c"],
-            "configurationAttributes": {
-                "launch": {
-                    "properties": {
-                        "program": {
-                            "type": "string",
-                            "description": "A .tc file or a directory containing module.json.",
-                            "default": "${file}"
-                        },
-                        "args": {
-                            "type": "array",
-                            "items": { "type": "string" },
-                            "description": "Arguments passed to the program."
-                        },
-                        "cwd": {
-                            "type": "string",
-                            "description": "Working directory. Defaults to the project or the directory containing the file."
-                        }
-                    }
-                }
-            },
-            "initialConfigurations": [
-                { "type": "type-c", "request": "launch", "name": "Type-C: Run Current File", "program": "${file}" },
-                { "type": "type-c", "request": "launch", "name": "Type-C: Run Project", "program": "${workspaceFolder}" }
-            ],
-            "configurationSnippets": [
-                {
-                    "label": "Type-C: Run Current File",
-                    "body": { "type": "type-c", "request": "launch", "name": "Type-C: Run Current File", "program": "\\${file}", "args": [] }
-                },
-                {
-                    "label": "Type-C: Run Project",
-                    "body": { "type": "type-c", "request": "launch", "name": "Type-C: Run Project", "program": "\\${workspaceFolder}", "args": [] }
-                }
-            ]
+            "required": ["project"],
+            "properties": {
+                "project": { "type": "string", "description": "Folder containing module.json, relative to the workspace folder." },
+                "args": { "type": "array", "items": { "type": "string" }, "description": "Program arguments." },
+                "cwd": { "type": "string", "description": "Working directory relative to the project folder." }
+            }
         }],
         "languages": [{
             "id": "type-c",
@@ -83,7 +66,7 @@
         }]
     },
     "activationEvents": [
-        "onDebugResolve:type-c", "onLanguage:type-c", "onFileSystem:tcd", "onFileSystem:tcstd", "workspaceContains:module.json"
+        "onCommand:typeC.runProject", "onTaskType:type-c", "onLanguage:type-c", "onFileSystem:tcd", "onFileSystem:tcstd", "workspaceContains:module.json"
     ],
     "main": "./out/extension/main.cjs",
     "scripts": {

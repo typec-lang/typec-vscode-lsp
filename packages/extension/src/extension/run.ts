@@ -1,148 +1,75 @@
-import { spawn } from 'node:child_process';
+import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { findBinary, resolveRun } from './run-config.js';
+import { findBinary, isProject, nearestProject, projectArgs } from './run-config.js';
 
-const type = 'type-c';
+function activeProject(uri = vscode.window.activeTextEditor?.document.uri) {
+    if (uri) {
+        if (uri.scheme !== 'file') return;
+        const folder = vscode.workspace.getWorkspaceFolder(uri);
+        if (!folder) return;
+        const project = nearestProject(uri.fsPath, folder.uri.fsPath);
+        if (project) return { folder, project };
+    } else {
+        const folders = vscode.workspace.workspaceFolders;
+        if (folders?.length === 1 && isProject(folders[0].uri.fsPath)) {
+            return { folder: folders[0], project: folders[0].uri.fsPath };
+        }
+    }
+    return undefined;
+}
 
-function binarySetting(folder?: vscode.WorkspaceFolder): string | undefined {
-    return vscode.workspace.getConfiguration('typeC', folder?.uri).get<string>('binaryPath');
+function projectTask(folder: vscode.WorkspaceFolder, definition: vscode.TaskDefinition, name: string) {
+    if (!vscode.workspace.isTrusted) {
+        void vscode.window.showErrorMessage('Running Type-C requires a trusted workspace.');
+        return;
+    }
+    const setting = vscode.workspace.getConfiguration('typeC', folder.uri).get<string>('binaryPath');
+    const binary = findBinary(setting);
+    if (!binary) {
+        void vscode.window.showErrorMessage(
+            'Cannot find the Type-C executable. Set typeC.binaryPath in Settings or add typec to PATH.',
+            'Open Settings'
+        ).then(choice => {
+            if (choice) void vscode.commands.executeCommand('workbench.action.openSettings', '@id:typeC.binaryPath');
+        });
+        return;
+    }
+    const project = path.resolve(folder.uri.fsPath, definition.project);
+    const cwd = path.resolve(project, definition.cwd ?? '.');
+    const execution = new vscode.ProcessExecution(binary, projectArgs(project, definition.args), { cwd });
+    const task = new vscode.Task(definition, folder, name, 'Type-C', execution);
+    task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, focus: true, panel: vscode.TaskPanelKind.Dedicated };
+    return task;
 }
 
 export function registerRunSupport(context: vscode.ExtensionContext): void {
-    context.subscriptions.push(vscode.debug.registerDebugConfigurationProvider(type, {
-        resolveDebugConfiguration(folder, config) {
-            if (!vscode.workspace.isTrusted) {
-                void vscode.window.showErrorMessage('Running Type-C requires a trusted workspace.');
-                return null;
+    const refresh = () => {
+        const editor = vscode.window.activeTextEditor;
+        const visible = editor?.document.languageId === 'type-c' && !!activeProject();
+        void vscode.commands.executeCommand('setContext', 'typeC.hasProject', visible);
+    };
+    const watcher = vscode.workspace.createFileSystemWatcher('**/module.json', false, true, false);
+    context.subscriptions.push(
+        watcher, watcher.onDidCreate(refresh), watcher.onDidDelete(refresh),
+        vscode.window.onDidChangeActiveTextEditor(refresh),
+        vscode.workspace.onDidChangeWorkspaceFolders(refresh),
+        vscode.commands.registerCommand('typeC.runProject', async (uri?: vscode.Uri) => {
+            const target = activeProject(uri);
+            if (!target) {
+                void vscode.window.showWarningMessage('Open a Type-C project folder containing module.json to run it.');
+                return;
             }
-            if (!config.type) {
-                const doc = vscode.window.activeTextEditor?.document;
-                if (doc?.languageId !== type) return undefined;
-                Object.assign(config, { type, request: 'launch', name: 'Type-C: Run Current File' });
+            const { folder, project } = target;
+            const task = projectTask(folder, { type: 'type-c', project: path.relative(folder.uri.fsPath, project) || '.' }, 'Run Project');
+            if (task) await vscode.tasks.executeTask(task);
+        }),
+        vscode.tasks.registerTaskProvider('type-c', {
+            provideTasks: () => [],
+            resolveTask(task) {
+                if (typeof task.scope !== 'object') return undefined;
+                return projectTask(task.scope, task.definition, task.name);
             }
-            if (!findBinary(binarySetting(folder))) {
-                void vscode.window.showErrorMessage(
-                    'Cannot find the Type-C executable. Set typeC.binaryPath in Settings or add typec to PATH.',
-                    'Open Settings'
-                ).then(choice => {
-                    if (choice) return vscode.commands.executeCommand('workbench.action.openSettings', '@id:typeC.binaryPath');
-                    return undefined;
-                });
-                return undefined;
-            }
-            config.program ??= '${file}';
-            config.noDebug = true;
-            return config;
-        }
-    }), vscode.debug.registerDebugAdapterDescriptorFactory(type, {
-        createDebugAdapterDescriptor(session) {
-            return new vscode.DebugAdapterInlineImplementation(new RunAdapter(session));
-        }
-    }));
-}
-
-interface Request {
-    type: string;
-    seq: number;
-    command: string;
-}
-
-// A launch-only adapter lets VS Code manage Run/Stop while a process task
-// owns the interactive terminal and keeps its output visible after exit.
-class RunAdapter implements vscode.DebugAdapter {
-    private readonly messages = new vscode.EventEmitter<vscode.DebugProtocolMessage>();
-    readonly onDidSendMessage = this.messages.event;
-    private seq = 1;
-    private stopProcess?: () => void;
-    private listener?: vscode.Disposable;
-    private stopped = false;
-
-    constructor(private readonly session: vscode.DebugSession) {}
-
-    async handleMessage(request: Request): Promise<void> {
-        if (request.type !== 'request') return;
-        const respond = (body = {}, message?: string) => this.messages.fire({
-            type: 'response', seq: this.seq++, request_seq: request.seq, command: request.command,
-            success: !message, body, message
-        });
-        switch (request.command) {
-            case 'initialize':
-                respond({ supportsTerminateRequest: true });
-                break;
-            case 'launch':
-                try {
-                    const folder = this.session.workspaceFolder;
-                    const binary = binarySetting(folder);
-                    const { program, args, cwd } = this.session.configuration;
-                    const run = resolveRun({ program, args, cwd }, binary, folder?.uri.fsPath);
-                    if (!folder) {
-                        this.runStandalone(run);
-                        respond();
-                        break;
-                    }
-                    const task = new vscode.Task({ type: 'process', command: run.executable, args: run.args },
-                        folder, this.session.name, 'Type-C',
-                        new vscode.ProcessExecution(run.executable, run.args, { cwd: run.cwd }));
-                    task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, focus: true, panel: vscode.TaskPanelKind.Dedicated };
-                    const execution = await vscode.tasks.executeTask(task);
-                    if (this.stopped) {
-                        execution.terminate();
-                    } else {
-                        this.stopProcess = () => execution.terminate();
-                        this.listener = vscode.tasks.onDidEndTask(event => {
-                            if (event.execution !== execution) return;
-                            this.stopProcess = undefined;
-                            this.finish();
-                        });
-                    }
-                    respond();
-                } catch (error) {
-                    respond({}, error instanceof Error ? error.message : String(error));
-                    this.finish();
-                }
-                break;
-            case 'terminate':
-            case 'disconnect':
-                respond();
-                this.finish();
-                break;
-            case 'threads':
-                respond({ threads: [] });
-                break;
-            default:
-                respond({}, 'Type-C supports running programs without debugging.');
-        }
-    }
-
-    // VS Code can report an empty task execution in a window with no folder.
-    // Forward output to the Debug Console there, without invoking a shell.
-    private runStandalone(run: ReturnType<typeof resolveRun>): void {
-        const child = spawn(run.executable, run.args, { cwd: run.cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-        this.stopProcess = () => child.kill();
-        const output = (category: string, text: string) => this.messages.fire({
-            type: 'event', seq: this.seq++, event: 'output', body: { category, output: text }
-        });
-        child.stdout.setEncoding('utf8').on('data', text => output('stdout', text));
-        child.stderr.setEncoding('utf8').on('data', text => output('stderr', text));
-        child.on('error', error => output('stderr', error.message + '\n'));
-        child.on('close', code => {
-            this.stopProcess = undefined;
-            if (this.stopped) return;
-            if (code !== null) output('console', 'Type-C exited with code ' + code + '\n');
-            this.finish();
-        });
-    }
-
-    private finish(): void {
-        if (this.stopped) return;
-        this.stopped = true;
-        this.listener?.dispose();
-        this.stopProcess?.();
-        this.messages.fire({ type: 'event', seq: this.seq++, event: 'terminated' });
-    }
-
-    dispose(): void {
-        this.finish();
-        this.messages.dispose();
-    }
+        })
+    );
+    refresh();
 }

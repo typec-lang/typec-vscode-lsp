@@ -23,32 +23,30 @@ set `typeC.binaryPath` to your compiler executable.
 }
 ```
 
-Open a saved `.tc` file and choose **Run → Run Without Debugging** (Ctrl+F5).
-Select **Type-C (Run)** if prompted. In a trusted workspace the program runs in
-the integrated terminal. With no folder open, output goes to the Debug Console
-and standard input is unavailable. Use **Stop** to end a run. Breakpoints and
-stepping are unsupported.
+Open your project folder in a trusted VS Code workspace. Click **▶ Run Project**
+in the editor toolbar or choose **Type-C: Run Project** from the Command Palette.
+The extension runs the nearest enclosing project with a `module.json` inside the
+workspace folder, even when editing a helper file. It never runs individual files.
+Use **Tasks: Terminate Task** to stop a program in the integrated terminal.
 
-For a project, open the folder containing `module.json` and add a configuration
-in `.vscode/launch.json`. For example, to pass two arguments to the program,
+To pass arguments, add a task to `.vscode/tasks.json` and choose **Tasks: Run Task**.
 
 ```json
 {
-    "version": "0.2.0",
-    "configurations": [
+    "version": "2.0.0",
+    "tasks": [
         {
+            "label": "Run my Type-C project",
             "type": "type-c",
-            "request": "launch",
-            "name": "Type-C: Run Project",
-            "program": "${workspaceFolder}",
+            "project": ".",
             "args": ["first", "two words"]
         }
     ]
 }
 ```
 
-Use `"${file}"` for the active file. The working directory defaults to the
-project directory or the file's parent. Set `cwd` to override it.
+The `project` folder is relative to the workspace folder. The working directory
+defaults to the project folder. Use `cwd` to override it relative to the project.
 
 ## Try it in VS Code
 
