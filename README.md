@@ -11,6 +11,8 @@ uses [Langium](https://langium.org/) and ships with the Type-C standard library.
 You can edit and check Type-C code without installing the compiler. To compile
 and run programs, use the separate Type-C toolchain.
 
+![Type-C syntax highlighting in VS Code showing a program that sends a message through a channel](./screenshots/type-c-demo.webp)
+
 ## Run a Type-C program
 
 Install the Type-C toolchain. If `typec` is on your PATH, the extension uses it
